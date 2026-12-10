@@ -16,15 +16,8 @@ We are choosing a real finance workflow (banking, lending, payments, AML/KYC, fr
 
 ## Team
 
-- Jenil ([@Jenil-2711](https://github.com/Jenil-2711))
-- [@JaY03100](https://github.com/JaY03100)
-
-## Status
-
-- [x] Team formed
-- [x] Repository created
-- [ ] Shortlist 3 agent ideas
-- [ ] Lock final idea and write problem brief
+- Jenil Charadva ([@Jenil-2711](https://github.com/Jenil-2711))
+- Jay Patel ([@JaY03100](https://github.com/JaY03100))
 
 ## Data and security
 
