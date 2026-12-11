@@ -121,7 +121,7 @@ Loan types by lender type. Every lender offers both fixed and floating rates for
 | `remaining_tenure_months` | integer | months | 1 and up | On `as_of`, calculated by simulation and checked by tests |
 | `sanction_letter_id` | text | | `SL0001`–`SL0060`, or empty | Filled now for every demo loan and 50 other loans. The letters themselves are added in v1.1 (section 9) |
 
-All loans in v1 are active on `as_of`. Closed loans are not included. A borrower may have more than one loan of the same type, including two home loans.
+All loans in v1 are active on `as_of`. Closed loans are not included. A borrower may have more than one loan of the same type, including two home loans. EMI burden is not capped: 9 borrowers pay more than 60% of their income in EMIs.
 
 Target mix of loans: home 30%, car 20%, education 10%, personal 30%, business 10%. Generated: home 28.7%, car 20.0%, education 9.3%, personal 32.1%, business 9.9%. Business loans go only to self-employed business owners.
 
