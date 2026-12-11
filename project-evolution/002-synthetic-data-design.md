@@ -1,7 +1,7 @@
 # 002. Synthetic dataset designed
 
 **Date and day:** 11 December 2026, Day 1
-**Pull request:** PULL_REQUEST_LINK
+**Pull request:** [Jenil-2711/ISP_Finance_Agents#3](https://github.com/Jenil-2711/ISP_Finance_Agents/pull/3)
 
 ## What changed
 
