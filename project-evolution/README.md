@@ -8,6 +8,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 |---|---|---|---|
 | 1 | 11 Dec 2026 | Final idea chosen: LoanPilot. Repository set up. | [001](001-final-idea-and-repo-setup.md) |
 | 1 | 11 Dec 2026 | Synthetic dataset designed: data dictionary and demo cases. | [002](002-synthetic-data-design.md) |
+| 1 | 11 Dec 2026 | Synthetic dataset v1 generated, tested and frozen: 1,000 borrowers, 1,483 loans. | [003](003-synthetic-dataset-v1.md) |
 
 ## All entries
 
@@ -15,6 +16,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 |---|---|---|
 | 001 | 11 Dec 2026 (Day 1) | [Final idea chosen and repository set up](001-final-idea-and-repo-setup.md) |
 | 002 | 11 Dec 2026 (Day 1) | [Synthetic dataset designed](002-synthetic-data-design.md) |
+| 003 | 11 Dec 2026 (Day 1) | [Synthetic dataset v1 generated](003-synthetic-dataset-v1.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 

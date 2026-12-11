@@ -70,8 +70,12 @@ Switching is worth it only if the break-even month falls well before the end of 
 ## Calculation conventions
 
 - Money is calculated with decimal arithmetic, not floating point, and shown in rupees rounded to the paisa.
-- Interest is calculated monthly on the reducing balance.
-- The last EMI is adjusted so that the balance ends at exactly zero.
+- Interest is calculated monthly on the reducing balance and rounded to the paisa, halves rounded up.
+- The EMI is rounded up to the paisa, so the loan is always repaid within its tenure.
+- The last EMI is adjusted so that the balance ends at exactly zero. A leftover balance below ₹1 is cleared with the payment that leaves it.
+- When a floating rate changes, the EMI stays the same and the tenure changes. If the EMI is then too small to repay the loan within the maximum tenure for its type (home 360 months, car 84, education 180, personal 60, business 120), it is raised to the smallest EMI that does.
+- Education loans: during the moratorium, simple interest builds up on the sanctioned amount and is added to the loan when the moratorium ends.
+- Interest for the days between the sanction date and the first EMI period is not modelled.
 
 ## Indian rules to apply
 
@@ -88,9 +92,7 @@ Switching is worth it only if the break-even month falls well before the end of 
 
 ## Assumptions
 
-- All borrowers, loans, lenders, spreads, fees and offers are synthetic. Only the RBI repo rate history is real.
+- All borrowers, loans, lenders, spreads, fees and offers are synthetic. Only the repo rate history is real; it comes from a secondary source and is to be verified against RBI (see the [data dictionary](data-dictionary.md), section 5.4).
 - Market rates come from the synthetic rate table, not from a live source.
 - Loans from before 1 April 2016 (the base-rate system) are not modelled.
-- Education loans: how interest during the moratorium is treated (paid, or added to the principal) is to be confirmed.
-- If a rate rise means the EMI no longer covers the monthly interest, the EMI is raised; the exact rule is to be confirmed.
 - Tax benefits on loan interest (for example on home and education loans) are not included in the first version.

@@ -1,0 +1,17 @@
+lender_id,lender_name,lender_type
+L01,Aravalli Bank,public_bank
+L02,Sonmarg Bank,public_bank
+L03,Chilika Bank,public_bank
+L04,Peacock Bank,private_bank
+L05,Tamarind Bank,private_bank
+L06,Kestrel Bank,private_bank
+L07,Monsoon Bank,private_bank
+L08,Banyan Home Finance,housing_finance_company
+L09,Courtyard Housing Finance,housing_finance_company
+L10,Saffron Credit,nbfc
+L11,Basalt Finance,nbfc
+L12,Lantern Finance,nbfc
+L13,Sparrow Small Finance Bank,small_finance_bank
+L14,Ember Small Finance Bank,small_finance_bank
+L15,Fernstack Loans,fintech
+L16,Larkline Credit,fintech

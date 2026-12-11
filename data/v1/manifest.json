@@ -1,0 +1,19 @@
+{
+  "as_of": "2026-12-11",
+  "dataset_version": "1.0",
+  "earliest_sanction_date": "2016-04-01",
+  "generator_version": "1.0.0",
+  "row_counts": {
+    "benchmark_rates.csv": 39,
+    "borrowers.csv": 1000,
+    "fee_schedule.csv": 122,
+    "lender_internal_rates.csv": 2064,
+    "lenders.csv": 16,
+    "life_events.csv": 2176,
+    "loan_offers.csv": 216,
+    "loans.csv": 1483,
+    "pricing_adjustments.csv": 24,
+    "rate_table.csv": 15738
+  },
+  "seed": 20261211
+}
