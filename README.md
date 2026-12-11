@@ -1,18 +1,83 @@
-# ISP Finance Agents
+# LoanPilot
 
-Team project for **Reimagining Finance with Agentic AI**, Ahmedabad University (Professor Arun Gupta).
+**An AI agent that plans your loan, re-plans it when life changes, and tells you when switching lenders really saves money.**
 
-## About
+Team project for **Reimagining Finance with Agentic AI**, Ahmedabad University (Professor Arun Gupta). Final demo at the Expo on 24 December 2026.
 
-We are choosing a real finance workflow (banking, lending, payments, AML/KYC, fraud, collections or insurance) and redesigning it with an AI agent. We will build, test and deploy a working application, and show how a financial institution could pilot it.
+## The problem
+
+Most borrowers know their EMI but not the true cost of their loan. When something changes (the interest rate moves, income rises, a bonus arrives, or another bank offers a lower rate), they have to answer hard questions on their own:
+
+- Which loan offer is really the cheapest over its whole life?
+- Should I take a longer tenure for a smaller EMI, or the other way round?
+- Should I use my bonus to prepay the loan, or invest it?
+- Does moving my loan to another lender still save money after processing fees and foreclosure charges?
+
+LoanPilot answers these questions with exact, tested calculations and explains the answer in plain words. The borrower makes the final decision.
+
+## What LoanPilot does
+
+LoanPilot combines two ideas into one engine:
+
+1. **Dynamic Loan Planner** for home, car, education and personal loans
+   - Compares loan options by total cost, not just by EMI
+   - Models EMI against tenure
+   - Re-plans when the interest rate changes, income changes or a bonus arrives (prepay vs invest)
+2. **Refinancing and Balance-Transfer Agent**
+   - Compares the current loan with market rates
+   - Calculates whether switching saves money after processing fees, foreclosure charges and other switching costs
+   - Alerts the borrower when the break-even point is crossed
 
 ## Core principle
 
 > The AI reasons, code enforces, humans decide.
 
-- **AI agent:** reads evidence, reasons, proposes and cites its sources
-- **Code:** enforces rules and does calculations
-- **Person:** approves or overrides important decisions
+- **AI agent:** reads loan documents, notices changes, compares options, proposes a plan and explains it, citing the numbers it used
+- **Code:** does every calculation (EMI, amortisation, total cost, break-even) and applies the rules
+- **Person:** approves or rejects every decision to prepay, invest or switch lenders
+
+## Data
+
+- Loan profiles are made up for testing and the demo.
+- Market interest rates come from a rate table that is updated by hand or provided by the professor. There is no live feed of bank loan rates, so rate changes in the demo are simulated.
+
+## Repository layout
+
+```
+README.md               this file
+LICENSE                 MIT licence
+pyproject.toml          Python project settings
+src/loanpilot/          the LoanPilot Python package
+tests/                  automated tests
+data/                   made-up sample data (loan profiles, rate tables)
+docs/                   problem statement, architecture, rules and plan
+project-evolution/      a record of every upgrade and change, in order
+```
+
+## Documents
+
+- [Problem statement](docs/problem-statement.md)
+- [Architecture](docs/architecture.md)
+- [Formulas, assumptions and rules](docs/assumptions-and-rules.md)
+- [Plan from Day 1 to Day 14](docs/plan.md)
+- [Project evolution](project-evolution/README.md)
+
+## Status
+
+Day 1: idea chosen and repository set up. No calculations or agents have been built yet.
+
+## Getting started
+
+Requires Python 3.11 or later.
+
+```bash
+git clone https://github.com/Jenil-2711/ISP_Finance_Agents.git
+cd ISP_Finance_Agents
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+```
 
 ## Members of the Team
 
@@ -22,3 +87,11 @@ We are choosing a real finance workflow (banking, lending, payments, AML/KYC, fr
 ## Data and security
 
 This project uses only made-up, public or professor-provided data. No passwords, API keys or real customer data are stored in this repository.
+
+## Disclaimer
+
+LoanPilot is an educational project. It is not financial advice. Check every decision with your lender and a qualified adviser.
+
+## License
+
+[MIT](LICENSE)
