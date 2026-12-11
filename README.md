@@ -42,7 +42,8 @@ LoanPilot uses one synthetic dataset for the whole project, because real loan da
 
 - Borrowers, loans, lenders, spreads, fees and offers are all made up, and borrowers are identified by ID only.
 - The only real data is the public RBI repo rate history. A floating loan's rate is that benchmark plus its own made-up spread.
-- The dataset is generated once from a fixed seed and frozen as version 1, with checksums so it cannot change by accident.
+- Dataset v1 is in [`data/v1/`](data/v1/): 1,000 borrowers, 1,483 loans, 16 lenders and 216 offers on 11 December 2026.
+- It is generated once from a fixed seed and frozen, with checksums so it cannot change by accident. 36 tests check it.
 - There is no live feed of bank loan rates.
 
 Full details: [data dictionary](docs/data-dictionary.md) and [demo cases](docs/demo-cases.md).
@@ -73,7 +74,7 @@ project-evolution/      a record of every upgrade and change, in order
 
 ## Status
 
-Day 1: idea chosen, repository set up and synthetic dataset designed. The dataset has not been generated yet, and no calculations or agents have been built.
+Day 1: idea chosen, repository set up, and synthetic dataset v1 designed, generated and tested. The loan simulation used to build the dataset is in place; the planning engine and the agents have not been built yet.
 
 ## Getting started
 
@@ -86,6 +87,12 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
+```
+
+To rebuild the dataset (it comes out identical every time):
+
+```bash
+python -m loanpilot.dataset.generate
 ```
 
 ## Members of the Team
