@@ -13,7 +13,8 @@ Borrowers struggle with four questions:
 
 ## Who it is for
 
-Individual borrowers in India with a home, car, education or personal loan, or who are comparing offers for one.
+- Individual borrowers in India with a home, car, education or personal loan, or who are comparing offers for one.
+- Small-business owners with a small-enterprise term loan (business loan).
 
 ## What LoanPilot does
 
@@ -26,12 +27,11 @@ Individual borrowers in India with a home, car, education or personal loan, or w
 ## What it does not do (out of scope)
 
 - It does not apply for, approve or move any loan. The borrower makes and carries out every decision.
-- It does not fetch live interest rates from banks. Rates come from a rate table that is updated by hand or provided by the professor.
+- It does not fetch live interest rates from banks. It uses a synthetic rate table built on the real, public RBI repo rate history (see the [data dictionary](data-dictionary.md)).
 - It does not give personalised financial, tax or legal advice.
-- It does not store real customer data. All loan profiles are made up.
-- Business loans are not covered.
+- It does not store real customer data. All borrowers, loans, lenders and offers are synthetic.
 
 ## How we will know it works
 
 - Every calculation matches a hand-worked or independently checked example in the automated tests.
-- For each scenario in the demo (rate change, bonus, cheaper offer from another lender), LoanPilot gives a correct recommendation and a clear explanation, and waits for the person to approve it.
+- For each of the 8 [demo cases](demo-cases.md), LoanPilot gives a correct recommendation and a clear explanation, and waits for the person to approve it.
