@@ -17,6 +17,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 001 | 11 Dec 2026 (Day 1) | [Final idea chosen and repository set up](001-final-idea-and-repo-setup.md) |
 | 002 | 11 Dec 2026 (Day 1) | [Synthetic dataset designed](002-synthetic-data-design.md) |
 | 003 | 11 Dec 2026 (Day 1) | [Synthetic dataset v1 generated](003-synthetic-dataset-v1.md) |
+| 004 | 11 Dec 2026 (Day 1) | [Group confirmations on the dataset](004-group-confirmations.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 
