@@ -19,7 +19,7 @@ LoanPilot answers these questions with exact, tested calculations and explains t
 
 LoanPilot combines two ideas into one engine:
 
-1. **Dynamic Loan Planner** for home, car, education and personal loans
+1. **Dynamic Loan Planner** for home, car, education, personal and small-business loans
    - Compares loan options by total cost, not just by EMI
    - Models EMI against tenure
    - Re-plans when the interest rate changes, income changes or a bonus arrives (prepay vs invest)
@@ -38,8 +38,14 @@ LoanPilot combines two ideas into one engine:
 
 ## Data
 
-- Loan profiles are made up for testing and the demo.
-- Market interest rates come from a rate table that is updated by hand or provided by the professor. There is no live feed of bank loan rates, so rate changes in the demo are simulated.
+LoanPilot uses one synthetic dataset for the whole project, because real loan data is confidential and cannot be obtained.
+
+- Borrowers, loans, lenders, spreads, fees and offers are all made up, and borrowers are identified by ID only.
+- The only real data is the public RBI repo rate history. A floating loan's rate is that benchmark plus its own made-up spread.
+- The dataset is generated once from a fixed seed and frozen as version 1, with checksums so it cannot change by accident.
+- There is no live feed of bank loan rates.
+
+Full details: [data dictionary](docs/data-dictionary.md) and [demo cases](docs/demo-cases.md).
 
 ## Repository layout
 
@@ -59,12 +65,15 @@ project-evolution/      a record of every upgrade and change, in order
 - [Problem statement](docs/problem-statement.md)
 - [Architecture](docs/architecture.md)
 - [Formulas, assumptions and rules](docs/assumptions-and-rules.md)
+- [Data dictionary](docs/data-dictionary.md)
+- [Demo cases](docs/demo-cases.md)
 - [Plan from Day 1 to Day 14](docs/plan.md)
 - [Project evolution](project-evolution/README.md)
+- [Decisions log](project-evolution/decisions.md)
 
 ## Status
 
-Day 1: idea chosen and repository set up. No calculations or agents have been built yet.
+Day 1: idea chosen, repository set up and synthetic dataset designed. The dataset has not been generated yet, and no calculations or agents have been built.
 
 ## Getting started
 

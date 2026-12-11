@@ -14,6 +14,14 @@ EMI = P × r × (1 + r)^n / ((1 + r)^n − 1)
 
 If `r = 0`, then `EMI = P / n`.
 
+### Floating rate
+
+```
+rate on a reset date = benchmark in force on that date + the loan's spread
+```
+
+The benchmark is the RBI repo rate, the lender's MCLR or the lender's reference rate (see the [data dictionary](data-dictionary.md), section 6). The rate changes only on reset dates. When it changes, the EMI stays the same and the tenure changes, as in most Indian floating-rate loans.
+
 ### Amortisation, month by month
 
 ```
@@ -73,9 +81,16 @@ Switching is worth it only if the break-even month falls well before the end of 
 | RBI (Pre-payment Charges on Loans) Directions, 2025: no prepayment charges on floating-rate loans to individuals for non-business purposes, for loans sanctioned or renewed on or after 1 January 2026. | To verify |
 | On a floating-rate loan reset, lenders must tell the borrower and offer choices such as increasing the EMI, lengthening the tenure or a mix of both, and the option to switch to a fixed rate (RBI, 2023). | To verify |
 | Fixed-rate loans may carry prepayment or foreclosure charges as set out in the loan agreement. | To verify |
+| The 2025 Directions also cover floating-rate business loans to individuals and micro and small enterprises, with conditions that depend on the type of lender. The exact conditions decide what applies to business loans. | To verify |
+| From 1 October 2019, banks must link new floating-rate retail loans and loans to micro and small enterprises to an external benchmark, such as the RBI repo rate. Earlier loans stay on MCLR unless the borrower switches. | To verify |
+| Housing finance companies and NBFCs may price floating-rate loans on their own reference rate. | To verify |
+| GST is charged on processing fees and similar charges. | To verify |
 
 ## Assumptions
 
-- All loan profiles are made up.
-- Market rates come from the rate table, not from a live source.
+- All borrowers, loans, lenders, spreads, fees and offers are synthetic. Only the RBI repo rate history is real.
+- Market rates come from the synthetic rate table, not from a live source.
+- Loans from before 1 April 2016 (the base-rate system) are not modelled.
+- Education loans: how interest during the moratorium is treated (paid, or added to the principal) is to be confirmed.
+- If a rate rise means the EMI no longer covers the monthly interest, the EMI is raised; the exact rule is to be confirmed.
 - Tax benefits on loan interest (for example on home and education loans) are not included in the first version.
