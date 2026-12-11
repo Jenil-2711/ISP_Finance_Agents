@@ -14,7 +14,7 @@ We are choosing a real finance workflow (banking, lending, payments, AML/KYC, fr
 - **Code:** enforces rules and does calculations
 - **Person:** approves or overrides important decisions
 
-## Team
+## Members of the Team
 
 - Jenil Charadva ([@Jenil-2711](https://github.com/Jenil-2711))
 - Jay Patel ([@JaY03100](https://github.com/JaY03100))
