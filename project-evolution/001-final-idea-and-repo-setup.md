@@ -28,7 +28,7 @@ Of the three shortlisted ideas (Personal Tax and Cash-Flow Agent, Loan Lifecycle
 
 ## Pull request
 
-PULL_REQUEST_LINK
+[Jenil-2711/ISP_Finance_Agents#2](https://github.com/Jenil-2711/ISP_Finance_Agents/pull/2)
 
 ## Notes or lessons
 
