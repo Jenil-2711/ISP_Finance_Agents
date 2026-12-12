@@ -27,3 +27,14 @@ The values below are from dataset v1 on `as_of` (11 December 2026). "Rate now" i
 | DC06 | B0006 | LN00006 | Banyan Home Finance (housing finance company) | Home, floating, reference rate + 0.30. Sanctioned 20 May 2022, ₹45,00,000, 240 months | Rate now 8.75%. Balance ₹42,59,639.18. Lowest headline balance-transfer offer is a teaser (OF0211) at 8.35% with a 1.40% fee and ₹32,000 other charges; next best is 8.45% with a 0.35% fee |
 | DC07 | B0007 | LN00007, LN00008, LN00009 | Sonmarg Bank, Kestrel Bank, Fernstack Loans | Home floating repo + 2.65 (no charges); car fixed 10.40% (3.5% charges); personal fixed 20.45% (3.5% part-prepayment, 4.5% foreclosure, lock-in ended). Income ₹2,60,000, expenses ₹90,000 | Balances ₹45,07,111.07, ₹5,37,337.65 and ₹3,11,890.24 |
 | DC08 | B0008 | LN00010 | Basalt Finance (NBFC) | Business, floating, reference rate + 4.05. Sanctioned 16 Feb 2026 (after 1 January 2026), ₹25,00,000, 60 months. Contract charges 3.5% and 3.5%, 6-month lock-in | Rate now 12.55%. Balance ₹21,82,647.15, 50 months left |
+
+## Findings from the engine (12 December 2026)
+
+The calculation engine (built on Day 2) was run on every demo case. Most behave as designed. These need the group's attention before the Expo:
+
+| Case | Finding |
+|---|---|
+| DC05 | The "162 months left" above is at the rate for the EMI period now running (8.45%). DC05 has not had its reset since the 4 December hike yet; from 18 February 2027 its rate is 8.95%, so it really needs **171** more months (232 in total, not 223). Say this when presenting. |
+| DC06 | **Does not show what it was built to show.** Over the whole loan the teaser OF0211 is the **cheapest** of the 23 eligible offers for B0006 (₹83,93,821.04 before GST, against ₹84,66,655.76 for OF0120), because its 1.40% fee is capped at ₹15,000 and its discount lasts the whole loan. Open: make teaser discounts temporary, raise teaser fees, or change the story. Under the proposed 36-month break-even limit, switching does not pass at all. |
+| DC07 | Paying down the 20.45% personal loan first gives the best return (15.65% a year after its 3.5% charge and GST), then the home loan, then the car loan. |
+| DC08 | With Basalt Finance as NBFC-ML (decision D-025) and ₹25 lakh sanctioned, RBI's 2025 Directions allow **no** prepayment charge and no lock-in, so the contract's 3.5% charges and 6-month lock-in are flagged as breaking rule R5. |

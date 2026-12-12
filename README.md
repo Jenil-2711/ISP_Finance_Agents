@@ -58,6 +58,7 @@ src/loanpilot/          the LoanPilot Python package
 tests/                  automated tests
 data/                   made-up sample data (loan profiles, rate tables)
 docs/                   problem statement, architecture, rules and plan
+skills/                 the 49 repeated tasks the agents use (one SKILL.md each)
 project-evolution/      a record of every upgrade and change, in order
 ```
 
@@ -69,12 +70,15 @@ project-evolution/      a record of every upgrade and change, in order
 - [Data dictionary](docs/data-dictionary.md)
 - [Demo cases](docs/demo-cases.md)
 - [Plan from Day 1 to Day 14](docs/plan.md)
+- [Agent skills](skills/README.md)
 - [Project evolution](project-evolution/README.md)
 - [Decisions log](project-evolution/decisions.md)
 
 ## Status
 
 Day 1: idea chosen, repository set up, and synthetic dataset v1 designed, generated and tested. The loan simulation used to build the dataset is in place; the planning engine and the agents have not been built yet.
+
+Day 2: the 49 repeated tasks the agents will use are written down as skills in [`skills/`](skills/README.md), and 42 of them have working, tested code: the calculation engine, rule checks (verified against RBI), guards and reliability. Each skill is also tested on its own ([skill test report](docs/skill-test-report.md)). The AI agents and the user interface are next.
 
 ## Getting started
 

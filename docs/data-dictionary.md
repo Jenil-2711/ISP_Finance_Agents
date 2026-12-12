@@ -192,7 +192,7 @@ How the values are made:
 | `foreclosure_charge_pct` | rate | % of outstanding principal | Contract term written into new loans |
 | `lock_in_months` | integer | months | |
 
-One schedule for the whole period: fees and contract terms do not change over time. Fees exclude GST. Whether and how GST is added is a rule (**to verify**). Typical charge values must be checked against published lender terms (**to verify**).
+One schedule for the whole period: fees and contract terms do not change over time. Fees exclude GST; the engine adds 18% GST to fees and charges (rule R8 in [assumptions and rules](assumptions-and-rules.md)). Typical charge values must be checked against published lender terms (**to verify**).
 
 Contract terms written into loans:
 - Floating-rate loans for personal purposes: no prepayment or foreclosure charge and no lock-in.
