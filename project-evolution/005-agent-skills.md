@@ -1,7 +1,7 @@
 # 005. Agent skills written and the engine built
 
 **Date and day:** 12 December 2026, Day 2
-**Pull request:** to be added
+**Pull request:** [#7](https://github.com/Jenil-2711/ISP_Finance_Agents/pull/7)
 
 ## What changed
 
