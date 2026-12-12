@@ -9,6 +9,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 1 | 11 Dec 2026 | Final idea chosen: LoanPilot. Repository set up. | [001](001-final-idea-and-repo-setup.md) |
 | 1 | 11 Dec 2026 | Synthetic dataset designed: data dictionary and demo cases. | [002](002-synthetic-data-design.md) |
 | 1 | 11 Dec 2026 | Synthetic dataset v1 generated, tested and frozen: 1,000 borrowers, 1,483 loans. | [003](003-synthetic-dataset-v1.md) |
+| 2 | 12 Dec 2026 | 49 agent skills written; engine, rule checks and guards built for 42 of them, each tested on its own (310 tests). Rules verified against RBI. Two independent reviews, 40 findings fixed. | [005](005-agent-skills.md) |
 
 ## All entries
 
@@ -18,6 +19,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 002 | 11 Dec 2026 (Day 1) | [Synthetic dataset designed](002-synthetic-data-design.md) |
 | 003 | 11 Dec 2026 (Day 1) | [Synthetic dataset v1 generated](003-synthetic-dataset-v1.md) |
 | 004 | 11 Dec 2026 (Day 1) | [Group confirmations on the dataset](004-group-confirmations.md) |
+| 005 | 12 Dec 2026 (Day 2) | [Agent skills written and the engine built](005-agent-skills.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 
