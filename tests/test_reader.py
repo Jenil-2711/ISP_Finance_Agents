@@ -241,3 +241,80 @@ def test_every_handover_saves_a_checkpoint_without_personal_data(tmp_path):
     run_outcome(tmp_path, t)
     saved = "".join(p.read_text() for p in (tmp_path / "store" / "checkpoints").glob("*.json"))
     assert saved and name not in saved and pan not in saved and account not in saved
+
+
+# ---------------------------------------------------------------- ticket 05: confirmation flow
+from loanpilot.confirmation import CANCELLED, CONFIRMED, NEEDS_YOU, SETTLED, Confirmation, NotConfirmable
+
+
+def draft_with(tmp_path, drop_line=None, blur=()):
+    t = good_text()
+    if drop_line:
+        t = "\n".join(l for l in t.splitlines() if not l.startswith(drop_line))
+    return reader_text(tmp_path, t, blur=blur)
+
+
+def test_confirm_is_refused_while_a_field_is_missing_or_unchecked(tmp_path):
+    c = Confirmation(draft_with(tmp_path, "No part-prepayment charge applies.", blur=("lock_in",)))
+    assert c.state == NEEDS_YOU and not c.can_confirm
+    with pytest.raises(NotConfirmable, match="Part-prepayment charge"):
+        c.confirm()
+    c.edit("part_prepayment_charge", "0")
+    assert c.state == NEEDS_YOU  # the uncertain lock-in is still unchecked
+    c.check("lock_in")
+    assert c.state == SETTLED and c.can_confirm
+
+
+def test_editing_a_field_reruns_the_checks_and_marks_it_entered_by_you(tmp_path):
+    c = Confirmation(draft_with(tmp_path))
+    assert c.state == SETTLED
+    c.edit("tenure", "9999", "typo")
+    assert c.fields["tenure"].status == "entered by you"
+    assert c.problem_for("tenure") and "maximum for a home loan" in c.problem_for("tenure")
+    assert c.state == NEEDS_YOU and not c.can_confirm  # a value that fails the engine's checks blocks Confirm
+    c.edit("tenure", "300", "corrected")
+    assert c.problem_for("tenure") is None and c.state == SETTLED
+
+
+def test_an_empty_edit_leaves_the_field_missing(tmp_path):
+    c = Confirmation(draft_with(tmp_path, "No part-prepayment charge applies."))
+    c.edit("part_prepayment_charge", "   ")
+    assert c.fields["part_prepayment_charge"].status == "missing" and not c.can_confirm
+
+
+def test_cancel_leaves_nothing_saved_and_blocks_everything_after(tmp_path):
+    store = Store(tmp_path / "s")
+    c = Confirmation(draft_with(tmp_path))
+    c.cancel()
+    assert c.state == CANCELLED
+    with pytest.raises(NotConfirmable):
+        c.confirm(store)
+    with pytest.raises(NotConfirmable):
+        c.edit("tenure", "100")
+    assert not list((tmp_path / "s" / "decisions").glob("*.json"))
+
+
+def test_every_change_is_recorded_with_its_reason_and_the_confirmed_record_is_marked(tmp_path):
+    store = Store(tmp_path / "s")
+    c = Confirmation(draft_with(tmp_path, "No part-prepayment charge applies."))
+    c.edit("part_prepayment_charge", "0", "from my loan statement")
+    c.edit("lender", "Sparrow Small Finance Bank", "misread")
+    done = c.confirm(store)
+    assert c.state == CONFIRMED and done.confirmed_at
+    assert [(x.key, x.old, x.new, x.reason) for x in done.changes] == [
+        ("part_prepayment_charge", None, "0", "from my loan statement"), ("lender", "Sparrow Small Finance Bank", "Sparrow Small Finance Bank", "misread")]
+    assert done.decision_id and store.decision(done.decision_id)["chosen"] == "confirm"
+    assert done.record["part_prepayment_charge_pct"] == "0" and done.record["sanctioned_amount_inr"] == "5500000"
+
+
+def test_a_confirmed_record_has_only_values_the_paper_or_the_borrower_gave(tmp_path):
+    c = Confirmation(draft_with(tmp_path))
+    done = c.confirm()
+    from loanpilot.validation import validate_loan
+    assert validate_loan(done.record) == []
+
+
+def test_an_uncertain_field_cannot_be_checked_if_it_is_not_uncertain(tmp_path):
+    c = Confirmation(draft_with(tmp_path))
+    with pytest.raises(ValueError):
+        c.check("tenure")

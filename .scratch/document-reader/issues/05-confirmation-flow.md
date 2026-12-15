@@ -4,10 +4,14 @@
 
 **Blocked by:** 03, 04
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Confirm is refused while any field is missing, uncertain and unchecked, or invalid
-- [ ] Editing a field re-runs the checks and updates the status to entered by you
-- [ ] Cancel leaves nothing saved
-- [ ] Every change is recorded with its reason
-- [ ] A confirmed record is marked confirmed with the time
+- [x] Confirm is refused while any field is missing, uncertain and unchecked, or invalid
+- [x] Editing a field re-runs the checks and updates the status to entered by you
+- [x] Cancel leaves nothing saved
+- [x] Every change is recorded with its reason
+- [x] A confirmed record is marked confirmed with the time
+
+## Comments
+
+Done 15 Dec 2026. `src/loanpilot/confirmation.py`: needs_you / settled / confirmed / cancelled; edit, check, cancel, confirm; engine checks re-run after every change; every change recorded. 7 new tests in `tests/test_reader.py`.
