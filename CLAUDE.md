@@ -1,0 +1,24 @@
+# LoanPilot
+
+An AI agent that plans a loan, re-plans it when life changes, and says whether switching lenders really saves money. Principle: **the AI reasons, code enforces, humans decide.**
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as local markdown files under `.scratch/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single context: `GLOSSARY.md` and `docs/adr/` at the repo root. Read them before you start; if you are about to go against a decision, say so and never do it silently. See `docs/agents/domain.md`.
+
+## Project facts every session should know
+
+- Money uses decimal arithmetic. Every number the person sees comes from tested code in `src/loanpilot/engine/`, never from the AI.
+- Dataset v1 in `data/v1/` is frozen: never edit it by hand.
+- Run `python3 -m pytest -q` before saying anything is done.
+- Master plan: `docs/plan.md`. Status: `docs/progress-tracker.md`.
