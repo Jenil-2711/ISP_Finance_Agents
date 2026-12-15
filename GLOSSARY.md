@@ -1,0 +1,85 @@
+# LoanPilot
+
+LoanPilot helps a borrower in India understand a loan, re-plan it when life changes, and decide whether switching lenders really saves money. The AI reasons, code enforces, and the person decides.
+
+## Language
+
+### The parts
+
+**Calculation engine**:
+Ordinary, tested code that does every calculation and applies every rule. No **Agent** ever does arithmetic.
+_Avoid_: calculator, maths module, backend
+
+**Agent**:
+An AI part with one job and one clear hand-off. It reads, notices, compares or explains, and it never calculates.
+_Avoid_: bot, assistant, chatbot
+
+**Document Reader**:
+The **Agent** that takes the borrower's loan papers, reads out the **Loan details**, and hands them to the borrower to check before anything else happens.
+_Avoid_: extractor, OCR, receptionist
+
+**Refinance Monitor**:
+The **Agent** that keeps watching for things that affect a loan: an RBI rate change, an income change, a bonus, or a better **Offer** from another lender.
+_Avoid_: watchman, tracker, alert bot
+
+**Scenario agent**:
+The **Agent** that, when something changes, sets up the "what if" options and has the **Calculation engine** price each one.
+_Avoid_: simulator
+
+**Planner**:
+The **Agent** that picks the best of the options the **Scenario agent** priced and proposes it to the borrower.
+_Avoid_: advisor, recommender
+
+**Explainer**:
+The **Agent** that tells the borrower in simple language why the **Planner** chose what it chose, using only figures the **Calculation engine** produced.
+_Avoid_: summariser, narrator
+
+### The loan and its papers
+
+**Loan papers**:
+A sanction letter, key facts statement or loan statement that the borrower gives to the **Document Reader**.
+_Avoid_: documents, files, upload
+
+**Loan details**:
+The facts about a loan that every calculation needs: amount, rate, tenure, fees and charges.
+_Avoid_: loan data, loan terms, loan record
+
+**Confirmation**:
+The borrower's check of the **Loan details** the **Document Reader** read. Nothing is calculated until the borrower confirms.
+_Avoid_: verification, approval
+
+**Missing information**:
+A value the maths needs that the papers do not state and the borrower does not know. The **Agent** stops and asks for it. It never assumes a value, and not even zero.
+_Avoid_: blank, default, unknown
+
+**Offer**:
+A lender's published terms for a new loan or a balance transfer, from the rate table.
+_Avoid_: deal, quote
+
+**Teaser offer**:
+An **Offer** with a low headline rate but high fees. It is ranked by total cost over the whole loan, and the **Explainer** says so when the cheapest offer is a teaser.
+_Avoid_: promotional rate
+
+### Switching
+
+**Switching cost**:
+Everything it costs to move a loan: processing fee, any foreclosure charge the rules allow, other charges, and 18% GST on the fees.
+_Avoid_: transfer fee, exit cost
+
+**Break-even month**:
+The month in which the money saved by switching has paid back the **Switching cost**.
+_Avoid_: payback period
+
+**Margin check**:
+A switch passes only if its **Break-even month** is in the first half of the months left and within 36 months.
+_Avoid_: threshold
+
+**Verdict**:
+The Refinance answer, exactly one of **Switch**, **Stay**, **Negotiate** (ask the current lender to reprice) or **Wait** (a lock-in blocks a switch now, or the saving is not there yet). It is advice; the borrower decides.
+_Avoid_: decision, recommendation, ruling
+
+### Who decides
+
+**Human decision**:
+The borrower approves, changes or rejects every proposal. The **Agent** suggests the best option; it never decides.
+_Avoid_: sign-off, override
