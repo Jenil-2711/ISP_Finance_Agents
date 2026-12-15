@@ -8,7 +8,7 @@ and the screen says so. Nothing is calculated here and nothing is saved until th
 import os
 import tempfile
 import uuid
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -35,6 +35,9 @@ def live() -> bool:
     return bool(os.environ.get("ANTHROPIC_API_KEY"))
 
 
+DAY = {"spent": Decimal(0)}  # the day's spending, kept across reads so the daily cap really counts
+
+
 def make_runtime_factory(blur=()):
     if live():
         from .llm import AnthropicClient
@@ -44,7 +47,10 @@ def make_runtime_factory(blur=()):
         client = FakeClient([letter_model(blur=blur), LLMResponse(text="done", usage=Usage(1, 1))])
 
     def make(known: KnownPersonalData) -> AgentRuntime:
-        return AgentRuntime(client, ToolRegistry(), RunLog(WORK / "run.jsonl", known), Budget(Decimal("2"), Decimal("20")), known, model=MODEL_STRONG)
+        budget = Budget(Decimal("2"), Decimal("20"), spent_day=DAY["spent"])
+        rt = AgentRuntime(client, ToolRegistry(), RunLog(WORK / "run.jsonl", known), budget, known, model=MODEL_STRONG)
+        rt.on_done = lambda: DAY.update(spent=budget.spent_day)
+        return rt
 
     return make
 
@@ -60,7 +66,7 @@ def view(session: str) -> dict:
     return {
         "session": session, "mode": "live AI" if live() else "demo reader (scripted, not the live AI)", "letter": s["text"], "fields": fields,
         "state": c.state, "can_confirm": c.can_confirm, "open": [f.label for f in c.open_items],
-        "ask": c.draft.ask() if not c.can_confirm else "", "confirmed": s.get("confirmed"),
+        "ask": c.ask() if not c.can_confirm else "", "confirmed": s.get("confirmed"),
     }
 
 
@@ -70,13 +76,39 @@ def start(source, blur=()) -> JSONResponse:
         text = pdf_text(source)
     except HandOverNeeded as err:
         return JSONResponse({"handover": {"reason": err.reason, "needed": err.needed}})
-    outcome = read_or_hand_over(source, make_runtime_factory(blur), run_id, STORE, RunLog(WORK / "handover.jsonl", KnownPersonalData()))
+    try:
+        outcome = read_or_hand_over(source, make_runtime_factory(blur), run_id, STORE, RunLog(WORK / "handover.jsonl", KnownPersonalData()))
+    except (ValueError, KeyError, TypeError) as exc:  # never a bare 500: stop and hand over
+        return JSONResponse({"handover": {"reason": "something went wrong while reading this file", "needed": "try again or upload another file"}})
     if outcome.handover:
         h = outcome.handover
         return JSONResponse({"handover": {"reason": h.reason, "needed": h.needed, "note": h.note}, "letter": text})
     session = uuid.uuid4().hex[:10]
     SESSIONS[session] = {"confirmation": Confirmation(outcome.draft), "text": text}
     return JSONResponse(view(session))
+
+
+def guarded(fn):
+    """Illegal actions (edit after confirm, an unknown field, a bad value) are 409 or 422, never a 500."""
+    import functools
+
+    @functools.wraps(fn)
+    async def wrapper(*a, **k):
+        try:
+            return await fn(*a, **k)
+        except NotConfirmable as exc:
+            raise HTTPException(409, str(exc))
+        except (KeyError, ValueError, TypeError, AttributeError, InvalidOperation) as exc:
+            raise HTTPException(422, f"that request was not valid: {exc}")
+
+    return wrapper
+
+
+def body_str(body: dict, key: str, required: bool = True) -> str:
+    v = body.get(key, "" if not required else None)
+    if not isinstance(v, str):
+        raise ValueError(f"{key} must be text")
+    return v
 
 
 def get(session: str) -> Confirmation:
@@ -144,22 +176,25 @@ async def read_text(request: Request):
 
 
 @app.post("/api/{session}/edit")
+@guarded
 async def edit(session: str, request: Request):
     body = await request.json()
-    get(session).edit(body["key"], body.get("value", ""), body.get("reason", ""))
+    get(session).edit(body_str(body, "key"), body_str(body, "value", False), body_str(body, "reason", False))
     return view(session)
 
 
 @app.post("/api/{session}/check")
+@guarded
 async def check(session: str, request: Request):
-    get(session).check((await request.json())["key"])
+    get(session).check(body_str(await request.json(), "key"))
     return view(session)
 
 
 @app.post("/api/{session}/carry-on")
 def carry_on(session: str):
     c = get(session)
-    return {"refused": c.draft.carry_on_anyway().refused or not c.can_confirm, "explanation": c.draft.carry_on_anyway().explanation if not c.can_confirm else ""}
+    r = c.carry_on_anyway()
+    return {"refused": not c.can_confirm, "explanation": r.explanation if not c.can_confirm else ""}
 
 
 @app.post("/api/{session}/confirm")
@@ -175,5 +210,8 @@ def confirm(session: str):
 
 @app.post("/api/{session}/cancel")
 def cancel(session: str):
-    get(session).cancel()
+    try:
+        get(session).cancel()
+    except NotConfirmable as exc:
+        raise HTTPException(409, str(exc))
     return view(session)

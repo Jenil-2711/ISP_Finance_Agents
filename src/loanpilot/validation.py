@@ -29,9 +29,10 @@ class Problem:
 
 def _dec(v: str) -> Decimal | None:
     try:
-        return Decimal(v)
+        d = Decimal(v)
     except (InvalidOperation, TypeError):
         return None
+    return d if d.is_finite() else None  # NaN and Infinity are never numbers a loan can have
 
 
 def _date(v: str) -> date | None:
@@ -73,6 +74,11 @@ def validate_loan(loan: dict[str, str], today: date = AS_OF) -> list[Problem]:
     amount = _dec(g("sanctioned_amount_inr"))
     if g("sanctioned_amount_inr") and (amount is None or amount <= 0):
         bad("sanctioned_amount_inr", "must be a number above zero")
+
+    if g("processing_fee_paid_inr"):
+        fee = _dec(g("processing_fee_paid_inr"))
+        if fee is None or fee < 0:
+            bad("processing_fee_paid_inr", "must be a number of rupees, 0 or more")
 
     tenure = _int(g("original_tenure_months"))
     if g("original_tenure_months"):

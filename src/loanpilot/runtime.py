@@ -52,6 +52,7 @@ class AgentRuntime:
         self.client, self.registry, self.log, self.budget, self.known = client, registry, log, budget, known
         self.model, self.pricing, self.max_steps, self.max_tokens = model, pricing, max_steps, max_tokens
         self.observer, self.sleep = observer, sleep
+        self.on_done: Callable[[], None] | None = None
 
     def _emit(self, run_id: str, kind: str, **details: object) -> dict:
         event = {"run_id": run_id, "kind": kind, **details}
@@ -109,6 +110,8 @@ class AgentRuntime:
                 result.text = resp.text
                 result.steps.append({"step": step, "text": resp.text})
                 self._emit(run_id, "answer", text=resp.text, cost=str(result.cost))
+                if self.on_done:
+                    self.on_done()
                 return result
 
             blocks = []

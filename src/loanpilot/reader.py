@@ -206,9 +206,55 @@ def check_core_fields(draft: "Draft") -> None:
 
 def header_names(text: str) -> tuple[str, ...]:
     """Names in the letter's own header ('Borrower: X', 'Dear X,'), for the masker. Found by code, never by the AI."""
-    names = set(re.findall(r"(?im)^\s*(?:borrower|applicant|name)\s*:\s*(.+?)\s*$", text))
+    names = set(re.findall(r"(?im)^\s*(?:co-?borrower|co-?applicant|borrower|applicant|guarantor|name)\s*:\s*(.+?)\s*$", text))
     names |= set(re.findall(r"(?im)^\s*dear\s+(.+?)\s*,\s*$", text))
-    return tuple(sorted(n for n in names if n))
+    skip = re.compile(r"(?i)\b(bank|finance|limited|ltd|housing|capital|loans?|sir|madam|customer|borrower|applicant)\b")
+    full = {n.strip() for n in names if n.strip() and not skip.search(n)}
+    parts = {t for n in full for t in re.split(r"[\s.]+", n) if len(t) >= 3}  # "Ravi" and "Kumar" alone are personal too
+    return tuple(sorted(full | parts))
+
+
+_MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"], 1)}
+_ZERO_WORDS = re.compile(r"(?i)\b(no|none|nil|not|without|zero)\b|(?<![\d.])0(?![\d.])")
+MIN_CITATION = 8
+
+
+def _numbers(text: str) -> set:
+    from decimal import Decimal, InvalidOperation
+    out = set()
+    for m in re.findall(r"\d[\d,]*\.?\d*", text):
+        try:
+            out.add(Decimal(m.replace(",", "")))
+        except InvalidOperation:
+            pass
+    return out
+
+
+def _supports(key: str, value: str, citation: str) -> bool:
+    """Does the cited sentence really show this value? (A real sentence about something else proves nothing.)"""
+    from decimal import Decimal, InvalidOperation
+    c, v = citation.lower(), value.strip().lower()
+    if v == "none":  # not applicable (fixed loan): the sentence must at least say the rate is fixed
+        return "fixed" in c
+    if key in ("loan_type", "rate_type", "purpose"):
+        return v in c
+    if key == "benchmark":
+        return v.replace("_", " ") in c or v.split("_")[-1] in c
+    if key == "lender":
+        return v in c
+    if key in ("sanction_date", "first_emi_date"):
+        m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", v)
+        if not m:
+            return False
+        y, mo, d = int(m[1]), int(m[2]), int(m[3])
+        return any(int(dd) == d and _MONTHS.get(mm.lower()) == mo and int(yy) == y for dd, mm, yy in re.findall(r"(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\s+(\d{4})", citation))
+    try:
+        num = Decimal(v)
+    except InvalidOperation:
+        return False
+    if num in _numbers(citation):
+        return True
+    return num == 0 and bool(_ZERO_WORDS.search(citation))  # "no charge applies" shows a zero; an unrelated sentence does not
 
 
 def _norm(s: str) -> str:
@@ -281,6 +327,8 @@ def _build_draft(entries: list[dict], masked_text: str) -> Draft:
             status, reason = MISSING, "the reader reported no value"
         elif status == FOUND and (not cite or _norm(cite) not in haystack):
             status, reason = UNCERTAIN, "the proof sentence was not found in the letter, so please check this value yourself"
+        elif status == FOUND and (len(cite) < MIN_CITATION or not _supports(key, value, cite)):
+            status, reason = UNCERTAIN, "the proof sentence does not clearly show this value, so please check it yourself"
         elif status == UNCERTAIN and not reason:
             reason = "the reader was unsure"
         got[key] = FieldReading(key, LABEL[key], value or None, cite, status, reason)

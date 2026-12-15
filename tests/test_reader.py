@@ -318,3 +318,84 @@ def test_an_uncertain_field_cannot_be_checked_if_it_is_not_uncertain(tmp_path):
     c = Confirmation(draft_with(tmp_path))
     with pytest.raises(ValueError):
         c.check("tenure")
+
+
+# ---------------------------------------------------------------- review findings (15 Dec 2026)
+from loanpilot.reader import _build_draft, header_names
+
+
+def _entry(name, value, citation, status="found"):
+    return {"name": name, "value": value, "citation": citation, "status": status}
+
+
+def test_a_real_sentence_about_something_else_never_proves_a_zero(tmp_path):
+    text = letter_without("No part-prepayment charge applies.")
+    from loanpilot.llm import ToolCall
+
+    from loanpilot.offline_reader import read_letter
+
+    def liar(system, messages, tools):  # reads the letter honestly, but claims "found 0" for the charge and cites the tenure sentence
+        e = [x for x in read_letter(messages[0]["content"]) if x["name"] != "part_prepayment_charge"]
+        e.append(_entry("part_prepayment_charge", "0", "Tenure: 300 months"))
+        return LLMResponse(tool_calls=(ToolCall("t", "record_loan_details", {"fields": e}),), usage=Usage(1, 1))
+
+    client = FakeClient([liar, LLMResponse(text="x", usage=Usage(1, 1))])
+
+    def make(known):
+        return AgentRuntime(client, ToolRegistry(), RunLog(tmp_path / "l.jsonl", known), Budget(Decimal(5), Decimal(5)), known, model="m")
+
+    d = read_loan_papers(text, make, "r")
+    f = d.fields["part_prepayment_charge"]
+    assert f.status == "uncertain" and "does not clearly show" in f.reason and not d.confirmable
+
+
+@pytest.mark.parametrize("key,value,cite", [
+    ("lock_in", "0", "e"), ("lock_in", "0", "Tenure: 300 months"), ("amount", "5500000", "Tenure: 300 months"),
+    ("tenure", "301", "Tenure: 300 months"), ("sanction_date", "2021-03-11", "Date of sanction: 10 March 2021"),
+])
+def test_citations_must_support_the_value(key, value, cite):
+    text = "Date of sanction: 10 March 2021\nTenure: 300 months\nLoan amount sanctioned: Rs. 55,00,000\ne"
+    d = _build_draft([_entry(key, value, cite)], text)
+    assert d.fields[key].status == "uncertain"
+
+
+@pytest.mark.parametrize("key,value,cite", [
+    ("lock_in", "0", "There is no lock-in period."), ("amount", "5500000", "Loan amount sanctioned: Rs. 55,00,000"),
+    ("sanction_date", "2021-03-10", "Date of sanction: 10 March 2021"), ("rate", "3.40", "Repo Rate + 3.40% per annum"),
+    ("benchmark", "lender_reference_rate", "linked to the Lender's Reference Rate"),
+])
+def test_citations_that_really_show_the_value_are_trusted(key, value, cite):
+    d = _build_draft([_entry(key, value, cite)], cite)
+    assert d.fields[key].status == "found"
+
+
+def test_names_are_found_in_co_applicant_lines_and_parts_and_lenders_are_not_taken_for_names():
+    t = "Borrower: Ravi Kumar\nCo-applicant: Sita Devi\nName: Sparrow Small Finance Bank\nDear Sir,\nBody mentions Ravi and Mr. Kumar."
+    names = header_names(t)
+    assert {"Ravi Kumar", "Sita Devi", "Ravi", "Kumar", "Sita", "Devi"} <= set(names)
+    assert "Sparrow Small Finance Bank" not in names and "Sir" not in names
+    from loanpilot.privacy import mask
+    out = mask(t, names).text
+    for secret in ("Ravi", "Kumar", "Sita", "Devi"):
+        assert secret not in out
+    assert "Sparrow Small Finance Bank" in out
+
+
+def test_a_failed_edit_restores_the_old_value_and_state(tmp_path, monkeypatch):
+    c = Confirmation(draft_with(tmp_path))
+    import loanpilot.confirmation as mod
+    def boom(rec):
+        raise RuntimeError("check crashed")
+    monkeypatch.setattr(mod, "validate_loan", boom)
+    with pytest.raises(RuntimeError):
+        c.edit("tenure", "100")
+    monkeypatch.undo()
+    assert c.fields["tenure"].value == "300" and c.state == SETTLED and not c.changes
+
+
+def test_cancel_after_confirm_is_refused_and_nothing_is_undone(tmp_path):
+    c = Confirmation(draft_with(tmp_path))
+    c.confirm()
+    with pytest.raises(NotConfirmable):
+        c.cancel()
+    assert c.state == CONFIRMED

@@ -91,8 +91,13 @@ class Confirmation:
                            reason.strip() or ("filled in by you" if old.status == MISSING else "edited by you")) if value else \
             FieldReading(key, old.label, None, "", MISSING, "no value given")
         self.fields[key] = new
+        try:
+            self._recheck()
+        except Exception:
+            self.fields[key] = old  # a failed check never leaves a half-applied edit behind
+            self._recheck()
+            raise
         self.changes.append(Change(key, old.value, new.value, reason.strip() or new.reason, self._now()))
-        self._recheck()
 
     def check(self, key: str) -> None:
         """The borrower has checked an uncertain value against the paper and accepts it."""
@@ -105,11 +110,23 @@ class Confirmation:
         self._recheck()
 
     def cancel(self) -> None:
-        """Discard the loan: nothing is saved."""
+        """Discard the loan: nothing is saved. A confirmed loan cannot be cancelled here."""
+        self._live()
         self.state = CANCELLED
+
+    def _view(self) -> Draft:
+        return Draft(self.fields, self.problems)
+
+    def ask(self) -> str:
+        """What is still needed, from the borrower's current answers (not the first draft)."""
+        return self._view().ask()
+
+    def carry_on_anyway(self):
+        return self._view().carry_on_anyway()
 
     def confirm(self, store: Store | None = None, *, known: KnownPersonalData = KnownPersonalData(), borrower_id: str = "new-loan") -> ConfirmedLoan:
         self._live()
+        self._recheck()  # never trust an earlier check: validate again at the moment of confirming
         if not self.can_confirm:
             raise NotConfirmable("these are still open: " + ", ".join(f.label for f in self.open_items))
         at = self._now()
