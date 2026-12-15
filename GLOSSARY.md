@@ -44,13 +44,21 @@ _Avoid_: documents, files, upload
 The facts about a loan that every calculation needs: amount, rate, tenure, fees and charges.
 _Avoid_: loan data, loan terms, loan record
 
+**Citation**:
+The exact sentence or table cell in the **Loan papers** that a value was read from, shown beside the value so the borrower can check it against the paper.
+_Avoid_: source, reference, evidence
+
+**Field status**:
+Every **Loan details** field the **Document Reader** reads is **found**, **uncertain** (with the reason) or **missing**. A field the paper does not state is **missing**, never inferred.
+_Avoid_: confidence, flag
+
 **Confirmation**:
 The borrower's check of the **Loan details** the **Document Reader** read. Nothing is calculated until the borrower confirms.
 _Avoid_: verification, approval
 
 **Missing information**:
 A value the maths needs that the papers do not state and the borrower does not know. The **Agent** stops and asks for it. It never assumes a value, and not even zero.
-_Avoid_: blank, default, unknown
+_Avoid_: blank, default, unknown, assumed value
 
 **Offer**:
 A lender's published terms for a new loan or a balance transfer, from the rate table.
