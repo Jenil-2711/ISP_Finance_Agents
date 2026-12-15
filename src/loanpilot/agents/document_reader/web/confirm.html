@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoanPilot · Document Reader · Confirm your loan details</title>
+<style>
+*{box-sizing:border-box}body{font-family:Segoe UI,Helvetica,Arial,sans-serif;margin:0;background:#f3f4f7;color:#111827}
+.top{background:#0b1220;color:#fff;padding:14px 28px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top b{font-size:18px}.mode{background:#e8a33d;color:#111;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:700}.mode.live{background:#2dbd6e}
+.bar0{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 28px;background:#fff;border-bottom:1px solid #e5e7eb;font-size:14px}
+select,input[type=text]{border:1px solid #9ca3af;border-radius:6px;padding:7px 9px;font-size:14px}
+main{max-width:1180px;margin:20px auto;padding:0 20px}
+.banner{background:#fff7e6;border:1px solid #f0c36d;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:14px;white-space:pre-wrap}
+.banner.ok{background:#e9f8ef;border-color:#7ed3a0}.banner.bad{background:#fdecec;border-color:#f1a3a3}.banner.done{background:#e0ecff;border-color:#9bbcf5}
+h2{margin:0 0 4px;font-size:22px}.sub{color:#6b7280;font-size:14px;margin-bottom:14px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}@media(max-width:900px){.split{grid-template-columns:1fr}}
+.paper{background:#fff;border-radius:10px;padding:22px;font-family:Georgia,serif;font-size:14px;line-height:1.75;box-shadow:0 1px 3px #0001;white-space:pre-wrap}
+.paper mark{background:#fff0b3;padding:1px 3px;border-radius:3px}.paper mark.u{background:#fcd9a0}.paper mark.m{background:#f9c9c9}
+.card{background:#fff;border-radius:10px;padding:10px 14px;margin-bottom:8px;box-shadow:0 1px 3px #0001;border-left:5px solid #14a05a}
+.card.uncertain{border-color:#e8a33d}.card.missing{border-color:#dc2626}.card.entered,.card.checked{border-color:#3b82f6}.card small{color:#6b7280;display:block;margin-top:3px}
+.card .row{display:flex;justify-content:space-between;gap:8px;align-items:center}.val{font-size:16px;margin-top:2px}.prob{color:#b91c1c;font-size:13px;margin-top:3px}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;margin-left:6px}
+.found{background:#d9f2e3;color:#14532d}.uncertain{background:#fde9c4;color:#7a4a00}.missing{background:#fbd5d5;color:#7f1d1d}.entered,.checked{background:#dbeafe;color:#1e3a8a}
+.btn{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:10px 20px;font-size:15px;font-weight:600;cursor:pointer}
+.btn[disabled]{background:#b6bcc7;cursor:not-allowed}.btn.sec{background:#fff;color:#111;border:1px solid #cbd5e1}.btn.sm{padding:5px 11px;font-size:13px}
+.act{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}.foot{color:#6b7280;font-size:13px}
+a.lk{color:#2563eb;cursor:pointer;font-size:13px}
+</style></head><body>
+<div class="top"><b>LoanPilot · Document Reader · Confirm your loan details</b><span class="mode" id="mode">no letter read yet</span></div>
+<div class="bar0">
+  <b>Read:</b>
+  <select id="sample"></select><button class="btn sm" onclick="readSample()">Read this sample letter</button>
+  <span>or your own PDF:</span><input type="file" id="file" accept="application/pdf" onchange="readFile()">
+  <span style="margin-left:auto"><b>Try a hard case:</b>
+  <select id="demo"></select><button class="btn sm sec" onclick="readDemo()">Go</button></span>
+</div>
+<main id="app"><div class="banner">Choose a sample letter or upload a text-based sanction-letter PDF. The Document Reader reads out the details; you check them. Nothing is calculated until you confirm.</div></main>
+<script>
+let S=null;
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,body){const r=await fetch(path,{method:'POST',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});if(!r.ok){const e=await r.json().catch(()=>({detail:r.statusText}));alert(e.detail||'error');return null}return r.json()}
+async function init(){const s=await (await fetch('/api/samples')).json();$('sample').innerHTML=s.map(x=>`<option>${x}</option>`).join('');
+ const d=await (await fetch('/api/demos')).json();$('demo').innerHTML=Object.entries(d).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
+async function readSample(){take(await api('/api/read-sample/'+$('sample').value))}
+async function readDemo(){take(await api('/api/demo/'+$('demo').value))}
+async function readFile(){const f=$('file').files[0];if(!f)return;try{const r=await fetch('/api/read',{method:'POST',body:await f.arrayBuffer()});take(await r.json())}catch(e){S=null;handover({handover:{reason:'the file could not be read',needed:'upload another text-based PDF'}})}$('file').value=''}
+function take(d){if(!d)return;if(d.handover){S=null;handover(d);return}S=d;render()}
+function handover(d){const h=d.handover;$('app').innerHTML=`<div class="banner bad"><b>I stopped and need you to take over.</b>\n${esc(h.reason)}.\nWhat I need: ${esc(h.needed||'please check and decide')}.\nNothing was calculated and nothing was saved.</div>${d.letter?`<div class="paper" style="position:static">${esc(d.letter)}</div>`:''}`}
+function paper(){const raw=S.letter;const spans=[];
+ for(const f of S.fields){if(!f.citation)continue;const i=raw.indexOf(f.citation);if(i<0)continue;spans.push({a:i,b:i+f.citation.length,u:f.status==='uncertain',k:f.key})}
+ spans.sort((x,y)=>x.a-y.a||y.b-x.b);const keep=[];let end=-1;for(const sp of spans){if(sp.a>=end){keep.push(sp);end=sp.b}}
+ let out='',pos=0;for(const sp of keep){out+=esc(raw.slice(pos,sp.a))+`<mark class="${sp.u?'u':''}">${esc(raw.slice(sp.a,sp.b))}</mark>`;pos=sp.b}
+ return out+esc(raw.slice(pos))}
+function pill(f){const l={entered:'entered by you',checked:'checked by you'}[f.status]||f.status;const c=f.status==='entered by you'?'entered':f.status==='checked by you'?'checked':f.status;return `<span class="pill ${c}">${f.status}</span>`}
+function card(f){const cls={'entered by you':'entered','checked by you':'checked'}[f.status]||f.status;let body='';
+ if(S.state==='confirmed'||S.state==='cancelled')body=`<div class="val">${esc(String(f.value??'—'))}</div>`;
+ else if(f.status==='missing')body=`<div><input type="text" id="in-${f.key}" placeholder="type it from your paper"> <button class="btn sm" onclick="save('${f.key}')">Save</button></div>`;
+ else if(f.status==='uncertain')body=`<div class="val">${esc(String(f.value))} <button class="btn sm sec" onclick="check('${f.key}')">I checked it</button> <a class="lk" onclick="editPrompt('${f.key}')">edit</a></div>`;
+ else body=`<div class="val">${esc(String(f.value))} <a class="lk" onclick="editPrompt('${f.key}')">edit</a></div>`;
+ return `<div class="card ${cls}"><div class="row"><b>${esc(f.label)}</b>${pill(f)}</div>${body}${f.reason&&f.status!=='found'?`<small>${esc(f.reason)}</small>`:''}${f.problem?`<div class="prob">Check failed: ${esc(f.problem)}</div>`:''}</div>`}
+function render(){$('mode').textContent=S.mode;$('mode').className='mode'+(S.mode==='live AI'?' live':'');
+ let b;if(S.state==='confirmed')b=`<div class="banner done"><b>Confirmed.</b> Your loan details were confirmed at ${esc(S.confirmed.at)} with ${S.confirmed.changes} change(s) recorded. Only now can LoanPilot start. The Document Reader did not calculate or decide anything.</div>`;
+ else if(S.state==='cancelled')b=`<div class="banner bad"><b>Cancelled.</b> This loan was discarded. Nothing was saved.</div>`;
+ else if(!S.can_confirm)b=`<div class="banner"><b>Not calculated yet.</b>\n${esc(S.ask)}\nNothing is assumed, not even zero.</div>`;
+ else b=`<div class="banner ok"><b>All details settled.</b> Press Confirm and LoanPilot can start. Nothing was assumed.</div>`;
+ const live=S.state==='needs_you'||S.state==='settled';
+ $('app').innerHTML=`<h2>Check what was read</h2><div class="sub">Your letter is on the left. The highlighted sentences are the proof for each value on the right.</div>${b}
+ <div class="split"><div class="paper">${paper()}</div><div>${S.fields.map(card).join('')}</div></div>
+ ${live?`<div class="act"><button class="btn" ${S.can_confirm?'':'disabled'} onclick="confirmIt()">Confirm these details</button><button class="btn sec" onclick="cancelIt()">Cancel: don't use this loan</button>${S.can_confirm?'':'<a class="lk" onclick="pushOn()">Continue anyway?</a>'}<span class="foot">The Document Reader never calculates and never decides. You do.</span></div><div id="push"></div>`:''}`}
+async function save(k){const v=$('in-'+k).value;take2(await api(`/api/${S.session}/edit`,{key:k,value:v,reason:''}))}
+async function editPrompt(k){const v=prompt('New value for '+k.replace(/_/g,' ')+':');if(v===null)return;const r=prompt('Why are you changing it? (optional)')||'';take2(await api(`/api/${S.session}/edit`,{key:k,value:v,reason:r}))}
+async function check(k){take2(await api(`/api/${S.session}/check`,{key:k}))}
+async function confirmIt(){take2(await api(`/api/${S.session}/confirm`))}
+async function cancelIt(){take2(await api(`/api/${S.session}/cancel`))}
+async function pushOn(){const r=await api(`/api/${S.session}/carry-on`);$('push').innerHTML=`<div class="banner bad" style="margin-top:12px"><b>I can't continue.</b>\n${esc(r.explanation)}</div>`}
+function take2(d){if(d){S=d;render()}}
+init();
+</script></body></html>

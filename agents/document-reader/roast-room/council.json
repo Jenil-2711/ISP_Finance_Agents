@@ -1,0 +1,19 @@
+{
+  "title": "LoanPilot first agent, built to sell",
+  "decision": "Build LoanPilot's first agent (the Document Reader) in a way that will sell, and pick the version.",
+  "mode": "quick",
+  "options": [
+    { "id": "A", "label": "Big: five agents, every loan, to borrowers" },
+    { "id": "B", "label": "Small: reader + refinance check, to employers" },
+    { "id": "C", "label": "No agent: free checklist and spreadsheet" }
+  ],
+  "weights": {
+    "hormozi": { "weight": 3, "reason": "Who pays, and how much, is the question" },
+    "graham": { "weight": 2, "reason": "Do borrowers really want this" },
+    "buffett": { "weight": 2, "reason": "A wrong number is the downside" },
+    "musk": { "weight": 2, "reason": "What to cut with 9 days; most likely to disagree" }
+  },
+  "seats": ["hormozi", "graham", "buffett", "musk"],
+  "brief": "LoanPilot is a student project for Indian home-loan borrowers. Its first agent reads a sanction letter and shows the details with proof; code does all the maths. Should it be built big, small and sold to employers, or not at all?",
+  "assumptions": ["No customer has been interviewed (assumed)", "Employers buy per employee (assumed)", "Rs 999 a year is a placeholder (assumed)"]
+}

@@ -8,6 +8,7 @@ charge (R8, D-026); other charges are taken as given.
 from dataclasses import dataclass
 from decimal import Decimal
 
+from ..missing import MissingInformation
 from ..money import ZERO, to_paise
 from ..rules import gst_on
 from ..rates import RateSource
@@ -108,7 +109,6 @@ class Repricing:
     new_spread_pct: Decimal  # the lender's repo-linked spread for this loan type, premium included
     new_rate_pct: Decimal
     conversion_fee: Decimal  # before GST
-    conversion_fee_stated: bool  # False: not in the data, zero used (decision D-024)
     break_even: BreakEven
     margin: "Margin"
 
@@ -122,7 +122,7 @@ def same_lender_repricing(
 ) -> Repricing:
     """Skill 35. Move an MCLR loan to the same lender's repo-linked rate (R6 allows existing MCLR
     borrowers who can prepay without charges to switch). The conversion fee is not in dataset v1:
-    pass the one the person gives, or zero is used and flagged."""
+    the person must give it: when it is not given, this stops and asks (ADR 0001, never assume a value)."""
     if pos.terms.benchmark_type != "mclr":
         raise ValueError("only MCLR-linked loans can be repriced to the repo rate this way")
     as_of_month = pos.as_of.strftime("%Y-%m")
@@ -133,8 +133,11 @@ def same_lender_repricing(
     spread = Decimal(row["spread_pct"]) + premium_pct
     repo = rates.benchmark_on("repo", pos.terms.lender_id, pos.as_of)  # the repo rate on the position's date
     new_rate = repo + spread
-    fee = conversion_fee if conversion_fee is not None else ZERO
+    if conversion_fee is None:
+        raise MissingInformation("the fee your lender charges to move this loan to repo-linked pricing",
+                                 "It is not in the data, so I cannot work out whether repricing pays without it.")
+    fee = conversion_fee
     be = break_even(pos, rates, new_rate, fee + gst_on(fee))
     # R6: only a borrower who can prepay without charges, and is not held by a lock-in, may switch.
     eligible = pos.foreclosure_charge_pct == ZERO and pos.part_prepayment_charge_pct == ZERO and not pos.in_lock_in
-    return Repricing(eligible, pos.terms.lender_id, spread, new_rate, fee, conversion_fee is not None, be, break_even_margin(be))
+    return Repricing(eligible, pos.terms.lender_id, spread, new_rate, fee, be, break_even_margin(be))

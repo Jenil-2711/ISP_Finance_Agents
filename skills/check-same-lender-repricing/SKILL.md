@@ -26,7 +26,7 @@ description: For an older MCLR-linked bank loan, compare staying on MCLR with mo
 
 1. Find the same lender's current repo-linked rate for this loan type.
 2. New EMI over the same months left, and monthly saving.
-3. Conversion fee: not in dataset v1; ask the person, or use zero and say so.
+3. Conversion fee: not in dataset v1; ask the person. If it is not given, stop and ask (ADR 0001): never use zero.
 4. Say whether the borrower may switch: RBI lets a borrower who can prepay without charges, and is not held by a lock-in, move to the external benchmark (R6).
 5. Run break-even and margin, as for a balance transfer.
 6. Put the result next to the best balance-transfer offer so the person sees both.

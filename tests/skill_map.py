@@ -113,7 +113,8 @@ SKILL_TESTS: dict[str, list[str]] = {
     "check-same-lender-repricing": _t(U, "test_repricing_uses_the_lenders_repo_spread",
                                       "test_no_mclr_loan_gains_from_repricing_right_after_the_hikes",
                                       "test_repricing_pays_when_repo_pricing_was_cheaper", "test_repricing_says_who_may_switch",
-                                      "test_repricing_refuses_a_repo_loan", "test_repricing_is_not_open_during_a_lock_in"),
+                                      "test_repricing_refuses_a_repo_loan", "test_repricing_is_not_open_during_a_lock_in",
+                                      "test_repricing_without_the_fee_stops_and_asks_instead_of_using_zero"),
     # G. Rule checks
     "check-prepayment-charge-rules": _t(U, "test_every_nbfc_hfc_and_fintech_lender_has_a_layer", "test_floating_personal_loans_never_pay_a_charge",
                                         "test_dc03_fixed_loan_pays_its_contract_charge_plus_gst", "test_dc03_foreclosure_uses_its_own_rate",

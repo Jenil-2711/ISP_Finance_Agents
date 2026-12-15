@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>PROTOTYPE (throwaway): confirm your loan details</title>
+<style>
+*{box-sizing:border-box}body{font-family:Segoe UI,Helvetica,Arial,sans-serif;margin:0;background:#f3f4f7;color:#111827}
+.top{background:#0b1220;color:#fff;padding:14px 28px;display:flex;justify-content:space-between;align-items:center}
+.top b{font-size:18px}.tag{background:#e8a33d;color:#111;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:700}
+.tabs{display:flex;gap:8px;padding:14px 28px;background:#fff;border-bottom:1px solid #e5e7eb}
+.tabs button{border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:8px 16px;font-size:14px;cursor:pointer}
+.tabs button.on{background:#0b1220;color:#fff;border-color:#0b1220}
+main{max-width:1100px;margin:22px auto;padding:0 20px}
+.banner{background:#fff7e6;border:1px solid #f0c36d;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:14px}
+.banner.ok{background:#e9f8ef;border-color:#7ed3a0}
+h2{margin:0 0 4px;font-size:22px}.sub{color:#6b7280;font-size:14px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px #0001}
+th{background:#0b1220;color:#fff;text-align:left;font-size:13px;padding:10px 12px}td{padding:9px 12px;border-top:1px solid #eef0f3;font-size:14px;vertical-align:top}
+.proof{color:#4b5563;font-style:italic;font-size:13px}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
+.found{background:#d9f2e3;color:#14532d}.uncertain{background:#fde9c4;color:#7a4a00}.missing{background:#fbd5d5;color:#7f1d1d}.entered{background:#dbeafe;color:#1e3a8a}
+tr.row-missing td{background:#fff5f5}tr.row-uncertain td{background:#fffaf0}
+input[type=text]{border:1px solid #9ca3af;border-radius:6px;padding:6px 8px;width:130px;font-size:14px}
+.btn{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:11px 22px;font-size:15px;font-weight:600;cursor:pointer}
+.btn[disabled]{background:#b6bcc7;cursor:not-allowed}.btn.sec{background:#fff;color:#111;border:1px solid #cbd5e1}
+.bar{display:flex;gap:10px;align-items:center;margin-top:16px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.paper{background:#fff;border-radius:10px;padding:22px;font-family:Georgia,serif;font-size:14px;line-height:1.7;box-shadow:0 1px 3px #0001}
+.paper mark{background:#fff0b3;padding:1px 3px;border-radius:3px}.paper mark.u{background:#fde0a8}
+.card{background:#fff;border-radius:10px;padding:10px 14px;margin-bottom:8px;box-shadow:0 1px 3px #0001;border-left:5px solid #14a05a}
+.card.uncertain{border-color:#e8a33d}.card.missing{border-color:#dc2626}.card small{color:#6b7280}
+.wiz{background:#fff;border-radius:12px;padding:26px;box-shadow:0 1px 3px #0001}
+.prog{height:8px;background:#e5e7eb;border-radius:9px;overflow:hidden;margin-bottom:18px}.prog i{display:block;height:100%;background:#14a05a}
+.big{font-size:26px;font-weight:700;margin:6px 0}.quote{border-left:4px solid #cbd5e1;padding:6px 12px;color:#4b5563;font-style:italic;margin:10px 0}
+.foot{margin-top:18px;color:#6b7280;font-size:13px}
+</style></head><body>
+<div class="top"><b>LoanPilot · Document Reader · Confirm your loan details</b><span class="tag">PROTOTYPE: throwaway, real numbers from LN00001</span></div>
+<div class="tabs" id="tabs"></div><main id="app"></main>
+<script>
+// Real values from dataset v1, loan LN00001 (demo case DC01). Citations are the sentences a sanction letter would contain.
+const F=[
+["loan_type","Loan type","Home","Sparrow Small Finance Bank sanctions you a Home Loan.","found"],
+["purpose","Purpose","Personal (non-business)","Purpose of loan: purchase of residential property for self-occupation.","found"],
+["lender","Lender","Sparrow Small Finance Bank","Sparrow Small Finance Bank (the Lender)","found"],
+["sanction_date","Sanction date","10 Mar 2021","Date of sanction: 10 March 2021","found"],
+["first_emi","First EMI date","5 Apr 2021","First EMI is due on 5 April 2021.","found"],
+["amount","Loan amount","₹55,00,000","Loan amount sanctioned: ₹55,00,000 (Rupees Fifty-Five Lakh only)","found"],
+["tenure","Tenure","300 months","Tenure: 300 months","found"],
+["moratorium","Moratorium","None","—","found","No moratorium is mentioned for a home loan."],
+["rate_type","Rate type","Floating","The rate of interest is floating.","found"],
+["benchmark","Benchmark","Repo rate","linked to the RBI Repo Rate","found"],
+["spread","Spread","3.40%","Repo Rate + 3.40% per annum","found"],
+["reset","Rate reset","Every 3 months","The rate is reviewed at least once every quarter.","uncertain","“Quarter” could mean calendar quarter or every 3 months from sanction."],
+["fee","Processing fee","₹15,000","Processing fee: ₹15,000 (plus GST)","found"],
+["partpre","Part-prepayment charge","","—","missing","The letter does not mention a part-prepayment charge."],
+["foreclosure","Foreclosure charge","0%","No foreclosure charges on a floating-rate loan to an individual.","found"],
+["lockin","Lock-in","0 months","There is no lock-in period, subject to RBI directions.","uncertain","“Subject to RBI directions” makes this unclear."]
+];
+const st={}; // per field: {v:value, checked:bool}
+F.forEach(f=>st[f[0]]={v:f[2],checked:false,entered:false});
+let variant='A',step=0;
+const eff=f=>{const s=st[f[0]];return s.entered?'entered':(f[4]==='uncertain'&&s.checked?'found':f[4])};
+const open=()=>F.filter(f=>{const e=eff(f);return e==='missing'||e==='uncertain'});
+const pill=f=>{const e=eff(f);return `<span class="pill ${e}">${e==='entered'?'entered by you':e}</span>`};
+function fill(id,val){st[id].v=val;st[id].entered=val.trim()!==''; if(!st[id].entered){} render()}
+function check(id,c){st[id].checked=c;render()}
+function banner(){const o=open();return o.length?`<div class="banner"><b>Not calculated yet.</b> ${o.length} thing${o.length>1?'s':''} need${o.length>1?'':'s'} you: ${o.map(f=>f[1]).join(', ')}. Nothing is assumed, not even zero. Until these are settled we cannot make a correct decision.</div>`:`<div class="banner ok"><b>All details settled.</b> Press Confirm and LoanPilot will start. Nothing was assumed.</div>`}
+function confirmBar(){const dis=open().length?'disabled':'';return `<div class="bar"><button class="btn" ${dis}>Confirm these details</button><button class="btn sec">Cancel: don't use this loan</button><span class="foot">The Document Reader never calculates and never decides. You do.</span></div>`}
+function input(f){const e=eff(f);if(f[4]==='missing')return `<input type="text" placeholder="type it from the paper" value="${st[f[0]].entered?st[f[0]].v:''}" oninput="fill('${f[0]}',this.value)">`;
+ if(f[4]==='uncertain')return `${st[f[0]].v} <label style="font-size:13px"><input type="checkbox" ${st[f[0]].checked?'checked':''} onchange="check('${f[0]}',this.checked)"> I checked</label>`;return st[f[0]].v}
+function A(){return `<h2>A · Checklist</h2><div class="sub">Every field, its value, the proof from your paper, and its status.</div>${banner()}<table><tr><th>Field</th><th>Value</th><th>Proof from your paper</th><th>Status</th></tr>${F.map(f=>`<tr class="row-${eff(f)}"><td><b>${f[1]}</b></td><td>${input(f)}</td><td class="proof">${f[3]==='—'?(f[5]||'—'):'“'+f[3]+'”'}${f[5]&&f[4]!=='found'?'<br><b>Why:</b> '+f[5]:''}</td><td>${pill(f)}</td></tr>`).join('')}</table>${confirmBar()}`}
+function B(){const p=[["Sparrow Small Finance Bank sanctions you a Home Loan.","loan_type"],["Date of sanction: 10 March 2021","sanction_date"],["Loan amount sanctioned: ₹55,00,000 (Rupees Fifty-Five Lakh only)","amount"],["Tenure: 300 months","tenure"],["The rate of interest is floating, linked to the RBI Repo Rate: Repo Rate + 3.40% per annum.","spread"],["The rate is reviewed at least once every quarter.","reset","u"],["Processing fee: ₹15,000 (plus GST)","fee"],["No foreclosure charges on a floating-rate loan to an individual.","foreclosure"],["There is no lock-in period, subject to RBI directions.","lockin","u"]];
+ return `<h2>B · Paper beside the details</h2><div class="sub">Your letter on the left, what was read on the right. Highlighted sentences are the proof.</div>${banner()}<div class="split"><div class="paper"><b>SANCTION LETTER · SL0001</b><br>${p.map(x=>`<mark class="${x[2]||''}">${x[0]}</mark>`).join('<br>')}<br><span style="color:#b91c1c"><i>(No sentence about a part-prepayment charge was found.)</i></span></div><div>${F.map(f=>`<div class="card ${eff(f)==='entered'?'':eff(f)}"><b>${f[1]}</b> ${pill(f)}<br>${input(f)}${f[5]&&f[4]!=='found'?'<br><small>'+f[5]+'</small>':''}</div>`).join('')}</div></div>${confirmBar()}`}
+function C(){const o=F.filter(f=>f[4]!=='found');const done=o.filter(f=>eff(f)==='found'||eff(f)==='entered').length;
+ const cur=o[Math.min(step,o.length-1)];const e=eff(cur);
+ return `<h2>C · One thing at a time</h2><div class="sub">The agent shows only what needs you. The ${F.length-o.length} clear fields are tucked away.</div><div class="wiz"><div class="prog"><i style="width:${done/o.length*100}%"></i></div><small>Item ${Math.min(step+1,o.length)} of ${o.length}</small><div class="big">${cur[1]} ${pill(cur)}</div><div class="quote">${cur[3]==='—'?'No sentence found on your paper.':'“'+cur[3]+'”'}</div><p>${cur[5]}</p><p>${input(cur)}</p>${cur[4]==='missing'&&e==='missing'?'<p class="proof">I can’t go on without this. A guess, even zero, would give a false answer.</p>':''}<div class="bar"><button class="btn sec" onclick="step=Math.max(0,step-1);render()">Back</button><button class="btn" onclick="step=Math.min(o.length,step+1);render()" ${e==='missing'||e==='uncertain'?'disabled':''}>Next</button></div></div><details style="margin-top:14px"><summary>The ${F.length-o.length} fields that were clear</summary><table>${F.filter(f=>f[4]==='found').map(f=>`<tr><td>${f[1]}</td><td>${f[2]}</td><td class="proof">“${f[3]}”</td></tr>`).join('')}</table></details>${confirmBar()}`}
+function render(){document.getElementById('tabs').innerHTML=['A','B','C'].map(v=>`<button class="${v===variant?'on':''}" onclick="variant='${v}';render()">${{A:'A · Checklist',B:'B · Paper beside',C:'C · One at a time'}[v]}</button>`).join('')+`<button class="btn sec" style="margin-left:auto" onclick="demoFill()">Demo: settle everything</button>`;
+ document.getElementById('app').innerHTML={A,B,C}[variant]()}
+function demoFill(){st.partpre.v='0%';st.partpre.entered=true;st.reset.checked=true;st.lockin.checked=true;render()}
+render();
+</script></body></html>

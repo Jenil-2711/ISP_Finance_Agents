@@ -10,6 +10,7 @@ from loanpilot.credit import credit_score_band
 from loanpilot.dataset.config import AS_OF
 from loanpilot.dataset.io import DATA_V1, load_rate_source, prepayments_by_loan, read_csv
 from loanpilot.engine import PlanningRates, position_from_row, same_lender_repricing
+from loanpilot.missing import MissingInformation
 from loanpilot.engine.replan import charge, split_with_charge
 from loanpilot.rules import GST_PCT, LENDER_LAYERS, RULES, SECONDARY, VERIFIED, find_breaches, gst_on, prepayment_charge
 
@@ -184,6 +185,11 @@ def premium(t, ltype, loans, loan_id):
     return prem[(ltype[loans[loan_id]["lender_id"]], credit_score_band(int(b["credit_score"])))]
 
 
+def reprice(p, rates, rate_table, premium_pct):
+    """Repricing with the conversion fee given by the person (zero here); a missing fee stops (ADR 0001)."""
+    return same_lender_repricing(p, rates, rate_table, premium_pct, D("0"))
+
+
 @pytest.fixture(scope="module")
 def mclr_today(t, loans, ltype):
     return positions_on(t, loans, ltype, AS_OF)
@@ -193,19 +199,19 @@ def test_repricing_uses_the_lenders_repo_spread(t, loans, ltype, mclr_today):
     rates, positions = mclr_today
     loan_id = sorted(positions)[0]
     p = positions[loan_id]
-    rp = same_lender_repricing(p, rates, t["rate_table"], premium(t, ltype, loans, loan_id))
+    rp = reprice(p, rates, t["rate_table"], premium(t, ltype, loans, loan_id))
     row = next(r for r in t["rate_table"] if r["month"] == "2026-12" and r["lender_id"] == p.terms.lender_id
                and r["loan_type"] == p.loan_type and r["rate_type"] == "floating")
     assert rp.new_spread_pct == D(row["spread_pct"]) + premium(t, ltype, loans, loan_id)
     assert rp.new_rate_pct == D("6.00") + rp.new_spread_pct  # repo 6.00% since 4 December 2026
-    assert not rp.conversion_fee_stated and rp.conversion_fee == 0
+    assert rp.conversion_fee == 0
 
 
 def test_no_mclr_loan_gains_from_repricing_right_after_the_hikes(t, loans, ltype, mclr_today):
     rates, positions = mclr_today
     assert len(positions) == 129
     for loan_id, p in positions.items():
-        rp = same_lender_repricing(p, rates, t["rate_table"], premium(t, ltype, loans, loan_id))
+        rp = reprice(p, rates, t["rate_table"], premium(t, ltype, loans, loan_id))
         assert not rp.margin.passed, loan_id
 
 
@@ -213,7 +219,7 @@ def test_repricing_pays_when_repo_pricing_was_cheaper(t, loans, ltype):
     # Positions and rates on the same past date (April 2022, repo at 4.00%), with that month's rate table.
     rates, positions = positions_on(t, loans, ltype, date(2022, 4, 1))
     assert positions
-    results = [same_lender_repricing(p, rates, t["rate_table"], premium(t, ltype, loans, i)) for i, p in positions.items()]
+    results = [reprice(p, rates, t["rate_table"], premium(t, ltype, loans, i)) for i, p in positions.items()]
     assert any(r.margin.passed for r in results)
     assert all(r.new_rate_pct == D("4.00") + r.new_spread_pct for r in results)
 
@@ -225,20 +231,27 @@ def test_repricing_says_who_may_switch(t, loans, ltype, mclr_today):
     for loan_id, p in positions.items():
         row = loans[loan_id]
         free = row["purpose"] == "personal" or (D(row["part_prepayment_charge_pct"]) == 0 and D(row["foreclosure_charge_pct"]) == 0)
-        rp = same_lender_repricing(p, rates, t["rate_table"], premium(t, ltype, loans, loan_id))
+        rp = reprice(p, rates, t["rate_table"], premium(t, ltype, loans, loan_id))
         assert rp.eligible == free, loan_id
-    assert any(same_lender_repricing(p, rates, t["rate_table"], D("0")).eligible for p in positions.values())
+    assert any(reprice(p, rates, t["rate_table"], D("0")).eligible for p in positions.values())
 
 
 def test_repricing_is_not_open_during_a_lock_in(t, loans, ltype, mclr_today):  # second review N17
     rates, positions = mclr_today
     p = next(p for p in positions.values() if p.part_prepayment_charge_pct == 0 and p.foreclosure_charge_pct == 0)
     held = p.with_(lock_in_end=date(2100, 1, 1))
-    assert not same_lender_repricing(held, rates, t["rate_table"], D("0")).eligible
+    assert not reprice(held, rates, t["rate_table"], D("0")).eligible
 
 
 def test_repricing_refuses_a_repo_loan(t, loans, ltype):
     rates = PlanningRates(load_rate_source(), AS_OF)
     p = position_from_row(loans["LN00004"], rates, AS_OF, lender_type=ltype["L01"])
     with pytest.raises(ValueError, match="MCLR"):
-        same_lender_repricing(p, rates, t["rate_table"], D("0"))
+        reprice(p, rates, t["rate_table"], D("0"))
+
+
+def test_repricing_without_the_fee_stops_and_asks_instead_of_using_zero(t, loans, ltype, mclr_today):  # ADR 0001
+    rates, positions = mclr_today
+    loan_id = sorted(positions)[0]
+    with pytest.raises(MissingInformation, match="fee your lender charges"):
+        same_lender_repricing(positions[loan_id], rates, t["rate_table"], premium(t, ltype, loans, loan_id))

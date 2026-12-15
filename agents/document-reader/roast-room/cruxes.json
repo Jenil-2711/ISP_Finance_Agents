@@ -1,0 +1,15 @@
+{
+  "cruxes": [
+    { "question": "Who is the first buyer?", "sides": [
+      { "position": "Employers, with a paid pilot", "seats": ["Hormozi"] },
+      { "position": "Borrowers first, hand-served", "seats": ["Graham", "Musk"] } ] },
+    { "question": "Is B or C the safer first move?", "sides": [
+      { "position": "C: a wrong switch costs lakhs", "seats": ["Buffett"] },
+      { "position": "B: small, cheap, two-way", "seats": ["Hormozi", "Musk", "Graham"] } ] },
+    { "question": "How real is 60 of 60 on made-up letters?", "sides": [
+      { "position": "It proves little: test on real letters", "seats": ["Graham", "Buffett", "Musk"] },
+      { "position": "Test willingness to pay first", "seats": ["Hormozi"] } ] }
+  ],
+  "unanimous": false,
+  "note": "All four back a small version, but they split on the first buyer and on whether a wrong answer makes C safer."
+}
