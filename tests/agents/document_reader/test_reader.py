@@ -9,10 +9,10 @@ from loanpilot.agent import Budget, RunLog
 from loanpilot.dataset.io import DATA_V1, read_csv
 from loanpilot.dataset.letters import LETTERS, person
 from loanpilot.llm import FakeClient, LLMResponse, Usage
-from loanpilot.reader import FOUND, KEYS, read_loan_papers
+from loanpilot.agents.document_reader.reader import FOUND, KEYS, read_loan_papers
 from loanpilot.runtime import AgentRuntime
 from loanpilot.tools import ToolRegistry
-from loanpilot.offline_reader import letter_model
+from loanpilot.agents.document_reader.offline_reader import letter_model
 
 LOANS = {l["sanction_letter_id"]: l for l in read_csv(DATA_V1 / "loans.csv") if l["sanction_letter_id"]}
 LENDERS = {l["lender_id"]: l["lender_name"] for l in read_csv(DATA_V1 / "lenders.csv")}
@@ -98,7 +98,7 @@ def reader_text(tmp_path, text, **kw):
 
 
 def letter_without(line_start):
-    from loanpilot.reader import pdf_text
+    from loanpilot.agents.document_reader.reader import pdf_text
     text = pdf_text(LETTERS / "SL0001.pdf")
     kept = [l for l in text.splitlines() if not l.startswith(line_start)]
     assert len(kept) == len(text.splitlines()) - 1
@@ -113,17 +113,17 @@ def test_a_letter_that_does_not_state_a_field_gives_missing_and_no_value(tmp_pat
 
 
 def test_the_reader_never_writes_zero_or_a_default_for_a_missing_field(tmp_path):
-    from loanpilot.reader import to_loan_record
+    from loanpilot.agents.document_reader.reader import to_loan_record
     draft = reader_text(tmp_path, letter_without("No part-prepayment charge applies."))
     assert "part_prepayment_charge_pct" not in to_loan_record(draft.fields)  # nothing defaulted in the record
     # even if the model supplies a value for a field it marked missing, code drops it
-    from loanpilot.reader import _build_draft
+    from loanpilot.agents.document_reader.reader import _build_draft
     d = _build_draft([{"name": "lock_in", "status": "missing", "value": "0", "citation": "x"}], "")
     assert d.fields["lock_in"].value is None
 
 
 def test_an_ambiguous_sentence_gives_uncertain_with_the_reason(tmp_path):
-    draft = reader_text(tmp_path, __import__("loanpilot.reader", fromlist=["pdf_text"]).pdf_text(LETTERS / "SL0001.pdf"), blur=("lock_in",))
+    draft = reader_text(tmp_path, __import__("loanpilot.agents.document_reader.reader", fromlist=["pdf_text"]).pdf_text(LETTERS / "SL0001.pdf"), blur=("lock_in",))
     f = draft.fields["lock_in"]
     assert f.status == "uncertain" and f.reason and f.value == "0"
     assert [x.key for x in draft.open_items] == ["lock_in"]
@@ -145,13 +145,13 @@ def test_insisting_gets_an_explanation_and_the_agent_still_does_not_continue(tmp
 
 
 def test_a_complete_draft_is_confirmable_and_nothing_is_refused(tmp_path):
-    draft = reader_text(tmp_path, __import__("loanpilot.reader", fromlist=["pdf_text"]).pdf_text(LETTERS / "SL0001.pdf"))
+    draft = reader_text(tmp_path, __import__("loanpilot.agents.document_reader.reader", fromlist=["pdf_text"]).pdf_text(LETTERS / "SL0001.pdf"))
     assert draft.confirmable and not draft.carry_on_anyway().refused
 
 
 # ---------------------------------------------------------------- ticket 04: stop and hand over
 from loanpilot.agent import HandOverNeeded
-from loanpilot.reader import read_or_hand_over
+from loanpilot.agents.document_reader.reader import read_or_hand_over
 from loanpilot.store import Store
 
 
@@ -167,7 +167,7 @@ def run_outcome(tmp_path, source, script=None):
 
 
 def good_text():
-    from loanpilot.reader import pdf_text
+    from loanpilot.agents.document_reader.reader import pdf_text
     return pdf_text(LETTERS / "SL0001.pdf")
 
 
@@ -244,7 +244,7 @@ def test_every_handover_saves_a_checkpoint_without_personal_data(tmp_path):
 
 
 # ---------------------------------------------------------------- ticket 05: confirmation flow
-from loanpilot.confirmation import CANCELLED, CONFIRMED, NEEDS_YOU, SETTLED, Confirmation, NotConfirmable
+from loanpilot.agents.document_reader.confirmation import CANCELLED, CONFIRMED, NEEDS_YOU, SETTLED, Confirmation, NotConfirmable
 
 
 def draft_with(tmp_path, drop_line=None, blur=()):
@@ -321,7 +321,7 @@ def test_an_uncertain_field_cannot_be_checked_if_it_is_not_uncertain(tmp_path):
 
 
 # ---------------------------------------------------------------- review findings (15 Dec 2026)
-from loanpilot.reader import _build_draft, header_names
+from loanpilot.agents.document_reader.reader import _build_draft, header_names
 
 
 def _entry(name, value, citation, status="found"):
@@ -332,7 +332,7 @@ def test_a_real_sentence_about_something_else_never_proves_a_zero(tmp_path):
     text = letter_without("No part-prepayment charge applies.")
     from loanpilot.llm import ToolCall
 
-    from loanpilot.offline_reader import read_letter
+    from loanpilot.agents.document_reader.offline_reader import read_letter
 
     def liar(system, messages, tools):  # reads the letter honestly, but claims "found 0" for the charge and cites the tenure sentence
         e = [x for x in read_letter(messages[0]["content"]) if x["name"] != "part_prepayment_charge"]
@@ -383,7 +383,7 @@ def test_names_are_found_in_co_applicant_lines_and_parts_and_lenders_are_not_tak
 
 def test_a_failed_edit_restores_the_old_value_and_state(tmp_path, monkeypatch):
     c = Confirmation(draft_with(tmp_path))
-    import loanpilot.confirmation as mod
+    import loanpilot.agents.document_reader.confirmation as mod
     def boom(rec):
         raise RuntimeError("check crashed")
     monkeypatch.setattr(mod, "validate_loan", boom)

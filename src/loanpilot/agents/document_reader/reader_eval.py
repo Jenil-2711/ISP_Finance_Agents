@@ -1,6 +1,6 @@
 """Accuracy of the Document Reader over all 60 sample letters and a set of difficult ones (ticket 07).
 
-Run: python -m loanpilot.reader_eval  (writes docs/document-reader-accuracy.md)
+Run: python -m loanpilot.agents.document_reader.reader_eval  (writes agents/document-reader/reports/accuracy-report.md)
 Uses the scripted demo reader, so the numbers measure the code around the model (citations, statuses,
 hand-overs, checks), not the live AI. Run it again with the live AI to measure that.
 """
@@ -10,15 +10,15 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
-from .agent import Budget, RunLog
-from .dataset.io import DATA_V1, read_csv
-from .dataset.letters import LETTERS, REPO_ROOT
-from .llm import FakeClient, LLMResponse, Usage
+from ...agent import Budget, RunLog
+from ...dataset.io import DATA_V1, read_csv
+from ...dataset.letters import LETTERS, REPO_ROOT
+from ...llm import FakeClient, LLMResponse, Usage
 from .offline_reader import letter_model
 from .reader import KEYS, pdf_text, read_or_hand_over
-from .runtime import AgentRuntime
-from .store import KnownPersonalData, Store
-from .tools import ToolRegistry
+from ...runtime import AgentRuntime
+from ...store import KnownPersonalData, Store
+from ...tools import ToolRegistry
 
 LENDERS = {l["lender_id"]: l["lender_name"] for l in read_csv(DATA_V1 / "lenders.csv")}
 LOANS = {l["sanction_letter_id"]: l for l in read_csv(DATA_V1 / "loans.csv") if l["sanction_letter_id"]}
@@ -132,7 +132,7 @@ def markdown(r: Report) -> str:
     lines = [
         "# Document Reader accuracy report", "",
         "Measured with the scripted demo reader, so this checks the code around the model: citations, statuses, hand-overs and the engine's checks. "
-        "Run `python -m loanpilot.reader_eval` to regenerate it; run it again with the live AI to measure the AI itself.", "",
+        "Run `python -m loanpilot.agents.document_reader.reader_eval` to regenerate it; run it again with the live AI to measure the AI itself.", "",
         "| Measure | Result |", "|---|---|",
         f"| Clean letters read | {r.clean_letters} |",
         f"| Fields correct (all 16 per letter) | {r.fields_correct} of {r.fields_total} ({pct(r.fields_correct, r.fields_total)}) |",
@@ -146,7 +146,7 @@ def markdown(r: Report) -> str:
 
 def main() -> None:
     r = run_accuracy()
-    (REPO_ROOT / "docs" / "document-reader-accuracy.md").write_text(markdown(r), encoding="utf-8")
+    (REPO_ROOT / "agents" / "document-reader" / "reports" / "accuracy-report.md").write_text(markdown(r), encoding="utf-8")
     print(markdown(r))
 
 

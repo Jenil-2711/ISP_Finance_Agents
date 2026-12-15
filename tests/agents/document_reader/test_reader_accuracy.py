@@ -1,6 +1,6 @@
 """Document Reader ticket 07: accuracy over all 60 letters and the difficult set."""
 
-from loanpilot.reader_eval import run_accuracy
+from loanpilot.agents.document_reader.reader_eval import run_accuracy
 
 
 def test_every_clean_letter_matches_the_dataset_and_every_difficult_letter_is_handled():

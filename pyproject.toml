@@ -22,5 +22,8 @@ web = ["fastapi>=0.110", "uvicorn>=0.29", "pypdf>=4", "reportlab>=4"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"loanpilot.agents.document_reader" = ["web/*.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

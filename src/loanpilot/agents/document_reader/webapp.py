@@ -1,6 +1,6 @@
 """The Document Reader's confirmation screen: a small web app (version B, 'paper beside the details').
 
-Run: uvicorn loanpilot.webapp:app
+Run: uvicorn loanpilot.agents.document_reader.webapp:app
 The reader is the live AI when ANTHROPIC_API_KEY is set; otherwise it is the scripted demo reader,
 and the screen says so. Nothing is calculated here and nothing is saved until the borrower confirms.
 """
@@ -14,15 +14,15 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from .agent import Budget, HandOverNeeded, RunLog
+from ...agent import Budget, HandOverNeeded, RunLog
 from .confirmation import Confirmation, NotConfirmable
-from .dataset.letters import LETTERS
-from .llm import MODEL_STRONG, FakeClient, LLMResponse, Usage
+from ...dataset.letters import LETTERS
+from ...llm import MODEL_STRONG, FakeClient, LLMResponse, Usage
 from .offline_reader import letter_model
 from .reader import KEYS, pdf_text, read_or_hand_over
-from .runtime import AgentRuntime
-from .store import KnownPersonalData, Store
-from .tools import ToolRegistry
+from ...runtime import AgentRuntime
+from ...store import KnownPersonalData, Store
+from ...tools import ToolRegistry
 
 WEB = Path(__file__).parent / "web"
 WORK = Path(tempfile.mkdtemp(prefix="loanpilot-"))
@@ -40,7 +40,7 @@ DAY = {"spent": Decimal(0)}  # the day's spending, kept across reads so the dail
 
 def make_runtime_factory(blur=()):
     if live():
-        from .llm import AnthropicClient
+        from ...llm import AnthropicClient
 
         client = AnthropicClient()
     else:

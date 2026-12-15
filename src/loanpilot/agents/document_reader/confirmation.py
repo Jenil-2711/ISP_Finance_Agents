@@ -12,8 +12,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from .reader import FOUND, KEYS, MISSING, UNCERTAIN, Draft, FieldReading, _csv_names, to_loan_record
-from .store import Decision, KnownPersonalData, Store
-from .validation import Problem, validate_loan
+from ...store import Decision, KnownPersonalData, Store
+from ...validation import Problem, validate_loan
 
 ENTERED, CHECKED = "entered by you", "checked by you"
 NEEDS_YOU, SETTLED, CONFIRMED, CANCELLED = "needs_you", "settled", "confirmed", "cancelled"

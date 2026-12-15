@@ -17,12 +17,12 @@ from pathlib import Path
 
 import pypdf
 
-from .agent import HandOverNeeded
-from .runtime import AgentRuntime
-from .missing import need_message, why_incomplete_is_misleading
-from .store import KnownPersonalData
-from .tools import Tool, ToolRegistry
-from .validation import Problem, validate_loan
+from ...agent import HandOverNeeded
+from ...runtime import AgentRuntime
+from ...missing import need_message, why_incomplete_is_misleading
+from ...store import KnownPersonalData
+from ...tools import Tool, ToolRegistry
+from ...validation import Problem, validate_loan
 
 FOUND, UNCERTAIN, MISSING = "found", "uncertain", "missing"
 STATUSES = (FOUND, UNCERTAIN, MISSING)
@@ -284,7 +284,7 @@ def read_loan_papers(source: Path | bytes | str, make_runtime, run_id: str) -> D
     if "fields" not in captured:
         raise HandOverNeeded("the reader did not report any loan details", "01 read-loan-document", "try again or enter the details by hand")
 
-    from .privacy import mask  # the masked text is what the citations must come from
+    from ...privacy import mask  # the masked text is what the citations must come from
     masked = mask(text, known.names, known.addresses).text
     draft = _build_draft(captured["fields"], masked)
     check_core_fields(draft)
@@ -301,7 +301,7 @@ class ReadOutcome:
 
 def read_or_hand_over(source, make_runtime, run_id: str, store, log, asked: str = "read my sanction letter") -> ReadOutcome:
     """Read the letter; on any stop condition, save a checkpoint and hand over with a plain reason (skill 45)."""
-    from .agent import hand_over
+    from ...agent import hand_over
 
     known = KnownPersonalData()
     try:

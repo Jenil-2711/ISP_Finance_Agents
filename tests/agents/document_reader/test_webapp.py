@@ -3,7 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from loanpilot.webapp import app
+from loanpilot.agents.document_reader.webapp import app
 
 client = TestClient(app)
 
@@ -111,7 +111,7 @@ def test_a_failed_upload_never_leaves_a_stale_session_on_screen():
 
 def test_the_daily_cost_cap_carries_across_reads():
     from decimal import Decimal
-    from loanpilot import webapp
+    from loanpilot.agents.document_reader import webapp
     before = webapp.DAY["spent"]
     client.post("/api/read-sample/SL0004")
     assert webapp.DAY["spent"] > before
