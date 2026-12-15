@@ -1,0 +1,131 @@
+"""The agent runtime: one safe loop in which an AI agent may call tools.
+
+Every safety rule lives here once, so no agent can skip it:
+  * personal data is masked before anything is sent to the model (skill 02);
+  * uploaded text is screened for hidden instructions and wrapped as data (skill 44);
+  * temporary failures are retried, then handed over (skills 46, 45);
+  * every call is logged and counted against the cost cap (skill 48);
+  * the agent can only call registered tools, with checked arguments;
+  * any doubt ends in a hand-over to a person, never a guess.
+"""
+
+import json
+from dataclasses import dataclass, field
+from decimal import Decimal
+from typing import Callable, Sequence
+
+from .agent import Budget, CostCapReached, HandOverNeeded, RunLog, with_retry
+from .guards import screen_input, wrap_document
+from .llm import PLACEHOLDER_PRICING, LLMClient, LLMError, Pricing
+from .privacy import mask, mask_structure
+from .store import KnownPersonalData
+from .tools import ToolError, ToolRegistry
+
+Observer = Callable[[dict], None]
+
+
+@dataclass
+class RunResult:
+    run_id: str
+    text: str
+    steps: list[dict] = field(default_factory=list)
+    cost: Decimal = Decimal(0)
+    tool_results: list[dict] = field(default_factory=list)  # every tool result, in order
+
+
+class AgentRuntime:
+    def __init__(
+        self,
+        client: LLMClient,
+        registry: ToolRegistry,
+        log: RunLog,
+        budget: Budget,
+        known: KnownPersonalData = KnownPersonalData(),
+        *,
+        model: str,
+        pricing: Pricing = PLACEHOLDER_PRICING,
+        max_steps: int = 8,
+        max_tokens: int = 2000,
+        observer: Observer | None = None,
+        sleep: Callable[[float], None] = lambda s: None,
+    ):
+        self.client, self.registry, self.log, self.budget, self.known = client, registry, log, budget, known
+        self.model, self.pricing, self.max_steps, self.max_tokens = model, pricing, max_steps, max_tokens
+        self.observer, self.sleep = observer, sleep
+
+    def _emit(self, run_id: str, kind: str, **details: object) -> dict:
+        event = {"run_id": run_id, "kind": kind, **details}
+        if self.observer:
+            self.observer(event)
+        return event
+
+    def _mask(self, text: str) -> str:
+        return mask(text, self.known.names, self.known.addresses).text
+
+    def run(
+        self,
+        run_id: str,
+        system: str,
+        user_text: str,
+        *,
+        document: str | None = None,
+        tool_names: Sequence[str] | None = None,
+    ) -> RunResult:
+        """Run the agent until it answers. Raises HandOverNeeded when it must stop."""
+        allowed = list(tool_names) if tool_names is not None else self.registry.names()
+        tools = self.registry.definitions(allowed)
+        content = self._mask(user_text)
+        if document is not None:
+            screen = screen_input(document)
+            if not screen.clean:
+                self.log.write(run_id, "44 screen-prompt-injection", "blocked", reasons=list(screen.reasons))
+                self._emit(run_id, "blocked", reasons=list(screen.reasons))
+                raise HandOverNeeded("the document was blocked: " + "; ".join(screen.reasons), "44 screen-prompt-injection", "check the document")
+            content += "\n\n" + self._mask(wrap_document(document))
+        messages: list[dict] = [{"role": "user", "content": content}]
+        result = RunResult(run_id, "")
+        safe_system = self._mask(system)
+
+        for step in range(1, self.max_steps + 1):
+            self._emit(run_id, "model_call", step=step)
+            try:
+                resp = with_retry(
+                    lambda: self.client.complete(system=safe_system, messages=messages, tools=tools, model=self.model, max_tokens=self.max_tokens),
+                    run_id, "model-call", self.log, sleep=self.sleep,
+                )
+            except LLMError as exc:
+                self.log.write(run_id, "model-call", "failed", error=str(exc))
+                raise HandOverNeeded("the AI model could not be used", str(exc), "check the API key and try again") from exc
+            cost = self.pricing.cost(resp.usage)
+            result.cost += cost
+            self.log.write(run_id, "model-call", "usage", step=step, model=self.model, input_tokens=resp.usage.input_tokens,
+                           output_tokens=resp.usage.output_tokens, cost=cost)
+            try:
+                self.budget.charge(cost)
+            except CostCapReached as exc:
+                raise HandOverNeeded("the cost cap was reached", str(exc), "raise the cap or continue by hand") from exc
+            messages.append(resp.as_message())
+            if not resp.tool_calls:
+                result.text = resp.text
+                result.steps.append({"step": step, "text": resp.text})
+                self._emit(run_id, "answer", text=resp.text, cost=str(result.cost))
+                return result
+
+            blocks = []
+            for call in resp.tool_calls:
+                self._emit(run_id, "tool_call", tool=call.name, arguments=call.arguments)
+                try:
+                    out = self.registry.call(call.name, call.arguments, allowed)
+                    safe = mask_structure(out, self.known.names, self.known.addresses)
+                    blocks.append({"type": "tool_result", "tool_use_id": call.id, "content": json.dumps(safe)})
+                    result.tool_results.append({"tool": call.name, "arguments": call.arguments, "result": out})
+                    self.log.write(run_id, call.name, "ok", step=step)
+                    self._emit(run_id, "tool_result", tool=call.name, result=out)
+                except ToolError as exc:
+                    blocks.append({"type": "tool_result", "tool_use_id": call.id, "content": str(exc), "is_error": True})
+                    self.log.write(run_id, call.name, "tool_refused", step=step, error=str(exc))
+                    self._emit(run_id, "tool_error", tool=call.name, error=str(exc))
+                result.steps.append({"step": step, "tool": call.name, "arguments": call.arguments})
+            messages.append({"role": "user", "content": blocks})
+
+        raise HandOverNeeded(f"the agent did not finish within {self.max_steps} steps", "runtime", "decide how to continue")
