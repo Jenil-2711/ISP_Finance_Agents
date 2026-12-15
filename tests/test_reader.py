@@ -12,7 +12,7 @@ from loanpilot.llm import FakeClient, LLMResponse, Usage
 from loanpilot.reader import FOUND, KEYS, read_loan_papers
 from loanpilot.runtime import AgentRuntime
 from loanpilot.tools import ToolRegistry
-from tests.support.letter_model import letter_model
+from loanpilot.offline_reader import letter_model
 
 LOANS = {l["sanction_letter_id"]: l for l in read_csv(DATA_V1 / "loans.csv") if l["sanction_letter_id"]}
 LENDERS = {l["lender_id"]: l["lender_name"] for l in read_csv(DATA_V1 / "lenders.csv")}

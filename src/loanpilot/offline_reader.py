@@ -1,7 +1,8 @@
-"""A stand-in 'model' for tests: reads the specimen sanction letters with patterns and answers like the AI would.
+"""A scripted stand-in for the AI model: reads the specimen sanction letters with patterns.
 
-It lets the whole Document Reader run offline and deterministically. It sees only what the real
-model would see: the masked letter text.
+It lets the whole Document Reader run offline and deterministically (tests, and the demo when no
+live AI is connected). It sees only what the real model would see: the masked letter text.
+It is NOT the AI: the screen says "demo reader" whenever this is in use.
 """
 
 import re
