@@ -58,7 +58,7 @@ src/loanpilot/          the LoanPilot Python package (engine, rules, guards, age
   agents/<agent>/       the code of each agent (agent 1: document_reader)
 tests/                  automated tests (tests/agents/<agent>/ for each agent)
 data/                   made-up sample data (v1: loans and rates; v1.1: 60 sample sanction letters)
-agents/                 one folder per agent: spec, tickets, prototype, screenshots, reports, Roast Room
+Agents/                 one folder per agent: spec, tickets, prototype, screenshots, reports, Roast Room
 docs/                   problem statement, architecture, rules, plan and tracker; docs/adr/ holds decision records
 scripts/                helper scripts (per-skill tests, screenshots)
 skills/                 the 49 repeated tasks the agents use (one SKILL.md each)
@@ -74,7 +74,7 @@ project-evolution/      a record of every upgrade and change, in order
 - [Data dictionary](docs/data-dictionary.md)
 - [Demo cases](docs/demo-cases.md)
 - [Plan from Day 1 to Day 14](docs/plan.md)
-- [Agents](agents/README.md) and [Agent 1: Document Reader](agents/document-reader/README.md)
+- [Agents](Agents/README.md) and [Agent 1: Document Reader](Agents/document-reader/README.md)
 - [Glossary](GLOSSARY.md) and [decision records](docs/adr/)
 - [Progress tracker](docs/progress-tracker.md)
 - [Agent skills](skills/README.md)
@@ -87,7 +87,7 @@ Day 1: idea chosen, repository set up, and synthetic dataset v1 designed, genera
 
 Day 2: the 49 repeated tasks the agents will use are written down as skills in [`skills/`](skills/README.md), and 42 of them have working, tested code: the calculation engine, rule checks (verified against RBI), guards and reliability. Each skill is also tested on its own ([skill test report](docs/skill-test-report.md)). The AI agents and the user interface are next.
 
-Day 3: the first agent, the **Document Reader**, was built with the spec-driven procedure (grill, prototype, spec, tickets, build, review, look back): it reads a sanction-letter PDF, shows 16 loan details with proof from the paper, and stops and asks when anything is missing. It runs on a scripted demo reader until the live AI is connected. See [agents/document-reader](agents/document-reader/README.md). The Roast Room verdict on how to build it so that it sells is in [agents/document-reader/roast-room](agents/document-reader/roast-room/README.md).
+Day 3: the first agent, the **Document Reader**, was built with the spec-driven procedure (grill, prototype, spec, tickets, build, review, look back): it reads a sanction-letter PDF, shows 16 loan details with proof from the paper, and stops and asks when anything is missing. It runs on a scripted demo reader until the live AI is connected. See [Agents/document-reader](Agents/document-reader/README.md). The Roast Room verdict on how to build it so that it sells is in [Agents/document-reader/roast-room](Agents/document-reader/roast-room/README.md).
 
 ## Getting started
 

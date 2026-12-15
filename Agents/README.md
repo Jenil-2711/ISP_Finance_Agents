@@ -16,7 +16,7 @@ The calculation engine (`src/loanpilot/engine/`) does every calculation. No agen
 
 | What | Where |
 |---|---|
-| Spec, tickets, prototype, screenshots, reports, Roast Room, reflection | `agents/<agent-slug>/` |
+| Spec, tickets, prototype, screenshots, reports, Roast Room, reflection | `Agents/<agent-slug>/` |
 | Code | `src/loanpilot/agents/<agent_name>/` |
 | Tests | `tests/agents/<agent_name>/` |
 | Sample data (for example the 60 sample letters) | `data/` |
@@ -25,4 +25,4 @@ The calculation engine (`src/loanpilot/engine/`) does every calculation. No agen
 
 ## Adding the next agent
 
-Follow the same seven steps (grill, prototype, spec, tickets, build, review, look back). Create `agents/<agent-slug>/` with `spec.md`, `tickets/`, `prototype/`, `reports/` and `screenshots/`, and put the code and tests in the matching `agents/` sub-folders. The Document Reader folder is the worked example.
+Follow the same seven steps (grill, prototype, spec, tickets, build, review, look back). Create `Agents/<agent-slug>/` with `spec.md`, `tickets/`, `prototype/`, `reports/` and `screenshots/`, and put the code and tests in the matching `agents/` sub-folders. The Document Reader folder is the worked example.

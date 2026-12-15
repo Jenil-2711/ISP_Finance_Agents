@@ -3,7 +3,7 @@
 // Then: node scripts/screenshots/document_reader.js (needs the `playwright` npm package)
 const { chromium } = require('playwright');
 (async () => {
-  const dir = require('path').join(__dirname, '..', '..', 'agents/document-reader/screenshots');
+  const dir = require('path').join(__dirname, '..', '..', 'Agents/document-reader/screenshots');
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2 });
   const errs = []; pg.on('pageerror', e => errs.push(String(e))); pg.on('console', m => m.type() === 'error' && errs.push(m.text()));
   const shot = async n => { await pg.waitForTimeout(250); await pg.screenshot({ path: `${dir}/${n}.png`, fullPage: true }); };

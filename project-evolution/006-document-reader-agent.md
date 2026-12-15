@@ -11,7 +11,7 @@
 - Added the agent runtime (a safe loop for AI agents with a fake model client), 11 engine tools, and `MissingInformation`: the engine now stops and asks instead of using a zero fee (supersedes D-024).
 - Ran the Roast Room on the question "should we build it in a way that sells": GO WITH CONDITIONS, Option B.
 - Wrote the 500-word reflection note (.docx) for the submission.
-- Reorganised the repository: code in `src/loanpilot/agents/document_reader/`, tests in `tests/agents/document_reader/`, and everything else about the agent in `agents/document-reader/`. Specs and tickets now live in `agents/<agent-slug>/` (the issue tracker setting changed from `.scratch/`). Screenshot scripts moved to `scripts/screenshots/`.
+- Reorganised the repository: code in `src/loanpilot/agents/document_reader/`, tests in `tests/agents/document_reader/`, and everything else about the agent in `Agents/document-reader/`. Specs and tickets now live in `Agents/<agent-slug>/` (the issue tracker setting changed from `.scratch/`). Screenshot scripts moved to `scripts/screenshots/`.
 
 ## Why
 

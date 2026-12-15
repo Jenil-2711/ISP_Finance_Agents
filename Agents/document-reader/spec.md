@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 Vocabulary: see `GLOSSARY.md`. Decisions: see `docs/adr/0001-never-assume-a-missing-value.md`.
-Prototype: `agents/document-reader/prototype/` (version B, "paper beside", was chosen).
+Prototype: `Agents/document-reader/prototype/` (version B, "paper beside", was chosen).
 
 ## Problem Statement
 
