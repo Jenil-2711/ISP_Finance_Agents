@@ -182,7 +182,7 @@ Confirmed on 12 December 2026:
 | [compare-prepay-vs-invest](compare-prepay-vs-invest/SKILL.md) | Prepaying and investing are compared by their value at the end of the original loan term. |
 | [validate-loan-details](validate-loan-details/SKILL.md) | Interest rates and charges must be between 0% and 36% a year. |
 | [verify-explanation-numbers](verify-explanation-numbers/SKILL.md) | Any number in an explanation that is not exactly the engine's figure (including a rounded one) is rejected. |
-| [check-same-lender-repricing](check-same-lender-repricing/SKILL.md) | The fee for moving an MCLR loan to repo-linked pricing is not in the data; ask the person, or use zero and say so. |
+| [check-same-lender-repricing](check-same-lender-repricing/SKILL.md) | The fee for moving an MCLR loan to repo-linked pricing is not in the data; ask the person; if not given, stop and ask: never use zero (ADR 0001, supersedes D-024). |
 
 ## Status
 

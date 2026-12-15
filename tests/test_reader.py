@@ -85,3 +85,65 @@ def test_every_clean_letter_reads_correctly(tmp_path, letter):
     assert Decimal(f["processing_fee"]) == Decimal(loan["processing_fee_paid_inr"])
     assert f["sanction_date"] == loan["sanction_date"] and f["first_emi_date"] == loan["first_emi_date"]
     assert int(f["moratorium"]) == int(loan["moratorium_months"] or 0)
+
+
+# ---------------------------------------------------------------- ticket 03: missing and uncertain fields stop and ask
+def reader_text(tmp_path, text, **kw):
+    client = FakeClient([letter_model(**kw), LLMResponse(text="done", usage=Usage(1, 1))])
+
+    def make_runtime(known):
+        return AgentRuntime(client, ToolRegistry(), RunLog(tmp_path / "log.jsonl", known), Budget(Decimal(5), Decimal(5)), known, model="m")
+
+    return read_loan_papers(text, make_runtime, "run-text")
+
+
+def letter_without(line_start):
+    from loanpilot.reader import pdf_text
+    text = pdf_text(LETTERS / "SL0001.pdf")
+    kept = [l for l in text.splitlines() if not l.startswith(line_start)]
+    assert len(kept) == len(text.splitlines()) - 1
+    return "\n".join(kept)
+
+
+def test_a_letter_that_does_not_state_a_field_gives_missing_and_no_value(tmp_path):
+    draft = reader_text(tmp_path, letter_without("No part-prepayment charge applies."))
+    f = draft.fields["part_prepayment_charge"]
+    assert f.status == "missing" and f.value is None and f.citation == ""
+    assert draft.fields["foreclosure_charge"].status == "found"  # the other fields are still read
+
+
+def test_the_reader_never_writes_zero_or_a_default_for_a_missing_field(tmp_path):
+    from loanpilot.reader import to_loan_record
+    draft = reader_text(tmp_path, letter_without("No part-prepayment charge applies."))
+    assert "part_prepayment_charge_pct" not in to_loan_record(draft.fields)  # nothing defaulted in the record
+    # even if the model supplies a value for a field it marked missing, code drops it
+    from loanpilot.reader import _build_draft
+    d = _build_draft([{"name": "lock_in", "status": "missing", "value": "0", "citation": "x"}], "")
+    assert d.fields["lock_in"].value is None
+
+
+def test_an_ambiguous_sentence_gives_uncertain_with_the_reason(tmp_path):
+    draft = reader_text(tmp_path, __import__("loanpilot.reader", fromlist=["pdf_text"]).pdf_text(LETTERS / "SL0001.pdf"), blur=("lock_in",))
+    f = draft.fields["lock_in"]
+    assert f.status == "uncertain" and f.reason and f.value == "0"
+    assert [x.key for x in draft.open_items] == ["lock_in"]
+
+
+def test_the_reply_lists_each_missing_field_in_plain_words(tmp_path):
+    draft = reader_text(tmp_path, letter_without("No part-prepayment charge applies."), blur=("reset",))
+    msg = draft.ask()
+    assert "Part-prepayment charge" in msg and "Rate reset" in msg and "need these from you" in msg
+    assert not draft.confirmable
+
+
+def test_insisting_gets_an_explanation_and_the_agent_still_does_not_continue(tmp_path):
+    draft = reader_text(tmp_path, letter_without("No part-prepayment charge applies."))
+    r = draft.carry_on_anyway()
+    assert r.refused and "false" in r.explanation and "Part-prepayment charge" in r.explanation and "even a zero" in r.explanation
+    assert not draft.confirmable  # asking again changes nothing
+    assert draft.carry_on_anyway().refused
+
+
+def test_a_complete_draft_is_confirmable_and_nothing_is_refused(tmp_path):
+    draft = reader_text(tmp_path, __import__("loanpilot.reader", fromlist=["pdf_text"]).pdf_text(LETTERS / "SL0001.pdf"))
+    assert draft.confirmable and not draft.carry_on_anyway().refused

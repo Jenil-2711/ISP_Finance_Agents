@@ -19,6 +19,7 @@ import pypdf
 
 from .agent import HandOverNeeded
 from .runtime import AgentRuntime
+from .missing import need_message, why_incomplete_is_misleading
 from .store import KnownPersonalData
 from .tools import Tool, ToolRegistry
 from .validation import Problem, validate_loan
@@ -96,6 +97,42 @@ class Draft:
             if f.status != FOUND or _csv_names(k, self.fields) & bad:
                 out.append(f)
         return out
+
+
+    def needs(self) -> list[tuple[str, str]]:
+        """(label, why) for every open item, in plain words."""
+        bad = {p.field: p.reason for p in self.problems}
+        out = []
+        for f in self.open_items:
+            if f.status == MISSING:
+                out.append((f.label, f.reason or "the letter does not state it"))
+            elif f.status == UNCERTAIN:
+                out.append((f.label, f"please check it: {f.reason}"))
+            else:
+                reason = next((bad[c] for c in _csv_names(f.key, self.fields) if c in bad), "it did not pass the checks")
+                out.append((f.label, reason))
+        return out
+
+    @property
+    def confirmable(self) -> bool:
+        """True only when nothing is missing, uncertain or failing a check."""
+        return not self.open_items
+
+    def ask(self) -> str:
+        """What the reader says when something is missing: exactly what it needs, and nothing calculated."""
+        return need_message(self.needs())
+
+    def carry_on_anyway(self) -> "Refusal":
+        """The borrower asks to go on without the open items. The answer is always no, with the reason."""
+        if self.confirmable:
+            return Refusal(False, "Nothing is missing, so there is nothing to refuse.")
+        return Refusal(True, why_incomplete_is_misleading(self.needs()))
+
+
+@dataclass(frozen=True)
+class Refusal:
+    refused: bool
+    explanation: str
 
 
 def _csv_names(key: str, fields: dict[str, FieldReading]) -> set[str]:
