@@ -182,6 +182,6 @@ Everything marked `[ ]` in L0 and L1 that does not need the key can start as soo
 
 ## Submission (15 Dec 2026)
 
-- [x] Task 1: Matt Pocock procedure for the Document Reader (`.scratch/document-reader/`, `GLOSSARY.md`, `docs/adr/`, `docs/retro-document-reader.md`)
-- [x] Task 2: Roast Room (`docs/roast-room/`)
-- [x] Task 3: reflection note (`docs/Reflection-LoanPilot-First-Agent.docx`)
+- [x] Task 1: Matt Pocock procedure for the Document Reader (`agents/document-reader/`, `GLOSSARY.md`, `docs/adr/`, `agents/document-reader/reports/retro.md`)
+- [x] Task 2: Roast Room (`agents/document-reader/roast-room/`)
+- [x] Task 3: reflection note (`agents/document-reader/reflection/Reflection-LoanPilot-First-Agent.docx`)

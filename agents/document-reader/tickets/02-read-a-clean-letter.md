@@ -13,4 +13,4 @@
 
 ## Comments
 
-Done 15 Dec 2026. `src/loanpilot/reader.py` (reader), `tests/support/letter_model.py` (offline stand-in model), `tests/test_reader.py` (64 tests: all 60 letters match the dataset; privacy proven by inspecting the model call; a made-up citation is never trusted). The reader takes the borrower name from the letter header by code, because a name cannot be found by pattern.
+Done 15 Dec 2026. `src/loanpilot/agents/document_reader/reader.py` (reader), `src/loanpilot/agents/document_reader/offline_reader.py` (offline stand-in model), `tests/agents/document_reader/test_reader.py` (64 tests: all 60 letters match the dataset; privacy proven by inspecting the model call; a made-up citation is never trusted). The reader takes the borrower name from the letter header by code, because a name cannot be found by pattern.

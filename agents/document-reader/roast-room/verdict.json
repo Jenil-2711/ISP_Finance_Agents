@@ -1,0 +1,77 @@
+{
+  "label": "GO WITH CONDITIONS",
+  "call": "Build Option B, the small version: the Document Reader plus a switch-or-stay estimate for home loans. Prove it on real letters and with ten real conversations before anyone is asked to pay, and do not build employer billing yet.",
+  "recommended": "B",
+  "why": [
+    {
+      "point": "A is a no from every seat: five agents, live rates you do not have, and no buyer.",
+      "seat": "Hormozi",
+      "framework": "Most businesses die from indigestion"
+    },
+    {
+      "point": "The real constraint is contact with reality, not code: test on real, messy letters.",
+      "seat": "Musk",
+      "framework": "Close the loop on reality"
+    },
+    {
+      "point": "A wrong switch costs a borrower lakhs, so show an estimate and trace every figure to a quoted line.",
+      "seat": "Buffett",
+      "framework": "Ruin first"
+    },
+    {
+      "point": "Rs 999 per employee is a guess: only some employees hold a loan, and nobody has paid yet.",
+      "seat": "Hormozi",
+      "framework": "Value Equation"
+    },
+    {
+      "point": "Start with borrowers who would be upset if you stopped, not an employer sale.",
+      "seat": "Graham",
+      "framework": "Make something people want"
+    }
+  ],
+  "minority": {
+    "seat": "Graham",
+    "quote": "A perfect reader of letters nobody asked for is playing house (S178).",
+    "would_have_to_be_true": "The ten borrowers shrug, or their bank app already makes stay put obvious. Then the free checklist wins."
+  },
+  "next_steps": [
+    {
+      "when": "This week",
+      "action": "Run 5 real, redacted letters through the reader and log every miss by field."
+    },
+    {
+      "when": "By 22 Dec",
+      "action": "Hold ten conversations and ask each person for money or a signed intent."
+    },
+    {
+      "when": "22 Dec",
+      "action": "Decide B, reader-only or C from the results."
+    }
+  ],
+  "kill_criteria": "Fewer than 3 of 10 would pay or sign, or real letters read under 80%. Then drop the refinance check or fall back to the checklist (C).",
+  "conditions": [
+    "At least 5 real messy letters read at 90% of fields or better, every figure with a quoted line, by 22 Dec",
+    "10 conversations, at least 3 give a prepayment or signed intent at a stated price",
+    "8 of 8 demo switch-or-stay answers correct; untraceable figures are not shown",
+    "The screen says the answer is an estimate to confirm with the bank",
+    "Test Rs 999 per loan-holding employee or a Rs 4,999 to 9,999 pilot, not Rs 999 per head"
+  ],
+  "fights": [
+    {
+      "crux": "Who is the first buyer?",
+      "story": "Hormozi wanted employers first; Graham and Musk wanted borrowers. Hormozi moved: an HR sale cannot close in nine days, so borrowers prove use and price first."
+    },
+    {
+      "crux": "Is B or C safer?",
+      "story": "Buffett first scored C higher because a wrong switch costs lakhs. Musk showed the nine-day plan has no debt or customers. Buffett moved to B 7, C 6 and kept the gate before real borrowers."
+    },
+    {
+      "crux": "How real is 60 of 60?",
+      "story": "No fight. All four called it your own homework and asked for real letters."
+    }
+  ],
+  "amendments": [],
+  "cheapest_test": "One borrower holds a real letter, a founder runs it by hand, and the borrower is asked would you pay Rs 999 or would your HR.",
+  "revisit": "22 December, with the real-letter accuracy and the ten answers.",
+  "override_note": ""
+}

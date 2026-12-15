@@ -13,4 +13,4 @@
 
 ## Comments
 
-Done 15 Dec 2026. `read_or_hand_over` in `src/loanpilot/reader.py`; stop conditions: not a loan document, empty/corrupt/scanned PDF, two loans, hidden instructions, missing amount/rate/tenure. Each saves a masked checkpoint. 10 new tests in `tests/test_reader.py`.
+Done 15 Dec 2026. `read_or_hand_over` in `src/loanpilot/agents/document_reader/reader.py`; stop conditions: not a loan document, empty/corrupt/scanned PDF, two loans, hidden instructions, missing amount/rate/tenure. Each saves a masked checkpoint. 10 new tests in `tests/agents/document_reader/test_reader.py`.

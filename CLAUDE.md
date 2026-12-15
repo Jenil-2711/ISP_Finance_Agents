@@ -6,7 +6,7 @@ An AI agent that plans a loan, re-plans it when life changes, and says whether s
 
 ### Issue tracker
 
-Issues and specs live as local markdown files under `.scratch/`. See `docs/agents/issue-tracker.md`.
+Specs and tickets live as local markdown files in `agents/<agent-slug>/` (spec.md and tickets/). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
@@ -21,4 +21,5 @@ Single context: `GLOSSARY.md` and `docs/adr/` at the repo root. Read them before
 - Money uses decimal arithmetic. Every number the person sees comes from tested code in `src/loanpilot/engine/`, never from the AI.
 - Dataset v1 in `data/v1/` is frozen: never edit it by hand.
 - Run `python3 -m pytest -q` before saying anything is done.
+- Agent code is in `src/loanpilot/agents/<agent>/`, its tests in `tests/agents/<agent>/`, everything else about it in `agents/<agent-slug>/` (see `agents/README.md`).
 - Master plan: `docs/plan.md`. Status: `docs/progress-tracker.md`.

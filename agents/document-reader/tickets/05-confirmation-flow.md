@@ -14,4 +14,4 @@
 
 ## Comments
 
-Done 15 Dec 2026. `src/loanpilot/confirmation.py`: needs_you / settled / confirmed / cancelled; edit, check, cancel, confirm; engine checks re-run after every change; every change recorded. 7 new tests in `tests/test_reader.py`.
+Done 15 Dec 2026. `src/loanpilot/agents/document_reader/confirmation.py`: needs_you / settled / confirmed / cancelled; edit, check, cancel, confirm; engine checks re-run after every change; every change recorded. 7 new tests in `tests/agents/document_reader/test_reader.py`.

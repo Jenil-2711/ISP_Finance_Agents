@@ -1,6 +1,6 @@
 # Decision: LoanPilot's first agent, built to sell
 
-Roast Room verdict (15 December 2026, quick mode, four advisors, two rounds): **GO WITH CONDITIONS**, Option B. Full report: [verdict.md](verdict.md). Screenshots: `docs/images/roast-room/`.
+Roast Room verdict (15 December 2026, quick mode, four advisors, two rounds): **GO WITH CONDITIONS**, Option B. Full report: [verdict.md](verdict.md). Screenshots: `agents/document-reader/roast-room/screenshots/`.
 
 ## What we choose
 

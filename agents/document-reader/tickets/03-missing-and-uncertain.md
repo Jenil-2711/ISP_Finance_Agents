@@ -15,4 +15,4 @@
 
 ## Comments
 
-Done 15 Dec 2026. Reader: missing/uncertain statuses, `Draft.ask()`, `Draft.carry_on_anyway()` (always refuses, explains). Engine: `same_lender_repricing` raises `MissingInformation` when no conversion fee is given (new `src/loanpilot/missing.py`). Tests in `tests/test_reader.py` and `tests/test_rules.py`; 422 pass.
+Done 15 Dec 2026. Reader: missing/uncertain statuses, `Draft.ask()`, `Draft.carry_on_anyway()` (always refuses, explains). Engine: `same_lender_repricing` raises `MissingInformation` when no conversion fee is given (new `src/loanpilot/missing.py`). Tests in `tests/agents/document_reader/test_reader.py` and `tests/test_rules.py`; 422 pass.
