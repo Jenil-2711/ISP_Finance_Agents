@@ -179,3 +179,9 @@ Corrections to the plan: skill 09 (schedule) and the code half of skill 19 are a
 3. Confirm the owner split (0.11) and the DC06 default (1.5).
 
 Everything marked `[ ]` in L0 and L1 that does not need the key can start as soon as you say go.
+
+## Submission (15 Dec 2026)
+
+- [x] Task 1: Matt Pocock procedure for the Document Reader (`.scratch/document-reader/`, `GLOSSARY.md`, `docs/adr/`, `docs/retro-document-reader.md`)
+- [x] Task 2: Roast Room (`docs/roast-room/`)
+- [x] Task 3: reflection note (`docs/Reflection-LoanPilot-First-Agent.docx`)
