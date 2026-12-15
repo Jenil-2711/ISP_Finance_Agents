@@ -4,9 +4,13 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A clean letter returns all 16 fields as found, each with its citation
-- [ ] The model call never receives the name, PAN or account number (test inspects the call)
-- [ ] The draft passes the engine's loan checks
-- [ ] Runs offline with the scripted model; run is logged
+- [x] A clean letter returns all 16 fields as found, each with its citation
+- [x] The model call never receives the name, PAN or account number (test inspects the call)
+- [x] The draft passes the engine's loan checks
+- [x] Runs offline with the scripted model; run is logged
+
+## Comments
+
+Done 15 Dec 2026. `src/loanpilot/reader.py` (reader), `tests/support/letter_model.py` (offline stand-in model), `tests/test_reader.py` (64 tests: all 60 letters match the dataset; privacy proven by inspecting the model call; a made-up citation is never trusted). The reader takes the borrower name from the letter header by code, because a name cannot be found by pattern.
