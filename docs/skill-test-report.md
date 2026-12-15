@@ -1,6 +1,6 @@
 # Skill test report
 
-Made by `python scripts/test_each_skill.py` on 2026-12-12. Each skill's tests run on their own, in a separate pytest process.
+Made by `python scripts/test_each_skill.py` on 2026-12-15. Each skill's tests run on their own, in a separate pytest process.
 
 ## Summary
 
@@ -10,7 +10,7 @@ Made by `python scripts/test_each_skill.py` on 2026-12-12. Each skill's tests ru
 | Skills waiting for the AI model or the interface | 7 (no code yet, so nothing to test) |
 | First review findings, tested on their own | 22 of 22 pass |
 | Second review findings, tested on their own | 18 of 18 pass |
-| Whole test suite | 310 of 310 pass |
+| Whole test suite | 474 of 474 pass |
 
 ## Each skill
 
@@ -80,7 +80,7 @@ Tests = test functions linked to the skill in `tests/skill_map.py`. Cases = test
 | 32 | Add up the cost of switching | Code | 3 | 3/3 | ✅ pass |
 | 33 | Calculate the monthly saving and break-even month | Code | 2 | 2/2 | ✅ pass |
 | 34 | Check that break-even comes well before the loan ends | Code | 2 | 2/2 | ✅ pass |
-| 35 | Check repricing with the same lender | Code | 6 | 6/6 | ✅ pass |
+| 35 | Check repricing with the same lender | Code | 7 | 7/7 | ✅ pass |
 | 36 | Recommend switching, staying or negotiating | AI | — | — | ⏳ waits for the AI model choice (Day 8) |
 
 ### G. Rule checks

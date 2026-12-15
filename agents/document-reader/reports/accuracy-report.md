@@ -1,6 +1,6 @@
 # Document Reader accuracy report
 
-Measured with the scripted demo reader, so this checks the code around the model: citations, statuses, hand-overs and the engine's checks. Run `python -m loanpilot.reader_eval` to regenerate it; run it again with the live AI to measure the AI itself.
+Measured with the scripted demo reader, so this checks the code around the model: citations, statuses, hand-overs and the engine's checks. Run `python -m loanpilot.agents.document_reader.reader_eval` to regenerate it; run it again with the live AI to measure the AI itself.
 
 | Measure | Result |
 |---|---|
