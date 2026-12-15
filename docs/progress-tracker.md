@@ -4,7 +4,7 @@ The ordered list of everything in the [master plan](plan.md), with its status. U
 
 Status key: `[x]` done and checked · `[~]` started, not finished · `[ ]` not started · `[!]` blocked
 
-Last updated: Tue 15 Dec 2026, midday. Tests: 329 passing.
+Last updated: Tue 15 Dec 2026, afternoon. Tests: 345 passing.
 
 ## Summary
 
@@ -72,11 +72,11 @@ Corrections to the plan: skill 09 (schedule) and the code half of skill 19 are a
 - [x] 2.4 Runtime loop: masking, hidden-instruction screen, retry, cost cap, logging, hand-over, step limit, live observer (`src/loanpilot/runtime.py`)
 - [x] 2.5 Runtime tests, offline: two tools called in one answer; unknown tool refused; bad arguments refused; personal data never reaches the model; hidden instruction stopped; cost cap stops a run; retry then hand-over; endless loop stopped (19 tests, `tests/test_runtime.py`)
 - [ ] 2.6 Real price table and model names wired in from 0.6 and 0.7
-- [ ] 2.7 Engine functions exposed as tools, one schema each, covering every skill that has code (`src/loanpilot/engine_tools.py`)
+- [x] 2.7 Engine functions exposed as tools: 11 tools with strict schemas, each naming its skill, tested on real demo-case data (`src/loanpilot/engine_tools.py`, `service.py`, 16 tests)
 - [ ] 2.8 Skill loader: the agent reads each skill's header first and the full steps on demand
 - [ ] 2.9 Skills and tools linked in the skill map; a test fails if a tool has no skill or a skill with code has no tool
 - [ ] 2.10 First live-model test of the runtime (after 0.5)
-- [ ] 2.11 `anthropic` and `fastapi` added to `pyproject.toml` (they are installed here but not yet declared)
+- [x] 2.11 `anthropic` added to dependencies and `fastapi`, `uvicorn`, `pypdf`, `reportlab` to a `web` extra in `pyproject.toml`
 - **Gate G2:** 2.6 to 2.11 done; a live agent answers using two tools; the same test passes offline
 
 ## L3. Document Reader (16–18 Dec)
