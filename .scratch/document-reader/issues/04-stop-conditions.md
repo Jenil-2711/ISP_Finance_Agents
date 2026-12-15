@@ -4,9 +4,13 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Each condition produces a hand-over with a plain reason
-- [ ] A scanned image is refused with a message that version 1 reads text-based PDFs only
-- [ ] A letter with hidden instructions never reaches the model
-- [ ] A saved checkpoint exists after every hand-over
+- [x] Each condition produces a hand-over with a plain reason
+- [x] A scanned image is refused with a message that version 1 reads text-based PDFs only
+- [x] A letter with hidden instructions never reaches the model
+- [x] A saved checkpoint exists after every hand-over
+
+## Comments
+
+Done 15 Dec 2026. `read_or_hand_over` in `src/loanpilot/reader.py`; stop conditions: not a loan document, empty/corrupt/scanned PDF, two loans, hidden instructions, missing amount/rate/tenure. Each saves a masked checkpoint. 10 new tests in `tests/test_reader.py`.

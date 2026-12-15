@@ -175,8 +175,33 @@ def pdf_text(source: Path | bytes | str) -> str:
     except Exception as exc:  # a corrupt file: stop, never guess
         raise HandOverNeeded("the file could not be read as a PDF", "read-loan-document", "upload another file") from exc
     if not text.strip():
+        has_images = any(len(p.images) for p in reader.pages) if reader.pages else False
+        if has_images:
+            raise HandOverNeeded("this looks like a scanned image: version 1 reads text-based PDFs only", "read-loan-document", "upload a text-based PDF")
         raise HandOverNeeded("the PDF has no readable text (version 1 reads text-based PDFs only)", "read-loan-document", "upload a text-based PDF")
     return text
+
+
+LOAN_WORDS = ("loan", "sanction", "tenure", "interest", "emi")
+
+
+def check_is_one_loan_document(text: str) -> None:
+    """Stop before the model is called if the file is not a loan letter, or holds more than one loan."""
+    low = text.lower()
+    if sum(1 for w in LOAN_WORDS if w in low) < 3:
+        raise HandOverNeeded("this does not look like a loan document", "read-loan-document", "upload your sanction letter")
+    if len(re.findall(r"(?i)loan amount sanctioned", text)) > 1 or len(re.findall(r"(?i)sanctions you an? ", text)) > 1:
+        raise HandOverNeeded("this file holds more than one loan, and version 1 reads one loan at a time", "read-loan-document", "upload one letter per loan")
+
+
+CORE = ("amount", "tenure", "rate_type", "rate")
+
+
+def check_core_fields(draft: "Draft") -> None:
+    """The amount, rate and tenure can never be guessed: if the letter lacks one, hand over with what is needed."""
+    gone = [LABEL[k] for k in CORE if draft.fields[k].status == MISSING]
+    if gone:
+        raise HandOverNeeded("the letter does not state " + ", ".join(gone), "read-loan-document", "the missing values from your paper: " + ", ".join(gone))
 
 
 def header_names(text: str) -> tuple[str, ...]:
@@ -198,6 +223,7 @@ def read_loan_papers(source: Path | bytes | str, make_runtime, run_id: str) -> D
     saved record and log is masked too.
     """
     text = pdf_text(source)
+    check_is_one_loan_document(text)
     known = KnownPersonalData(names=header_names(text))
     runtime: AgentRuntime = make_runtime(known)
     captured: dict[str, list] = {}
@@ -214,7 +240,31 @@ def read_loan_papers(source: Path | bytes | str, make_runtime, run_id: str) -> D
 
     from .privacy import mask  # the masked text is what the citations must come from
     masked = mask(text, known.names, known.addresses).text
-    return _build_draft(captured["fields"], masked)
+    draft = _build_draft(captured["fields"], masked)
+    check_core_fields(draft)
+    return draft
+
+
+@dataclass(frozen=True)
+class ReadOutcome:
+    """Either a draft to confirm, or a hand-over to a person (never both)."""
+
+    draft: Draft | None = None
+    handover: object | None = None
+
+
+def read_or_hand_over(source, make_runtime, run_id: str, store, log, asked: str = "read my sanction letter") -> ReadOutcome:
+    """Read the letter; on any stop condition, save a checkpoint and hand over with a plain reason (skill 45)."""
+    from .agent import hand_over
+
+    known = KnownPersonalData()
+    try:
+        text = pdf_text(source)
+        known = KnownPersonalData(names=header_names(text))
+        return ReadOutcome(draft=read_loan_papers(text, make_runtime, run_id))
+    except HandOverNeeded as err:
+        h = hand_over(store, log, run_id, asked, {"done": [], "skill": "01 read-loan-document"}, err, known=known)
+        return ReadOutcome(handover=h)
 
 
 def _build_draft(entries: list[dict], masked_text: str) -> Draft:
