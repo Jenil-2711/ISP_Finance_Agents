@@ -78,8 +78,8 @@ project-evolution/      a record of every upgrade and change, in order
 - [Demo cases](docs/demo-cases.md)
 - [Plan from Day 1 to Day 14](docs/plan.md)
 - [LoanPilot as an MCP server](docs/mcp/README.md): how to connect, the server card, before and after
-- [Product description for wireframes](Project-architechture/wireframe-source.md): users, agents, journeys, all 12 screens with their data and states, rules, demo cases and status in one file
-- [Repository structure](Project-architechture/repo-structure.md): a mirror of every file in the repository, with a one-line summary each
+- [Product description for wireframes](Project-architechture/intermediate-wireframe-source.md): users, agents, journeys, all 12 screens with their data and states, rules, demo cases and status in one file
+- [Repository structure](Project-architechture/intermediate-repo-structure.md): a mirror of every file in the repository, with a one-line summary each
 - [Architecture v2](docs/architecture.md) and [wireframes](docs/wireframes/index.html)
 - [Agents](Agents/README.md) and [Agent 1: Document Reader](Agents/document-reader/README.md)
 - [Glossary](GLOSSARY.md) and [decision records](docs/adr/)

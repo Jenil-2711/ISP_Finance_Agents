@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 323 tracked files in 98 folders.
+Totals: 325 tracked files in 98 folders.
 
 ## Top level
 
@@ -204,8 +204,10 @@ The whole project described in two files: a mirror of every file, and everything
 
 | File | What it is |
 |---|---|
-| [`repo-structure.md`](../Project-architechture/repo-structure.md) | Repository structure |
-| [`wireframe-source.md`](../Project-architechture/wireframe-source.md) | LoanPilot: the complete product description for designing wireframes |
+| [`intermediate-repo-structure.md`](../Project-architechture/intermediate-repo-structure.md) | Repository structure |
+| [`intermediate-wireframe-source.md`](../Project-architechture/intermediate-wireframe-source.md) | LoanPilot: the complete product description for designing wireframes |
+| [`screen-flow.html`](../Project-architechture/screen-flow.html) | LoanPilot: screen flow (intermediate wireframe) |
+| [`screen-flow.png`](../Project-architechture/screen-flow.png) | Image |
 
 ### `data/`
 
@@ -386,7 +388,7 @@ Runnable helpers: secret scan, per-skill tests, sweeps, reports, screenshot tool
 | File | What it is |
 |---|---|
 | [`demo_cases_report.py`](../scripts/demo_cases_report.py) | Run the eight demo cases through the tools the agents and the MCP server use, and write the results. |
-| [`repo_map.py`](../scripts/repo_map.py) | Write Project-architechture/repo-structure.md: a structured mirror of every tracked file in the repository, with a one-line summary each. |
+| [`repo_map.py`](../scripts/repo_map.py) | Write Project-architechture/intermediate-repo-structure.md: a structured mirror of every tracked file in the repository, with a one-line summary each. |
 | [`secret_scan.py`](../scripts/secret_scan.py) | Scan the repository's files for anything that looks like a secret. Exit 1 if any is found. |
 | [`sweep_tools.py`](../scripts/sweep_tools.py) | Call the read-only tools on every loan and every borrower in dataset v1 and report any refusal or crash. |
 | [`test_each_skill.py`](../scripts/test_each_skill.py) | Run every skill's tests on their own, and every review finding's tests, then write |
@@ -834,7 +836,7 @@ Tests, mirroring `src/`.
 | [`test_letters.py`](../tests/test_letters.py) | Document Reader ticket 01: dataset v1.1 sample sanction letters. |
 | [`test_loan_math.py`](../tests/test_loan_math.py) | Tests of the basic loan maths (EMI, schedule). |
 | [`test_package.py`](../tests/test_package.py) | Tests that the package imports and exposes its version. |
-| [`test_repo_map.py`](../tests/test_repo_map.py) | The repository map (Project-architechture/repo-structure.md) must match the files in git. |
+| [`test_repo_map.py`](../tests/test_repo_map.py) | The repository map (Project-architechture/intermediate-repo-structure.md) must match the files in git. |
 | [`test_role_cards.py`](../tests/test_role_cards.py) | Plan item 4.1: every role card names only tools and skills that exist, and says what the agent may not do. |
 | [`test_rules.py`](../tests/test_rules.py) | Tests for skills 37 and 38 (rule checks), skill 35 (same-lender repricing) and GST (R8). |
 | [`test_runtime.py`](../tests/test_runtime.py) | L2: the agent runtime. Everything runs on the fake client, so no internet is needed. |

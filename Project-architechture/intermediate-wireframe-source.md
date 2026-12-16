@@ -386,7 +386,7 @@ Dates: code complete Mon 21 Dec 23:00; feature freeze and release candidate Tue 
 
 | Need | File |
 |---|---|
-| Every file in the repo, mirrored by folder | [repo-structure.md](repo-structure.md) |
+| Every file in the repo, mirrored by folder | [intermediate-repo-structure.md](intermediate-repo-structure.md) |
 | System architecture and contracts | [architecture.md](../docs/architecture.md) |
 | Day-by-day plan and status | [plan.md](../docs/plan.md), [progress-tracker.md](../docs/progress-tracker.md) |
 | Existing low-fidelity wireframes | [wireframes/index.html](../docs/wireframes/index.html) |
