@@ -2,11 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LoanPilot: screen flow (intermediate wireframe)</title>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;background:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#222}
-  #canvas{position:relative;width:2580px;height:1430px;background:#fff;border:2px solid #222}
+  html,body{height:100%}
+  body{margin:0;background:#fff;overflow:auto;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#222}
+  #stage{position:relative;margin:0 auto;overflow:visible}
+  #canvas{position:absolute;left:0;top:0;transform-origin:0 0;width:2580px;height:1430px;background:#fff;border:2px solid #222}
   svg#lines{position:absolute;left:0;top:0;width:2580px;height:1430px;z-index:1}
   .lbl{position:absolute;z-index:3;transform:translate(-50%,-50%);background:#fff;padding:1px 4px;font-size:12px;line-height:1.2;text-align:center;max-width:116px;color:#111}
   .lbl.wide{max-width:520px}
@@ -56,6 +59,12 @@
 </style>
 </head>
 <body>
+<div id="rotate" style="display:none;position:fixed;inset:0;z-index:99;background:#fff;align-items:center;justify-content:center;flex-direction:column;text-align:center;font-size:26px;font-weight:700;padding:24px">
+  <div style="font-size:64px;line-height:1">⟳</div>
+  <div style="margin-top:12px">Rotate your device</div>
+  <div style="font-size:14px;font-weight:400;color:#666;margin-top:8px">This wireframe needs a wide screen.</div>
+</div>
+<div id="stage">
 <div id="canvas">
 <svg id="lines" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -183,7 +192,7 @@
         <div class="bad" style="margin-top:3px;font-size:7.5px">I need the return you expect, and whether it is before or after tax. I cannot compare without it.</div>
       </div>
       <div class="box"><div class="row"><b style="width:62px">New offer</b><span class="btn">OF0211 ▾</span><span class="btn g">Check</span></div></div>
-      <div class="box"><div class="row"><b style="width:62px">Letter</b><span class="btn">Choose PDF</span><span class="note">→ screen 9</span></div></div>
+      <div class="box"><div class="row"><b style="width:62px">Letter</b><span class="btn">Choose PDF</span></div></div>
     </div>
     <div class="foot">Educational, not financial advice · All data is made up · The AI suggests; you decide · Mode: demo reader</div>
   </div>
@@ -366,6 +375,7 @@
 </div>
 
 </div>
+</div>
 
 <script>
 (function(){
@@ -398,7 +408,9 @@
   arrow([[1430,280],[1550,280]], 1490, 280, 'Simulate an event');
   arrow([[1930,280],[2050,280]], 1990, 280, 'Start a case');
   // Letter confirmed -> case starts (route above row 1)
-  arrow([[330,130],[330,78],[2330,78],[2330,130]], 1330, 78, 'Details confirmed by you → the agents start (confirmed loan details go to the live trace)', {wide:true});
+  arrow([[330,150],[330,78],[2330,78],[2330,150]], 1330, 78, 'Details confirmed by you → the agents start (confirmed loan details go to the live trace)', {wide:true});
+  // Event simulator -> upload a letter (second lane above row 1)
+  arrow([[1860,150],[1860,104],[400,104],[400,150]], 1100, 104, 'Upload a sanction letter (Choose PDF)', {wide:true});
   // Loan detail -> refinance / rules
   arrow([[1150,430],[1150,580]], 1150, 505, 'See refinance options');
   arrow([[1090,430],[1090,470],[740,470],[740,580]], 915, 470, 'View the rules');
@@ -412,6 +424,31 @@
   arrow([[2240,880],[2240,1030]], 2240, 955, 'Approve · Change · Reject');
   // Any step may stop -> hand-over
   arrow([[2430,300],[2520,300],[2520,1380],[1740,1380],[1740,1330]], 2130, 1380, 'Any step may stop');
+
+  // ---- fit the whole diagram to the screen ----
+  var W = 2580, H = 1430;
+  var stage = document.getElementById('stage');
+  var rotate = document.getElementById('rotate');
+  var lastDpr = window.devicePixelRatio;
+  var scale = 1;
+  function fit(){
+    var vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    var phonePortrait = vw < 700 && vh > vw;
+    rotate.style.display = phonePortrait ? 'flex' : 'none';
+    canvas.style.display = phonePortrait ? 'none' : 'block';
+    if(phonePortrait) return;
+    scale = Math.min(vw / W, vh / H, 1) * 0.995;
+    canvas.style.transform = 'scale(' + scale + ')';
+    stage.style.width = (W * scale) + 'px';
+    stage.style.height = (H * scale) + 'px';
+  }
+  fit();
+  window.addEventListener('resize', function(){
+    // a browser zoom (Ctrl +/-) changes the pixel ratio: keep the current fit so zooming in really enlarges it
+    if(window.devicePixelRatio !== lastDpr){ lastDpr = window.devicePixelRatio; return; }
+    fit();
+  });
+  window.addEventListener('orientationchange', function(){ setTimeout(fit, 150); });
 })();
 </script>
 </body>
