@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 325 tracked files in 98 folders.
+Totals: 344 tracked files in 103 folders.
 
 ## Top level
 
@@ -267,13 +267,48 @@ Project documents: plan, architecture, rules, decisions, MCP, reviews.
 | [`progress-tracker.md`](../docs/progress-tracker.md) | Progress tracker |
 | [`skill-test-report.md`](../docs/skill-test-report.md) | Skill test report |
 
+### `docs/Architecture/`
+
+| File | What it is |
+|---|---|
+| [`agents.md`](../docs/Architecture/agents.md) | Agents |
+| [`data-model.md`](../docs/Architecture/data-model.md) | Data model |
+| [`overview.md`](../docs/Architecture/overview.md) | Architecture overview |
+
+### `docs/Design/`
+
+| File | What it is |
+|---|---|
+| [`agent-responses.md`](../docs/Design/agent-responses.md) | Agent responses |
+| [`screens.md`](../docs/Design/screens.md) | Screens |
+| [`user-flow.md`](../docs/Design/user-flow.md) | User flow |
+
+### `docs/Engineering/`
+
+| File | What it is |
+|---|---|
+| [`calculations.md`](../docs/Engineering/calculations.md) | Calculations |
+| [`setup.md`](../docs/Engineering/setup.md) | Setup |
+| [`synthetic-data.md`](../docs/Engineering/synthetic-data.md) | Synthetic data |
+| [`testing.md`](../docs/Engineering/testing.md) | Testing |
+
+### `docs/Planning/`
+
+| File | What it is |
+|---|---|
+| [`expo-demo.md`](../docs/Planning/expo-demo.md) | Expo demo |
+| [`roadmap.md`](../docs/Planning/roadmap.md) | Roadmap |
+| [`tasks.md`](../docs/Planning/tasks.md) | Tasks |
+
 ### `docs/Products/`
 
 Market and product research.
 
 | File | What it is |
 |---|---|
+| [`requirements.md`](../docs/Products/requirements.md) | Requirements |
 | [`research.md`](../docs/Products/research.md) | LoanPilot research notes (checked) |
+| [`vision.md`](../docs/Products/vision.md) | Vision |
 
 ### `docs/adr/`
 
@@ -293,6 +328,14 @@ Settings for the spec-driven skills: issue tracker, labels, domain docs.
 | [`domain.md`](../docs/agents/domain.md) | Domain Docs |
 | [`issue-tracker.md`](../docs/agents/issue-tracker.md) | Issue tracker: Local Markdown |
 | [`triage-labels.md`](../docs/agents/triage-labels.md) | Triage Labels |
+
+### `docs/decisions/`
+
+| File | What it is |
+|---|---|
+| [`001-loan-lifecycle-agent.md`](../docs/decisions/001-loan-lifecycle-agent.md) | 001. Build LoanPilot, one agent for the whole loan lifecycle |
+| [`002-synthetic-data-only.md`](../docs/decisions/002-synthetic-data-only.md) | 002. Use synthetic data only |
+| [`003-one-fixed-dataset.md`](../docs/decisions/003-one-fixed-dataset.md) | 003. Generate one dataset, once, and freeze it |
 
 ### `docs/mcp/`
 
@@ -348,6 +391,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`007-agent-foundations.md`](../project-evolution/007-agent-foundations.md) | 007. Foundations for agents 2 to 5: charts, cases, routing, tools, role cards |
 | [`008-mcp-and-tool-safety.md`](../project-evolution/008-mcp-and-tool-safety.md) | 008. MCP server and tool-safety layers |
 | [`009-evidence-and-records.md`](../project-evolution/009-evidence-and-records.md) | 009. Evidence and records added |
+| [`010-documentation-structure.md`](../project-evolution/010-documentation-structure.md) | 010. Documentation organised into six folders |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
