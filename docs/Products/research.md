@@ -75,3 +75,18 @@ We will help Indian home-loan borrowers decide what to do when their interest ra
 |---|---|---|
 | GPT-4-Turbo with retrieval answered wrongly or refused on 81% of FinanceBench questions. | 🟡 | [arXiv 2311.11944](https://arxiv.org/abs/2311.11944v1) |
 | Having the model write a program that code runs (Program of Thoughts) beat chain-of-thought by about 12% on average. | 🟡 | [arXiv 2211.12588](https://arxiv.org/abs/2211.12588) |
+
+## Loan rules LoanPilot applies (from the repository)
+
+The rules below are the ones coded in `src/loanpilot/rules.py` and checked against official RBI sources on 12 December 2026 (decision D-027). The full text and sources are in [assumptions-and-rules.md](../assumptions-and-rules.md). The research table above carries its own traffic-light status; this table carries the rule status used by the code.
+
+| ID | Rule in one line | Status |
+|---|---|---|
+| R1 | No foreclosure or part-prepayment charge on floating-rate term loans to individuals for non-business purposes | Verified |
+| R2 | Same ban for loans sanctioned or renewed on or after 1 Jan 2026, with no minimum lock-in | Verified |
+| R3 | At a floating-rate reset the lender must offer a higher EMI, a longer tenure or a mix, and the option to prepay; a switch to fixed is at the lender's option since 1 Oct 2025 | Verified (corrected) |
+| R4 | Fixed-rate loans: charges follow the lender's disclosed policy; undisclosed charges cannot be levied | Verified |
+| R5 | Floating business loans sanctioned on or after 1 Jan 2026: no charges for commercial banks and NBFC-UL; none up to ₹50 lakh for small finance banks and NBFC-ML | Verified |
+| R6 | Banks link new floating retail and small-business loans (from 1 Oct 2019) to an external benchmark | Verified |
+| R7 | The benchmark rule covers banks only; HFCs and NBFCs may use their own reference rate | Verified |
+| R8 | GST at 18% on processing fees and on prepayment or foreclosure charges | Secondary sources only |
