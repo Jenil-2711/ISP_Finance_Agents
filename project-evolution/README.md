@@ -11,6 +11,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 1 | 11 Dec 2026 | Synthetic dataset v1 generated, tested and frozen: 1,000 borrowers, 1,483 loans. | [003](003-synthetic-dataset-v1.md) |
 | 2 | 12 Dec 2026 | 49 agent skills written; engine, rule checks and guards built for 42 of them, each tested on its own (310 tests). Rules verified against RBI. Two independent reviews, 40 findings fixed. | [005](005-agent-skills.md) |
 | 5 | 15 Dec 2026 | First agent built: the Document Reader, with the spec-driven procedure, 60 sample letters, a confirmation screen and a Roast Room verdict. 474 tests. | [006](006-document-reader-agent.md) |
+| 6 | 16 Dec 2026 | Foundations (cases, routing, chart data), 25 tools offered through MCP, safety layers; two independent reviews, all findings fixed. 702 tests. | [007](007-agent-foundations.md), [008](008-mcp-and-tool-safety.md) |
 
 ## All entries
 
@@ -24,6 +25,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 006 | 15 Dec 2026 (Day 5) | [The Document Reader agent, built with the spec-driven procedure](006-document-reader-agent.md) |
 | 007 | 16 Dec 2026 (Day 6) | [Foundations for agents 2 to 5: charts, cases, routing, tools, role cards](007-agent-foundations.md) |
 | 008 | 16 Dec 2026 (Day 6) | [MCP server and tool-safety layers](008-mcp-and-tool-safety.md) |
+| 009 | 16 Dec 2026 (Day 6) | [Evidence and records added](009-evidence-and-records.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 

@@ -1,0 +1,9 @@
+[12/16/26 09:24:04] INFO     Starting MCP server 'loanpilot'    transport.py:295
+                             with transport 'stdio'                             
+[12/16/26 09:24:04] Error calling tool 'check_same_lender_repricing'            
+25 tools offered, all read-only: True
+DC05 (loan LN00005): 171 months left at today's rates
+DC01 (loan LN00001): best switch OF0211, breaks even in month 15
+A call that needs a value only the person can give was refused:
+  check_same_lender_repricing failed: I need the fee your lender charges to move this loan to repo-linked pricing before I can go on. It is not in the data. Please ask the person; never assume it, not even zero.
+{"ok": true}

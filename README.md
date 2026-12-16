@@ -92,7 +92,9 @@ Day 1: idea chosen, repository set up, and synthetic dataset v1 designed, genera
 
 Day 2: the 49 repeated tasks the agents will use are written down as skills in [`skills/`](skills/README.md), and 42 of them have working, tested code: the calculation engine, rule checks (verified against RBI), guards and reliability. Each skill is also tested on its own ([skill test report](docs/skill-test-report.md)). The AI agents and the user interface are next.
 
-Day 3: the first agent, the **Document Reader**, was built with the spec-driven procedure (grill, prototype, spec, tickets, build, review, look back): it reads a sanction-letter PDF, shows 16 loan details with proof from the paper, and stops and asks when anything is missing. It runs on a scripted demo reader until the live AI is connected. See [Agents/document-reader](Agents/document-reader/README.md). The Roast Room verdict on how to build it so that it sells is in [Agents/document-reader/roast-room](Agents/document-reader/roast-room/README.md).
+Day 5: the first agent, the **Document Reader**, was built with the spec-driven procedure (grill, prototype, spec, tickets, build, review, look back): it reads a sanction-letter PDF, shows 16 loan details with proof from the paper, and stops and asks when anything is missing. It runs on a scripted demo reader until the live AI is connected. See [Agents/document-reader](Agents/document-reader/README.md). The Roast Room verdict on how to build it so that it sells is in [Agents/document-reader/roast-room](Agents/document-reader/roast-room/README.md).
+
+Day 6: foundations for the other agents (the case state machine where only a person decides, agent-chosen routing inside code-enforced limits, chart data), the 25 read-only tools offered through an MCP server, and safety layers (output gates, hidden-instruction screening, least-power tool access). 702 tests. See [docs/mcp](docs/mcp/README.md), [demo cases results](docs/demo-cases-results.md), [independent reviews](docs/reviews/README.md) and [how the project follows the course](docs/course-map.md).
 
 ## Getting started
 
@@ -103,7 +105,7 @@ git clone https://github.com/Jenil-2711/ISP_Finance_Agents.git
 cd ISP_Finance_Agents
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,web,mcp]"
 pytest
 ```
 

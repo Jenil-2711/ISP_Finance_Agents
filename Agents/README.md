@@ -10,6 +10,8 @@ LoanPilot has five agents. Each one has a folder here for everything about it th
 | 4 | Planner | Picks the best option and proposes it | Planned (role card written) | [planner/role-card.md](planner/role-card.md) |
 | 5 | Explainer | Explains the proposal in plain words, using only the engine's figures | Planned (role card written) | [explainer/role-card.md](explainer/role-card.md) |
 
+The tools the agents use are also offered through MCP: see [docs/mcp](../docs/mcp/README.md).
+
 The calculation engine (`src/loanpilot/engine/`) does every calculation. No agent does any maths. A person decides.
 
 ## Where things live
