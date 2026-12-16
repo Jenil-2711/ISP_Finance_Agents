@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LoanPilot: screen flow (intermediate wireframe)</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#222}
+  #canvas{position:relative;width:2580px;height:1430px;background:#fff;border:2px solid #222}
+  svg#lines{position:absolute;left:0;top:0;width:2580px;height:1430px;z-index:1}
+  .lbl{position:absolute;z-index:3;transform:translate(-50%,-50%);background:#fff;padding:1px 4px;font-size:12px;line-height:1.2;text-align:center;max-width:116px;color:#111}
+  .lbl.wide{max-width:520px}
+  .fr{position:absolute;z-index:2;width:380px}
+  .cap{font-size:12px;font-weight:700;margin:0 0 5px 1px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+  .tag{font-size:9px;font-weight:600;padding:1px 6px;border-radius:8px;background:#e3e6ec;color:#555}
+  .tag.built{background:#cfe8a8;color:#2c4a0c}
+  .screen{width:380px;height:300px;background:#fff;border:1.5px solid #4b5160;border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
+  .nav{height:22px;flex:none;background:#eef0f4;border-bottom:1px solid #cfd3dc;display:flex;gap:9px;align-items:center;padding:0 8px;font-size:8px;color:#6b7280}
+  .nav .on{color:#111;font-weight:700;border-bottom:2px solid #8dc63f;padding-bottom:1px}
+  .nav .pick{margin-left:auto;border:1px solid #b5bbc8;border-radius:3px;padding:1px 5px;background:#fff;color:#444}
+  .body{flex:1;padding:7px 8px;overflow:hidden;font-size:8.5px;color:#333;display:flex;flex-direction:column;gap:5px;min-height:0}
+  .foot{height:19px;flex:none;background:#eef0f4;border-top:1px solid #cfd3dc;font-size:6.3px;color:#6b7280;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 6px;white-space:nowrap}
+  h4{margin:0;font-size:9.5px;color:#111}
+  .row{display:flex;gap:6px;align-items:center}
+  .col{display:flex;flex-direction:column;gap:4px}
+  .grow{flex:1}
+  .b{background:#c9ced8;border-radius:2px;height:6px}
+  .b.s{background:#dde0e7;height:4px}
+  .ph{background:#aab0bd;border-radius:2px;display:flex;align-items:center;justify-content:center;color:#eef0f4;font-size:8px}
+  .btn{display:inline-block;padding:2px 6px;border:1px solid #8a92a3;border-radius:3px;font-size:8px;background:#fff;white-space:nowrap}
+  .btn.g{background:#8dc63f;border-color:#6fa52c;color:#1d2b0a;font-weight:700}
+  .btn.off{background:#e7e9ee;color:#9aa1af;border-color:#cfd3dc}
+  .chip{display:inline-block;font-size:7px;padding:1px 5px;border-radius:8px;background:#e3e6ec;color:#444;white-space:nowrap}
+  .chip.am{background:#f9d9a8}.chip.rd{background:#f4b9b4}.chip.gr{background:#cfe8a8}.chip.dk{background:#4b5160;color:#fff}
+  .box{border:1px solid #b5bbc8;border-radius:3px;padding:4px 5px;background:#f7f8fa}
+  .warn{border:1px solid #e3b25e;background:#fdf0d8;border-radius:3px;padding:4px 6px;color:#6b4a0d}
+  .bad{border:1px solid #d98b84;background:#fbe3e0;border-radius:3px;padding:4px 6px;color:#7a2a22}
+  .note{font-size:7.5px;color:#6b7280;font-style:italic}
+  table.t{width:100%;border-collapse:collapse;font-size:7.5px}
+  table.t th{text-align:left;font-weight:700;color:#444;background:#eef0f4;padding:2px 3px;border-bottom:1px solid #cfd3dc}
+  table.t td{padding:2px 3px;border-bottom:1px solid #e3e6ec;vertical-align:middle}
+  .tile{flex:1;border:1px solid #cfd3dc;border-radius:3px;padding:3px 5px;background:#f7f8fa}
+  .tile .k{font-size:7px;color:#6b7280}
+  .hl{background:#fff1a8}
+  .u{text-decoration:underline}
+  .stepbox{border:1px solid #cfd3dc;border-radius:3px;padding:3px 5px;background:#fff}
+  .stepbox.wait{background:#f2f3f6;color:#8a92a3;border-style:dashed}
+  .pill{font-size:8px;padding:2px 7px;border:1px solid #8a92a3;border-radius:10px;background:#fff}
+  .pill.on{background:#8dc63f;border-color:#6fa52c;font-weight:700;color:#1d2b0a}
+  .legend{position:absolute;z-index:2;border:1.5px dashed #8a92a3;border-radius:6px;padding:12px 16px;font-size:13px;line-height:1.55;background:#fff}
+  .legend b{font-weight:700}
+  .sw{display:inline-block;width:14px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:4px;border:1px solid #888}
+  .titleblock{position:absolute;left:50px;top:10px;z-index:2}
+  .titleblock .t1{font-size:22px;font-weight:800}
+  .titleblock .t2{font-size:12px;color:#555}
+</style>
+</head>
+<body>
+<div id="canvas">
+<svg id="lines" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker>
+  </defs>
+</svg>
+
+<div class="titleblock">
+  <div class="t1">LoanPilot: screen flow</div>
+  <div class="t2">Intermediate wireframe · status as of Wed 16 Dec 2026 · <i>the AI reasons, code enforces, humans decide</i></div>
+</div>
+
+<!-- ============ ROW 1 ============ -->
+
+<!-- 9 Upload & confirm -->
+<div class="fr" style="left:50px;top:130px">
+  <div class="cap">9 · Upload a letter and confirm the details <span class="tag built">built</span></div>
+  <div class="screen">
+    <div class="nav"><span>Portfolio</span><span>Loan</span><span class="on">Events</span><span>Trace</span><span>Rules</span><span class="pick">B0005 ▾</span></div>
+    <div class="body">
+      <div class="row"><h4>Confirm your loan details</h4><span class="chip dk">needs you</span><span class="grow"></span><span class="btn">Choose PDF</span></div>
+      <div class="row" style="align-items:stretch;gap:7px;flex:1;min-height:0">
+        <div class="box" style="width:42%;display:flex;flex-direction:column;gap:4px">
+          <div style="font-weight:700;font-size:8px">Sanction letter (text)</div>
+          <div class="b"></div><div class="b hl" style="background:#fff1a8"></div><div class="b s"></div><div class="b"></div>
+          <div class="b hl" style="background:#fff1a8"></div><div class="b s"></div><div class="b"></div>
+          <div class="b hl" style="background:#fff1a8"></div><div class="b s"></div><div class="b"></div><div class="b s"></div>
+          <div class="note" style="margin-top:auto">Highlight = the sentence each value came from</div>
+        </div>
+        <div class="grow" style="display:flex;flex-direction:column;gap:2px">
+          <div style="font-weight:700;font-size:8px">16 fields</div>
+          <table class="t">
+            <tr><td>Loan type</td><td><div class="b" style="width:34px"></div></td><td><span class="chip gr">found</span></td></tr>
+            <tr><td>Lender</td><td><div class="b" style="width:40px"></div></td><td><span class="chip gr">found</span></td></tr>
+            <tr><td>Sanction date</td><td><div class="b" style="width:30px"></div></td><td><span class="chip gr">found</span></td></tr>
+            <tr><td>Loan amount</td><td><div class="b" style="width:38px"></div></td><td><span class="chip am">uncertain</span></td></tr>
+            <tr><td colspan="3" style="padding-left:10px"><span class="note" style="color:#6b4a0d">reason shown here · <span class="u">I checked it</span></span></td></tr>
+            <tr><td>Rate reset (months)</td><td><div style="width:34px;height:9px;border:1px solid #d98b84;background:#fbe3e0"></div></td><td><span class="chip rd">missing</span></td></tr>
+            <tr><td>Foreclosure charge</td><td><div class="b" style="width:26px"></div></td><td><span class="chip gr">found</span></td></tr>
+            <tr><td colspan="3" class="note">… 9 more: purpose, first EMI date, tenure, moratorium, rate type, benchmark, spread, fees, lock-in</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="row"><span class="btn">Edit a value</span><span class="btn">Check again</span><span class="grow"></span><span class="btn">Cancel</span><span class="btn off">Confirm</span></div>
+      <div class="note">Confirm stays off until every field is settled. “Carry on anyway” is always refused with the reason.</div>
+    </div>
+    <div class="foot">Educational, not financial advice · All data is made up · The AI suggests; you decide · Mode: demo reader</div>
+  </div>
+</div>
+
+<!-- 1 Portfolio -->
+<div class="fr" style="left:550px;top:130px">
+  <div class="cap">1 · Portfolio home <span class="tag">to build</span></div>
+  <div class="screen">
+    <div class="nav"><span class="on">Portfolio</span><span>Loan</span><span>Events</span><span>Trace</span><span>Rules</span><span class="pick">B0005 ▾</span></div>
+    <div class="body">
+      <div class="row"><h4>Borrower B0005</h4><span class="chip">salaried</span><span class="grow"></span><span class="btn">Start an event</span><span class="btn">Upload a letter</span></div>
+      <div class="row">
+        <div class="tile"><div class="k">EMI burden (% of income)</div><div class="b" style="width:36px;height:8px;margin-top:2px"></div></div>
+        <div class="tile"><div class="k">Spare money per month</div><div class="b" style="width:46px;height:8px;margin-top:2px"></div></div>
+        <div class="tile"><div class="k">Affordability</div><span class="chip gr">ok</span></div>
+      </div>
+      <div class="warn">⚠ Rate reset due on 18 Feb 2027: tenure grows to 232 months if the EMI stays</div>
+      <table class="t">
+        <tr><th>Loan</th><th>Type</th><th>Rate now</th><th>EMI</th><th>Balance</th><th>Months left</th><th></th></tr>
+        <tr><td>LN00005</td><td>home, floating</td><td><div class="b" style="width:20px"></div></td><td><div class="b" style="width:24px"></div></td><td><div class="b" style="width:28px"></div></td><td>171</td><td><span class="btn g">Open</span></td></tr>
+        <tr><td><div class="b" style="width:26px"></div></td><td><div class="b" style="width:36px"></div></td><td><div class="b" style="width:20px"></div></td><td><div class="b" style="width:24px"></div></td><td><div class="b" style="width:28px"></div></td><td><div class="b" style="width:14px"></div></td><td><span class="btn">Open</span></td></tr>
+      </table>
+      <div class="note">One row per loan. Borrowers with several loans (DC07) show every loan here.</div>
+      <div class="note" style="margin-top:auto">States: loading · one loan · several loans · no loans · warning / none · error → hand-over</div>
+    </div>
+    <div class="foot">Educational, not financial advice · All data is made up · The AI suggests; you decide · Mode: demo reader</div>
+  </div>
+</div>
+
+<!-- 2 Loan detail -->
+<div class="fr" style="left:1050px;top:130px">
+  <div class="cap">2 · Loan detail <span class="tag">to build</span></div>
+  <div class="screen">
+    <div class="nav"><span>Portfolio</span><span class="on">Loan</span><span>Events</span><span>Trace</span><span>Rules</span><span class="pick">B0005 ▾</span></div>
+    <div class="body">
+      <div class="row"><h4>LN00005 · home, floating</h4><span class="grow"></span><span class="btn g">Simulate an event</span></div>
+      <div class="row"><b>8.45%</b> = repo 5.50 + spread 2.95 <span class="chip">source: engine</span></div>
+      <div class="row">
+        <div class="tile"><div class="k">EMI</div><div class="b" style="width:28px;height:7px"></div></div>
+        <div class="tile"><div class="k">Balance</div><div class="b" style="width:32px;height:7px"></div></div>
+        <div class="tile"><div class="k">EMIs paid</div><div class="b" style="width:16px;height:7px"></div></div>
+        <div class="tile"><div class="k">Months left</div><div class="b" style="width:18px;height:7px"></div></div>
+        <div class="tile"><div class="k">Interest paid</div><div class="b" style="width:26px;height:7px"></div></div>
+      </div>
+      <div class="row" style="align-items:stretch">
+        <div class="box grow" style="height:78px">
+          <div style="font-size:7px;font-weight:700">Balance over time</div>
+          <svg viewBox="0 0 100 50" width="100%" height="56"><polyline points="2,6 30,14 50,24" fill="none" stroke="#4b5160" stroke-width="1.6"/><polyline points="50,24 75,36 98,48" fill="none" stroke="#4b5160" stroke-width="1.4" stroke-dasharray="3 2"/></svg>
+        </div>
+        <div class="box grow" style="height:78px">
+          <div style="font-size:7px;font-weight:700">Interest vs principal</div>
+          <svg viewBox="0 0 100 50" width="100%" height="56"><g fill="#aab0bd"><rect x="4" y="10" width="8" height="38"/><rect x="18" y="14" width="8" height="34"/><rect x="32" y="20" width="8" height="28"/><rect x="46" y="28" width="8" height="20"/><rect x="60" y="34" width="8" height="14"/><rect x="74" y="40" width="8" height="8"/></g><g fill="#6b7280"><rect x="4" y="2" width="8" height="8"/><rect x="18" y="8" width="8" height="6"/><rect x="32" y="16" width="8" height="4"/><rect x="46" y="24" width="8" height="4"/></g></svg>
+        </div>
+        <div class="box grow" style="height:78px">
+          <div style="font-size:7px;font-weight:700">EMI vs tenure</div>
+          <svg viewBox="0 0 100 50" width="100%" height="56"><polyline points="2,6 20,22 45,34 75,42 98,46" fill="none" stroke="#4b5160" stroke-width="1.6"/></svg>
+        </div>
+      </div>
+      <div class="row"><span class="b" style="width:60px"></span><span class="note">Total cost: interest, fees, GST · Next reset: date and rate</span></div>
+      <div class="note">Floating rates stay at today’s benchmark.</div>
+      <div class="row" style="margin-top:auto"><span class="btn">See refinance options</span><span class="btn">View rules</span></div>
+    </div>
+    <div class="foot">Educational, not financial advice · All data is made up · The AI suggests; you decide · Mode: demo reader</div>
+  </div>
+</div>
+
+<!-- 3 Event simulator -->
+<div class="fr" style="left:1550px;top:130px">
+  <div class="cap">3 · Event simulator <span class="tag">to build</span></div>
+  <div class="screen">
+    <div class="nav"><span>Portfolio</span><span>Loan</span><span class="on">Events</span><span>Trace</span><span>Rules</span><span class="pick">B0005 ▾</span></div>
+    <div class="body">
+      <h4>Start a case with one click</h4>
+      <div class="box"><div class="row"><b style="width:62px">Repo rate</b><span class="btn g">+0.50</span><span class="btn g">+0.25</span><span class="btn g">−0.25</span><span class="btn g">−0.50</span></div></div>
+      <div class="box"><div class="row"><b style="width:62px">Income</b><span>New monthly income ₹</span><div class="b" style="width:44px;height:10px;background:#fff;border:1px solid #8a92a3"></div><span class="btn g">Go</span></div></div>
+      <div class="box">
+        <div class="row"><b style="width:62px">Bonus</b><span>Amount ₹</span><div class="b" style="width:30px;height:10px;background:#fff;border:1px solid #8a92a3"></div><span>Return %</span><div class="b" style="width:18px;height:10px;background:#fff;border:1px solid #d98b84"></div></div>
+        <div class="row" style="margin:3px 0 0 62px"><span class="pill on">before tax</span><span class="pill">after tax</span><span class="btn off">Go</span></div>
+        <div class="bad" style="margin-top:3px;font-size:7.5px">I need the return you expect, and whether it is before or after tax. I cannot compare without it.</div>
+      </div>
+      <div class="box"><div class="row"><b style="width:62px">New offer</b><span class="btn">OF0211 ▾</span><span class="btn g">Check</span></div></div>
+      <div class="box"><div class="row"><b style="width:62px">Letter</b><span class="btn">Choose PDF</span><span class="note">→ screen 9</span></div></div>
+    </div>
+    <div class="foot">Educational, not financial advice · All data is made up · The AI suggests; you decide · Mode: demo reader</div>
+  </div>
+</div>
+
+<!-- 4 Live trace -->
+<div class="fr" style="left:2050px;top:130px">
+  <div class="cap">4 · Live agent trace <span class="tag">to build</span></div>
+  <div class="screen">
+    <div class="nav"><span>Portfolio</span><span>Loan</span><span>Events</span><span class="on">Trace</span><span>Rules</span><span class="pick">B0005 ▾</span></div>
+    <div class="body">
+      <div class="row"><h4>Case</h4><span class="chip dk">analysing</span><span class="grow"></span><span>Cost so far <b>₹0.07</b> of ₹cap</span></div>
+      <div class="stepbox"><div class="row"><b>1 · Refinance Monitor</b><span class="chip gr">done</span><span class="grow"></span><span class="note">0.4s · ₹0.02</span></div>
+        <div style="font-family:monospace;font-size:7.5px">detect_benchmark_changes → “repo 5.50 → 6.00, 129 loans affected”</div></div>
+      <div class="stepbox"><div class="row"><b>2 · Scenario</b><span class="chip am">running</span><span class="grow"></span><span class="note">time · cost</span></div>
+        <div style="font-family:monospace;font-size:7.5px">run_standard_scenarios → <span class="b" style="display:inline-block;width:70px;vertical-align:middle"></span></div></div>
+      <div class="stepbox wait"><b>3 · Planner</b> · waiting</div>
+      <div class="stepbox wait"><b>4 · Explainer · number check</b> · waiting for you</div>
+      <div class="note">Status chips: running · thinking · done · blocked. A hidden instruction that was stopped shows as “blocked”.</div>
+      <div class="note" style="margin-top:auto">States: not started · running · waiting for approval · handed over · failed · cost cap reached</div>
+    </div>
+    <div class="foot">Educational, not financial advice · All data is made up · The AI suggests; you decide · Mode: demo reader</div>
+  </div>
+</div>
+
+<!-- ============ ROW 2 ============ -->
+
+<!-- 10 Rules -->
+<div class="fr" style="left:550px;top:580px">
+  <div class="cap">10 · Rules panel <span class="tag">to build</span></div>
+  <div class="screen">
+    <div class="nav"><span>Portfolio</span><span>Loan</span><span>Events</span><span>Trace</span><span class="on">Rules</span><span class="pick">B0005 ▾</span></div>
+    <div class="body">
+      <h4>Which RBI rule applied, and how sure we are</h4>
+      <table class="t">
+        <tr><th>Rule</th><th>What it says</th><th>Applies?</th><th>Status</th></tr>
+        <tr><td>R1</td><td>No part-prepayment / foreclosure charge: floating, individual, non-business</td><td>✓</td><td><span class="chip gr">verified</span></td></tr>
+        <tr><td>R2</td><td>From 1 Jan 2026: no prepayment charge, no lock-in (floating, individual)</td><td>–</td><td><span class="chip gr">verified</span></td></tr>
+        <tr><td>R3</td><td>At a reset: higher EMI, longer tenure or a mix; option to prepay</td><td>✓</td><td><span class="chip gr">verified</span></td></tr>
+        <tr><td>R4</td><td>Fixed-rate: only charges disclosed in the letter</td><td>–</td><td><span class="chip gr">verified</span></td></tr>
+        <tr><td>R5</td><td>Floating business loans from 1 Jan 2026: charges limited</td><td>–</td><td><span class="chip gr">verified</span></td></tr>
+        <tr><td>R6</td><td>External benchmark, reset at least every 3 months</td><td>✓</td><td><span class="chip gr">verified</span></td></tr>
+        <tr><td>R7</td><td>Benchmark rule covers banks only</td><td>–</td><td><span class="chip gr">verified</span></td></tr>
+        <tr><td>R8</td><td>GST 18% on fees and charges</td><td>✓</td><td><span class="chip am">secondary source only</span></td></tr>
+      </table>
+      <div class="box">Charges allowed for this loan: part-prepayment <b>0%</b> · foreclosure <b>0%</b> · lock-in <b>none</b></div>
+      <div class="warn" style="font-size:7.5px">Contract breaks R5: its 3.5% charges and 6-month lock-in are flagged; the engine never applies a charge the rules forbid (DC08).</div>
+    </div>
+    <div class="foot">Educational, not financial advice · All data is made up · The AI suggests; you decide · Mode: demo reader</div>
+  </div>
+</div>
+
+<!-- 6 Refinance -->
+<div class="fr" style="left:1050px;top:580px">
+  <div class="cap">6 · Refinance view <span class="tag">to build</span></div>
+  <div class="screen">
+    <div class="nav"><span>Portfolio</span><span class="on">Loan</span><span>Events</span><span>Trace</span><span>Rules</span><span class="pick">B0001 ▾</span></div>
+    <div class="body">
+      <div class="row"><h4>Is switching worth it?</h4><span class="grow"></span><b>OF0211 8.35%</b> vs now 9.40%</div>
+      <div class="row"><b>Verdict</b><span class="pill on">Switch</span><span class="pill">Stay</span><span class="pill">Negotiate</span><span class="pill">Wait</span></div>
+      <div class="row" style="align-items:stretch">
+        <table class="t" style="width:50%">
+          <tr><th colspan="2">Switching cost</th></tr>
+          <tr><td>Processing fee</td><td><div class="b"></div></td></tr>
+          <tr><td>Foreclosure charge</td><td><div class="b"></div></td></tr>
+          <tr><td>Other charges</td><td><div class="b"></div></td></tr>
+          <tr><td>GST 18%</td><td><div class="b"></div></td></tr>
+          <tr><td><b>Total</b></td><td><b>₹49,700</b></td></tr>
+        </table>
+        <div class="box grow">
+          <div style="font-size:7px;font-weight:700">Break-even curve</div>
+          <svg viewBox="0 0 100 46" width="100%" height="50"><line x1="2" y1="30" x2="98" y2="30" stroke="#d98b84" stroke-dasharray="3 2"/><polyline points="2,44 30,34 60,16 98,4" fill="none" stroke="#4b5160" stroke-width="1.6"/><circle cx="36" cy="30" r="2.6" fill="#8dc63f" stroke="#333"/></svg>
+          <div style="font-size:6.8px">● break-even month marked</div>
+        </div>
+      </div>
+      <div class="row"><div class="tile"><div class="k">Old → new EMI</div><div class="b" style="width:40px;height:6px"></div></div><div class="tile"><div class="k">First-month saving</div><b>₹3,475</b></div><div class="tile"><div class="k">Total saving</div><b>₹7,91,344.70</b></div></div>
+      <div class="box">Margin check: break-even in month 15, 226 months before the loan ends → <span class="chip gr">pass</span></div>
+      <div class="warn" style="font-size:7.5px"><b>Estimate.</b> Confirm with the bank. Floating rates stay at today’s benchmark. A cheapest offer that is a teaser is tagged <span class="chip am">teaser</span>.</div>
+    </div>
+    <div class="foot">Educational, not financial advice · All data is made up · The AI suggests; you decide · Mode: demo reader</div>
+  </div>
+</div>
+
+<!-- 5 Scenario comparison -->
+<div class="fr" style="left:1550px;top:580px">
+  <div class="cap">5 · Scenario comparison <span class="tag">to build</span></div>
+  <div class="screen">
+    <div class="nav"><span>Portfolio</span><span>Loan</span><span class="on">Events</span><span>Trace</span><span>Rules</span><span class="pick">B0005 ▾</span></div>
+    <div class="body">
+      <h4>“What if” options side by side</h4>
+      <table class="t">
+        <tr><th>Scenario</th><th>EMI</th><th>Months left</th><th>Total interest</th><th>vs base</th><th>Affordable?</th></tr>
+        <tr><td><b>Base case</b></td><td><div class="b" style="width:20px"></div></td><td><div class="b" style="width:14px"></div></td><td><div class="b" style="width:26px"></div></td><td>–</td><td><span class="chip gr">ok</span></td></tr>
+        <tr><td>Benchmark +0.25</td><td><div class="b" style="width:20px"></div></td><td><div class="b" style="width:14px"></div></td><td><div class="b" style="width:26px"></div></td><td>+</td><td><span class="chip gr">ok</span></td></tr>
+        <tr><td>Benchmark +0.50</td><td><div class="b" style="width:20px"></div></td><td><div class="b" style="width:14px"></div></td><td><div class="b" style="width:26px"></div></td><td>+</td><td><span class="chip am">stretched</span></td></tr>
+        <tr><td>Benchmark −0.25 / −0.50</td><td><div class="b" style="width:20px"></div></td><td><div class="b" style="width:14px"></div></td><td><div class="b" style="width:26px"></div></td><td>−</td><td><span class="chip gr">ok</span></td></tr>
+        <tr><td>Income −20%</td><td><div class="b" style="width:20px"></div></td><td><div class="b" style="width:14px"></div></td><td><div class="b" style="width:26px"></div></td><td>+</td><td><span class="chip rd">not affordable</span></td></tr>
+        <tr><td>EMI +10%</td><td><div class="b" style="width:20px"></div></td><td><div class="b" style="width:14px"></div></td><td><div class="b" style="width:26px"></div></td><td>−</td><td><span class="chip gr">ok</span></td></tr>
+      </table>
+      <div class="row" style="align-items:stretch">
+        <div class="box grow"><div style="font-size:7px;font-weight:700">Total interest per scenario</div>
+          <svg viewBox="0 0 100 34" width="100%" height="38"><g fill="#aab0bd"><rect x="4" y="12" width="10" height="22"/><rect x="18" y="8" width="10" height="26"/><rect x="32" y="4" width="10" height="30"/><rect x="46" y="16" width="10" height="18"/><rect x="60" y="6" width="10" height="28"/><rect x="74" y="18" width="10" height="16"/></g></svg></div>
+        <div class="box grow"><div style="font-size:7px;font-weight:700">Months left per scenario</div>
+          <svg viewBox="0 0 100 34" width="100%" height="38"><g fill="#aab0bd"><rect x="4" y="10" width="10" height="24"/><rect x="18" y="8" width="10" height="26"/><rect x="32" y="6" width="10" height="28"/><rect x="46" y="14" width="10" height="20"/><rect x="60" y="8" width="10" height="26"/><rect x="74" y="16" width="10" height="18"/></g></svg></div>
+      </div>
+      <div class="note">A failed scenario is shown as failed, never hidden. The assumption sits under each option.</div>
+    </div>
+    <div class="foot">Educational, not financial advice · All data is made up · The AI suggests; you decide · Mode: demo reader</div>
+  </div>
+</div>
+
+<!-- 7 + 8 Explanation and approval -->
+<div class="fr" style="left:2050px;top:580px">
+  <div class="cap">7 + 8 · Explanation panel and approval bar <span class="tag">to build</span></div>
+  <div class="screen">
+    <div class="nav"><span>Portfolio</span><span>Loan</span><span>Events</span><span class="on">Trace</span><span>Rules</span><span class="pick">B0005 ▾</span></div>
+    <div class="body">
+      <div class="row"><h4>Plain-language explanation</h4><span class="chip dk">waiting for approval</span></div>
+      <div class="box">
+        <div class="row"><div class="b grow"></div><span class="chip gr">✓ engine</span></div>
+        <div class="row" style="margin-top:3px"><div class="b grow s"></div><span class="chip gr">✓ engine</span></div>
+        <div class="row" style="margin-top:3px"><div class="b" style="width:70%"></div><span class="chip gr">✓ engine</span></div>
+        <div style="margin-top:4px;font-weight:700;font-size:7.5px">Assumptions</div>
+        <div style="font-size:7.5px">• Floating rates stay at today’s benchmark<br>• Anything you gave: <span class="chip">you gave this</span></div>
+        <div class="note" style="margin-top:2px">Number check: passed · rewriting (1 of 3, 2 of 3) · failed 3 times → screen 11</div>
+      </div>
+      <div class="warn" style="font-size:7.5px">Estimate. Confirm with your bank before you act. Not financial advice.</div>
+      <div style="border:1.5px solid #4b5160;border-radius:4px;padding:5px;background:#eef0f4">
+        <div><b>Recommended:</b> keep the end date, raise the EMI to ₹33,908.12</div>
+        <div style="font-size:7.5px;color:#555">Other options: keep the EMI · a mix (₹32,634.66)</div>
+        <div class="row" style="margin-top:3px"><div style="flex:1;height:11px;border:1px solid #8a92a3;background:#fff;border-radius:2px;font-size:7px;color:#9aa1af;padding:1px 3px">Reason (needed for Change and Reject)</div></div>
+        <div class="row" style="margin-top:3px"><span class="btn g">Approve</span><span class="btn">Change… ▾</span><span class="btn">Reject…</span><span class="grow"></span><span class="note">Approve is off if numbers are unverified</span></div>
+      </div>
+    </div>
+    <div class="foot">Educational, not financial advice · All data is made up · The AI suggests; you decide · Mode: demo reader</div>
+  </div>
+</div>
+
+<!-- ============ ROW 3 ============ -->
+
+<!-- 11 Hand-over -->
+<div class="fr" style="left:1550px;top:1030px">
+  <div class="cap">11 · Hand-over and error states <span class="tag">to build · reader part built</span></div>
+  <div class="screen">
+    <div class="nav"><span>Portfolio</span><span>Loan</span><span>Events</span><span class="on">Trace</span><span>Rules</span><span class="pick">B0005 ▾</span></div>
+    <div class="body">
+      <div class="warn" style="font-weight:700;font-size:9.5px">⚠ I stopped and need you to take over.</div>
+      <div class="box"><b>What stopped me</b><div class="b" style="margin-top:3px"></div><div class="b s" style="margin-top:3px;width:70%"></div></div>
+      <div class="box"><b>What I need</b><div class="b" style="margin-top:3px"></div><div class="b s" style="margin-top:3px;width:55%"></div></div>
+      <div class="row"><span class="chip">Checkpoint saved: CP-0007</span><span>Done so far: Monitor ✓ Scenario ✓ Planner ✓</span></div>
+      <div class="row"><span class="btn g">Resume from checkpoint</span><span class="btn">Take over</span></div>
+      <div class="note" style="font-size:7px;margin-top:auto">States to draw: numbers did not match (3 tries) · not a loan letter · scanned image · two loans in one file · amount, rate or tenure missing · hidden instruction stopped · cost cap reached · model unreachable · a tool refused · no option affordable · a value only you can give is missing</div>
+    </div>
+    <div class="foot">Educational, not financial advice · All data is made up · The AI suggests; you decide · Mode: demo reader</div>
+  </div>
+</div>
+
+<!-- Decision recorded (state, not a screen) -->
+<div class="fr" style="left:2050px;top:1030px">
+  <div class="cap">After the decision <span class="tag">state of screen 8</span></div>
+  <div style="width:380px;height:150px;border:1.5px dashed #4b5160;border-radius:6px;padding:10px;background:#f7f8fa;font-size:11px;line-height:1.5">
+    <b>Read-only record</b> · Approved / Changed / Rejected<br>
+    Decision · time · reason<br>
+    Plan saved as the new baseline.<br>
+    <b>Nothing is sent to any bank.</b>
+  </div>
+</div>
+
+<!-- Legend -->
+<div class="legend" style="left:50px;top:1030px;width:880px">
+  <b>How to read this</b><br>
+  <span class="sw" style="background:#cfe8a8"></span>built and tested (screen 9, the Document Reader) &nbsp;·&nbsp;
+  <span class="sw" style="background:#e3e6ec"></span>to build 19 to 21 Dec &nbsp;·&nbsp;
+  <span class="sw" style="background:#8dc63f"></span>main action &nbsp;·&nbsp;
+  <span class="sw" style="background:#f9d9a8"></span>warning or uncertain &nbsp;·&nbsp;
+  <span class="sw" style="background:#aab0bd"></span>placeholder for data from the engine<br>
+  Every frame carries the top navigation (Portfolio · Loan · Events · Trace · Rules), the borrower picker and the footer (screen 12).<br>
+  Every number comes from the calculation engine, never from the AI. Only a person can approve, change or reject.<br>
+  Dashed frames are states, not screens. All data is synthetic.
+</div>
+
+</div>
+
+<script>
+(function(){
+  var svg = document.getElementById('lines');
+  var canvas = document.getElementById('canvas');
+  var NS = 'http://www.w3.org/2000/svg';
+  function line(pts, dashed){
+    var p = document.createElementNS(NS,'polyline');
+    p.setAttribute('points', pts.map(function(q){return q.join(',')}).join(' '));
+    p.setAttribute('fill','none'); p.setAttribute('stroke','#111'); p.setAttribute('stroke-width','1.6');
+    if(dashed) p.setAttribute('stroke-dasharray','6 4');
+    p.setAttribute('marker-end','url(#ah)');
+    svg.appendChild(p);
+  }
+  function label(x,y,text,wide){
+    var d = document.createElement('div');
+    d.className = 'lbl' + (wide ? ' wide' : '');
+    d.style.left = x+'px'; d.style.top = y+'px';
+    d.innerHTML = text;
+    canvas.appendChild(d);
+  }
+  function arrow(pts, lx, ly, text, opts){
+    opts = opts || {};
+    line(pts, opts.dashed);
+    if(text) label(lx, ly, text, opts.wide);
+  }
+  // Row 1
+  arrow([[930,280],[1050,280]], 990, 280, 'Open a loan');
+  arrow([[550,330],[430,330]], 490, 330, 'Upload a letter');
+  arrow([[1430,280],[1550,280]], 1490, 280, 'Simulate an event');
+  arrow([[1930,280],[2050,280]], 1990, 280, 'Start a case');
+  // Letter confirmed -> case starts (route above row 1)
+  arrow([[330,130],[330,78],[2330,78],[2330,130]], 1330, 78, 'Details confirmed by you → the agents start (confirmed loan details go to the live trace)', {wide:true});
+  // Loan detail -> refinance / rules
+  arrow([[1150,430],[1150,580]], 1150, 505, 'See refinance options');
+  arrow([[1090,430],[1090,470],[740,470],[740,580]], 915, 470, 'View the rules');
+  // Trace -> results
+  arrow([[2150,430],[2150,530],[1330,530],[1330,580]], 1950, 530, 'Results appear');
+  arrow([[1740,530],[1740,580]], 0, 0, '');
+  arrow([[2240,430],[2240,580]], 2240, 505, 'Proposal waits for you');
+  // Scenario -> approval
+  arrow([[1930,730],[2050,730]], 1990, 730, 'Planner → Explainer → number check');
+  // Approval -> decision
+  arrow([[2240,880],[2240,1030]], 2240, 955, 'Approve · Change · Reject');
+  // Any step may stop -> hand-over
+  arrow([[2430,300],[2520,300],[2520,1380],[1740,1380],[1740,1330]], 2130, 1380, 'Any step may stop');
+})();
+</script>
+</body>
+</html>
