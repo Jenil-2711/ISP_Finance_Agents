@@ -44,3 +44,11 @@ Open http://localhost:8765. With no live AI connected, the screen uses a scripte
 ## Next
 
 Connect the live AI and measure it; test on real, redacted letters; then the other four agents.
+
+## Submission map (15 Dec 2026)
+
+| Task | Where |
+|---|---|
+| 1. The spec-driven procedure | grill: [grilling-log.md](grilling-log.md); prototype: [prototype/](prototype/) and [screenshots/](screenshots/); spec: [spec.md](spec.md); tickets: [tickets/](tickets/); build: `src/loanpilot/agents/document_reader/` with tests in `tests/agents/document_reader/`; review and look-back: [reports/](reports/) |
+| 2. Roast Room analysis | [roast-room/](roast-room/README.md): [idea card](roast-room/idea-card.md), [verdict](roast-room/verdict.md) |
+| 3. 500-word reflection | [reflection/](reflection/) |
