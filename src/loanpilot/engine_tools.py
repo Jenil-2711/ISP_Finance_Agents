@@ -20,6 +20,9 @@ LOAN = {"type": "object", "properties": {"loan_id": {**ID, "description": "e.g. 
 BORROWER = {"type": "object", "properties": {"borrower_id": {**ID, "description": "e.g. B0001"}}, "required": ["borrower_id"], "additionalProperties": False}
 
 
+# Tools that return our own repository text (the skills): not screened for hidden instructions, because that text is ours.
+TRUSTED_TEXT_TOOLS = {"list_skills", "read_skill"}
+
 # The "output" line of each tool card: what comes back, in one sentence.
 RETURNS = {
     "calculate_emi": "the monthly EMI in rupees.",
@@ -133,6 +136,6 @@ def build_registry(svc: LoanPilotService | None = None) -> ToolRegistry:
           "19 raise-refinance-alert"),
     ])
     for name, tool in list(reg._tools.items()):  # fill in each card's output line
-        reg._tools[name] = replace(tool, returns=RETURNS[name])
+        reg._tools[name] = replace(tool, returns=RETURNS[name], trusted_text=name in TRUSTED_TEXT_TOOLS)
     reg.service = svc
     return reg

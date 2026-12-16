@@ -282,7 +282,7 @@ def read_loan_papers(source: Path | bytes | str, make_runtime, run_id: str) -> D
     schema = {"type": "object", "properties": {"fields": {"type": "array", "items": ENTRY}}, "required": ["fields"], "additionalProperties": False}
     runtime.registry.register(Tool("record_loan_details", "Report the loan details read from the letter.", schema, record_loan_details, "01 read-loan-document",
                                          returns="how many fields were recorded.", effect="run_state"))
-    result = runtime.run(run_id, SYSTEM, "Read this sanction letter and call record_loan_details.", document=text, tool_names=["record_loan_details"])
+    result = runtime.run(run_id, SYSTEM, "Read this sanction letter and call record_loan_details.", document=text, agent="document-reader")
     if "fields" not in captured:
         raise HandOverNeeded("the reader did not report any loan details", "01 read-loan-document", "try again or enter the details by hand")
 

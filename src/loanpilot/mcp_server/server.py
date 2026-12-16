@@ -16,6 +16,7 @@ from pydantic import Field
 
 from ..engine_tools import build_registry
 from ..tools import ToolError, ToolRegistry
+from ..untrusted import screen_values
 
 SERVER_NAME = "loanpilot"
 INSTRUCTIONS = (
@@ -37,7 +38,13 @@ class RegistryTool(Tool):
             out = self.registry.call(self.name, arguments)
         except ToolError as exc:
             raise McpToolError(str(exc)) from exc
-        return ToolResult(content=json.dumps(out), structured_content=out if isinstance(out, dict) else {"result": out})
+        found: list[dict] = []
+        if not self.registry._tools[self.name].trusted_text:
+            out, found = screen_values(out)  # text aimed at the AI inside a result is removed, as in our own runtime
+        body = out if isinstance(out, dict) else {"result": out}
+        if found:
+            body = {**body, "blocked_text": found}
+        return ToolResult(content=json.dumps(body), structured_content=body)
 
 
 def offered_tools(registry: ToolRegistry) -> list[str]:

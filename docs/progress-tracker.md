@@ -2,7 +2,7 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Wed 16 Dec 2026, evening. Tests: 628 passing (this work is in the local workspace `dec_16_work`, not yet on GitHub). Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Wed 16 Dec 2026, evening. Tests: 702 passing (this work is in the local workspace `dec_16_work`, not yet on GitHub). Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
@@ -61,7 +61,7 @@ We are on Day 2 of the build plan, and ahead on the Document Reader: it was buil
 ## MCP and tool safety (from the workshop notes, all done)
 - [x] MCP server (`mcp_server/`) with 25 read-only tools and a demo client; five-question server card, connect guide and before-and-after table in `docs/mcp/`
 - [x] Read-only tools declared and enforced; an output line on every tool card
-- [x] Output gates (impossible or oversized results refused), checked on 1,624 calls with no false refusals
+- [x] Output gates (impossible or oversized results refused), checked on 14,959 calls across every loan and borrower with no false refusals
 - [x] Each agent's tool list built from its role card; text inside tool results and reported values screened for hidden instructions
 - [x] `.claude/settings.json` project permissions
 

@@ -6,6 +6,7 @@ argument or a wrong type is an error the agent is told about; the function never
 """
 
 import json
+import math
 from dataclasses import dataclass
 from typing import Callable
 
@@ -29,6 +30,8 @@ def check_arguments(schema: dict, args: object, path: str = "arguments") -> None
             raise ToolError(f"{path} must be of type {t}")
     if "enum" in schema and args not in schema["enum"]:
         raise ToolError(f"{path} must be one of {schema['enum']}")
+    if isinstance(args, float) and not math.isfinite(args):
+        raise ToolError(f"{path} must be a finite number, not {args}")  # NaN and infinity slip past min/max checks
     if isinstance(args, (int, float)) and not isinstance(args, bool):
         if "minimum" in schema and args < schema["minimum"]:
             raise ToolError(f"{path} must be at least {schema['minimum']}")
@@ -65,6 +68,7 @@ class Tool:
     skill: str = ""  # the skill this tool carries out, e.g. "08 calculate-emi"
     returns: str = ""  # what comes back, in a sentence (the card's output)
     effect: str = "read_only"  # read_only: changes nothing. run_state: records something in this run only (the route, a reading).
+    trusted_text: bool = False  # True only for our own repository text (the skills), which is not screened for hidden instructions
 
     def full_description(self) -> str:
         return self.description + (f" Returns: {self.returns}" if self.returns else "")

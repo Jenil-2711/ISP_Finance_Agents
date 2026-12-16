@@ -11,7 +11,14 @@
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
       "Bash(git reset --hard:*)",
-      "Bash(rm -rf:*)"
+      "Bash(rm -rf:*)",
+      "Read(./.env.staging)",
+      "Read(./.env.development)",
+      "Read(./.env.test)",
+      "Bash(cat .env:*)",
+      "Bash(cat ./.env:*)",
+      "Bash(cat .env.local:*)",
+      "Bash(cat .env.production:*)"
     ],
     "allow": [
       "Bash(python3 -m pytest:*)",

@@ -47,13 +47,13 @@ It starts the server, lists the tools, calls three of them, and shows a call bei
 
 | Layer | What it does | Where |
 |---|---|---|
-| Read-only tools | A tool's effect is declared; anything that could change the world cannot be registered; every tool is announced to the client as read-only | `tools.py`, `mcp_server/server.py` |
-| Least power | Each agent gets only the tools on its role card, built from the card in code | `role_cards.py`, `Agents/*/role-card.md` |
-| Input gates | Every input is checked against a strict schema (types, ranges, no extra fields) | `tools.py` |
-| Output gates | An impossible result (not a number, a negative balance, a rate over 36%, 4,769 months, or too large) is refused, never passed on | `output_gates.py` |
-| Request-only, person decides | Agents propose; only a person approves, changes or rejects; an unverified proposal can only be rejected | `workflow/cases.py` |
-| Untrusted text | Hidden instructions in uploads, in tool results and in values read from letters are removed before another agent sees them | `guards.py`, `untrusted.py` |
-| Project permissions | The frozen dataset cannot be edited, `.env` cannot be read, force-push is blocked | `.claude/settings.json` |
+| Read-only tools | Each tool declares its effect, and the registry refuses anything that is not read-only or run-state. A test also checks that the code behind the tools never writes a file, calls out to the network or runs a program. Every tool is announced to the client as read-only. | `tools.py`, `mcp_server/server.py`, `tests/test_tool_safety.py` |
+| Least power | A run started for an agent gets exactly the tools on that agent's role card, and nothing else. A typo in a card is an error, not a quietly missing tool. | `role_cards.py`, `runtime.py`, `Agents/*/role-card.md` |
+| Input gates | Every input is checked against a strict schema (types, ranges, no extra fields, and no NaN or infinity). | `tools.py` |
+| Output gates | An impossible result is refused, never passed on: not a number, a negative balance or EMI, a rate or charge over 36%, a count of months over 1,200, an absurdly large number, or a result too large for a model. Checked on every loan and borrower: 14,959 tool calls, no legitimate result refused. | `output_gates.py` |
+| Request-only, person decides | Agents propose; only a person approves, changes or rejects; an unverified proposal can only be rejected. | `workflow/cases.py` |
+| Untrusted text | Text inside tool results and values read from letters is screened for hidden instructions before another agent sees it; flagged text is replaced and logged. The screen is a best-effort pattern list (it also catches look-alike letters, spaced-out letters and text split over fields), not a guarantee, and it can remove harmless text; the person can retype it. Our own skill text is exempt. The same screen runs in our runtime and in the MCP server. | `guards.py`, `untrusted.py` |
+| Project permissions | The file tools cannot edit the frozen datasets or read `.env` files, and common shell shortcuts and force-push are blocked. This is a guard rail, not a sandbox. | `.claude/settings.json` |
 
 Before plugging in any server, ask the five questions: who made it, can it change things, what can it see, what will it read, how do I remove it. Ours are answered in [server-card.md](server-card.md).
 

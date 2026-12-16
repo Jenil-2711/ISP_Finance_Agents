@@ -72,8 +72,22 @@ class AgentRuntime:
         *,
         document: str | None = None,
         tool_names: Sequence[str] | None = None,
+        agent: str | None = None,
     ) -> RunResult:
-        """Run the agent until it answers. Raises HandOverNeeded when it must stop."""
+        """Run the agent until it answers. Raises HandOverNeeded when it must stop.
+
+        `agent` (preferred) gives the run exactly the tools on that agent's role card, and nothing else. A tool the
+        card lists that does not exist is an error, so a typo in a card cannot quietly remove a tool.
+        """
+        if agent is not None:
+            if tool_names is not None:
+                raise ValueError("give either agent or tool_names, not both")
+            from .role_cards import allowed_tools
+
+            tool_names = allowed_tools(agent)
+            missing = [t for t in tool_names if t not in self.registry.names()]
+            if missing:
+                raise ValueError(f"the role card of {agent} lists tools that do not exist in this run: {missing}")
         allowed = list(tool_names) if tool_names is not None else self.registry.names()
         tools = self.registry.definitions(allowed)
         content = self._mask(user_text)
@@ -121,7 +135,9 @@ class AgentRuntime:
                 try:
                     out = self.registry.call(call.name, call.arguments, allowed)
                     safe = mask_structure(out, self.known.names, self.known.addresses)
-                    safe, flagged = screen_values(safe)  # text aimed at the AI inside a result is removed, never passed on
+                    flagged = []
+                    if not getattr(self.registry._tools.get(call.name), "trusted_text", False):
+                        safe, flagged = screen_values(safe)  # text aimed at the AI inside a result is removed, never passed on
                     if flagged:
                         self.log.write(run_id, call.name, "blocked", step=step, found=flagged)
                         self._emit(run_id, "blocked", tool=call.name, found=flagged)
