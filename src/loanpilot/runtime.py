@@ -19,6 +19,7 @@ from .guards import screen_input, wrap_document
 from .llm import PLACEHOLDER_PRICING, LLMClient, LLMError, Pricing
 from .privacy import mask, mask_structure
 from .store import KnownPersonalData
+from .untrusted import screen_values
 from .tools import ToolError, ToolRegistry
 
 Observer = Callable[[dict], None]
@@ -120,6 +121,10 @@ class AgentRuntime:
                 try:
                     out = self.registry.call(call.name, call.arguments, allowed)
                     safe = mask_structure(out, self.known.names, self.known.addresses)
+                    safe, flagged = screen_values(safe)  # text aimed at the AI inside a result is removed, never passed on
+                    if flagged:
+                        self.log.write(run_id, call.name, "blocked", step=step, found=flagged)
+                        self._emit(run_id, "blocked", tool=call.name, found=flagged)
                     blocks.append({"type": "tool_result", "tool_use_id": call.id, "content": json.dumps(safe)})
                     result.tool_results.append({"tool": call.name, "arguments": call.arguments, "result": out})
                     self.log.write(run_id, call.name, "ok", step=step)

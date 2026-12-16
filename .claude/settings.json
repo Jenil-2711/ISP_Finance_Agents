@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.production)",
+      "Edit(./data/v1/**)",
+      "Write(./data/v1/**)",
+      "Edit(./data/v1.1/**)",
+      "Write(./data/v1.1/**)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(rm -rf:*)"
+    ],
+    "allow": [
+      "Bash(python3 -m pytest:*)",
+      "Bash(python3 scripts/secret_scan.py:*)",
+      "Bash(python3 scripts/test_each_skill.py:*)"
+    ]
+  }
+}

@@ -5,6 +5,7 @@ Each function carries out one skill in `skills/` (the skill's SKILL.md names it)
 
 from .affordability import FLAGGED, NOT_AFFORDABLE, OK, STRETCHED, STRETCHED_EMI_SHARE_PCT, Affordability, affordability
 from .benchmark import LinkedRate, link_benchmark
+from .chartdata import balance_series, breakeven_curve, emi_vs_tenure, interest_principal_series, scenario_series
 from .costs import TotalCost, processing_fee, total_cost
 from .monitor import (
     BenchmarkChange, LifeEvent, RefinanceCandidate, ResetInfo, ScanResult, benchmark_changes, new_events, next_reset, scan_offers,
@@ -24,6 +25,7 @@ from .status import LoanStatus, loan_status
 from .solve import max_principal, tenure_for_emi
 
 __all__ = [
+    "balance_series", "breakeven_curve", "emi_vs_tenure", "interest_principal_series", "scenario_series",
     "FLAGGED", "NOT_AFFORDABLE", "OK", "STRETCHED", "STRETCHED_EMI_SHARE_PCT", "Affordability", "affordability", "TotalCost", "processing_fee", "total_cost", "OfferComparison",
     "OfferResult", "compare_offers", "BenchmarkShift", "PlanningRates", "Schedule", "ScheduleRow",
     "constant_rate_schedule", "schedule", "max_principal", "tenure_for_emi", "Position", "RunOff", "emi_to_finish_in", "minimum_emi", "return_on_prepayment",

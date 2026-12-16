@@ -22,6 +22,7 @@ from ...runtime import AgentRuntime
 from ...missing import need_message, why_incomplete_is_misleading
 from ...store import KnownPersonalData
 from ...tools import Tool, ToolRegistry
+from ...untrusted import REMOVED, screen_values
 from ...validation import Problem, validate_loan
 
 FOUND, UNCERTAIN, MISSING = "found", "uncertain", "missing"
@@ -279,7 +280,8 @@ def read_loan_papers(source: Path | bytes | str, make_runtime, run_id: str) -> D
         return {"recorded": len(fields)}
 
     schema = {"type": "object", "properties": {"fields": {"type": "array", "items": ENTRY}}, "required": ["fields"], "additionalProperties": False}
-    runtime.registry.register(Tool("record_loan_details", "Report the loan details read from the letter.", schema, record_loan_details, "01 read-loan-document"))
+    runtime.registry.register(Tool("record_loan_details", "Report the loan details read from the letter.", schema, record_loan_details, "01 read-loan-document",
+                                         returns="how many fields were recorded.", effect="run_state"))
     result = runtime.run(run_id, SYSTEM, "Read this sanction letter and call record_loan_details.", document=text, tool_names=["record_loan_details"])
     if "fields" not in captured:
         raise HandOverNeeded("the reader did not report any loan details", "01 read-loan-document", "try again or enter the details by hand")
@@ -321,6 +323,9 @@ def _build_draft(entries: list[dict], masked_text: str) -> Draft:
         if key in got:
             continue  # the first report of a field wins; a duplicate never overwrites
         status, value, cite, reason = e["status"], (e.get("value") or "").strip(), (e.get("citation") or "").strip(), (e.get("reason") or "").strip()
+        (value, cite, reason), flagged = screen_values([value, cite, reason])
+        if flagged:  # text aimed at the AI in a reported value: remove it and make the borrower fill the field in
+            status, value, cite, reason = MISSING, "", "", "text that looks like an instruction to the AI was removed from this field"
         if status == MISSING:
             value, cite = "", ""  # a missing field never carries a value
         elif not value:
