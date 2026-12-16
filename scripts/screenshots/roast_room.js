@@ -1,8 +1,8 @@
 // Screenshots of a finished Roast Room session (the room app: github.com/nateherkai/roast-room, `npm start`, port 4730).
-// Copy agents/document-reader/roast-room/ into the room's sessions/ folder first. Then: node scripts/screenshots/roast_room.js
+// Copy Agents/document-reader/roast-room/ into the room's sessions/ folder first. Then: node scripts/screenshots/roast_room.js
 const { chromium } = require('playwright');
 (async () => {
-  const dir = require('path').join(__dirname, '..', '..', 'agents/document-reader/roast-room/screenshots');
+  const dir = require('path').join(__dirname, '..', '..', 'Agents/document-reader/roast-room/screenshots');
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1360, height: 860 }, deviceScaleFactor: 2 });
   const errs = []; pg.on('pageerror', e => errs.push(String(e)));
   await pg.goto('http://localhost:4730/'); await pg.waitForTimeout(1500);

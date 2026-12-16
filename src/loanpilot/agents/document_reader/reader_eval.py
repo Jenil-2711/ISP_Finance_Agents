@@ -1,6 +1,6 @@
 """Accuracy of the Document Reader over all 60 sample letters and a set of difficult ones (ticket 07).
 
-Run: python -m loanpilot.agents.document_reader.reader_eval  (writes agents/document-reader/reports/accuracy-report.md)
+Run: python -m loanpilot.agents.document_reader.reader_eval  (writes Agents/document-reader/reports/accuracy-report.md)
 Uses the scripted demo reader, so the numbers measure the code around the model (citations, statuses,
 hand-overs, checks), not the live AI. Run it again with the live AI to measure that.
 """
@@ -146,7 +146,7 @@ def markdown(r: Report) -> str:
 
 def main() -> None:
     r = run_accuracy()
-    (REPO_ROOT / "agents" / "document-reader" / "reports" / "accuracy-report.md").write_text(markdown(r), encoding="utf-8")
+    (REPO_ROOT / "Agents" / "document-reader" / "reports" / "accuracy-report.md").write_text(markdown(r), encoding="utf-8")
     print(markdown(r))
 
 

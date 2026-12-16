@@ -4,6 +4,6 @@ LoanPilot is built with Matt Pocock's skills (grill, prototype, spec, tickets, i
 
 Per-repository settings the skills read:
 
-- [issue-tracker.md](issue-tracker.md): where specs and tickets live (`agents/<agent-slug>/`)
+- [issue-tracker.md](issue-tracker.md): where specs and tickets live (`Agents/<agent-slug>/`)
 - [triage-labels.md](triage-labels.md): the label names
 - [domain.md](domain.md): where `GLOSSARY.md` and `docs/adr/` are
