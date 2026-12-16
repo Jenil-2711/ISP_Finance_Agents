@@ -1,4 +1,4 @@
-"""Write Project-architechture/repo-structure.md: a structured mirror of every tracked file in the repository, with a one-line summary each.
+"""Write Project-architechture/intermediate-repo-structure.md: a structured mirror of every tracked file in the repository, with a one-line summary each.
 
 Run from the repo root: python scripts/repo_map.py
 Summaries come from the files themselves (module docstring, first heading), so the map cannot drift from the code.
@@ -12,7 +12,7 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "Project-architechture" / "repo-structure.md"
+OUT = ROOT / "Project-architechture" / "intermediate-repo-structure.md"
 
 FOLDERS = {
     "Project-architechture": "The whole project described in two files: a mirror of every file, and everything needed to design the wireframes.",
@@ -98,7 +98,7 @@ def summary(path: str) -> str:
 
 def build() -> str:
     files = sorted(subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines())
-    files = sorted(set(files) | {"Project-architechture/repo-structure.md"})
+    files = sorted(set(files) | {"Project-architechture/intermediate-repo-structure.md"})
     by_dir: dict[str, list[str]] = defaultdict(list)
     for p in files:
         by_dir[str(Path(p).parent) if "/" in p else "."].append(p)
