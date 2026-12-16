@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 344 tracked files in 103 folders.
+Totals: 345 tracked files in 103 folders.
 
 ## Top level
 
@@ -256,6 +256,7 @@ Project documents: plan, architecture, rules, decisions, MCP, reviews.
 
 | File | What it is |
 |---|---|
+| [`LoanPilot-Documentation.docx`](../docs/LoanPilot-Documentation.docx) | Word document |
 | [`architecture.md`](../docs/architecture.md) | Architecture (version 2, 16 December 2026) |
 | [`assumptions-and-rules.md`](../docs/assumptions-and-rules.md) | Formulas, assumptions and rules |
 | [`course-map.md`](../docs/course-map.md) | How the project follows the course |
