@@ -5,10 +5,10 @@ LoanPilot has five agents. Each one has a folder here for everything about it th
 | # | Agent | Job | Status | Folder |
 |---|---|---|---|---|
 | 1 | **Document Reader** | Reads a sanction-letter PDF and shows the loan details, with proof, for the borrower to confirm | Built (demo reader; live AI not yet connected) | [document-reader/](document-reader/README.md) |
-| 2 | Refinance Monitor | Watches for rate changes, income changes, bonuses and better offers | Planned | |
-| 3 | Scenario | Sets up the "what if" options and has the calculation engine price them | Planned | |
-| 4 | Planner | Picks the best option and proposes it | Planned | |
-| 5 | Explainer | Explains the proposal in plain words, using only the engine's figures | Planned | |
+| 2 | Refinance Monitor | Watches for rate changes, income changes, bonuses and better offers | Planned (role card written) | [refinance-monitor/role-card.md](refinance-monitor/role-card.md) |
+| 3 | Scenario | Sets up the "what if" options and has the calculation engine price them | Planned (role card written) | [scenario/role-card.md](scenario/role-card.md) |
+| 4 | Planner | Picks the best option and proposes it | Planned (role card written) | [planner/role-card.md](planner/role-card.md) |
+| 5 | Explainer | Explains the proposal in plain words, using only the engine's figures | Planned (role card written) | [explainer/role-card.md](explainer/role-card.md) |
 
 The calculation engine (`src/loanpilot/engine/`) does every calculation. No agent does any maths. A person decides.
 
