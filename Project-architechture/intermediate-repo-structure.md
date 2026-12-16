@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 345 tracked files in 103 folders.
+Totals: 346 tracked files in 103 folders.
 
 ## Top level
 
@@ -204,6 +204,7 @@ The whole project described in two files: a mirror of every file, and everything
 
 | File | What it is |
 |---|---|
+| [`LoanPilot-Documentation.docx`](../Project-architechture/LoanPilot-Documentation.docx) | Word document |
 | [`intermediate-repo-structure.md`](../Project-architechture/intermediate-repo-structure.md) | Repository structure |
 | [`intermediate-wireframe-source.md`](../Project-architechture/intermediate-wireframe-source.md) | LoanPilot: the complete product description for designing wireframes |
 | [`screen-flow.html`](../Project-architechture/screen-flow.html) | LoanPilot: screen flow (intermediate wireframe) |
