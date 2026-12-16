@@ -16,6 +16,7 @@ env/
 # Secrets and local settings: never commit these
 .env
 .env.*
+!.env.example
 *.key
 secrets/
 

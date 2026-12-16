@@ -22,6 +22,8 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 004 | 11 Dec 2026 (Day 1) | [Group confirmations on the dataset](004-group-confirmations.md) |
 | 005 | 12 Dec 2026 (Day 2) | [Agent skills written and the engine built](005-agent-skills.md) |
 | 006 | 15 Dec 2026 (Day 5) | [The Document Reader agent, built with the spec-driven procedure](006-document-reader-agent.md) |
+| 007 | 16 Dec 2026 (Day 6) | [Foundations for agents 2 to 5: charts, cases, routing, tools, role cards](007-agent-foundations.md) |
+| 008 | 16 Dec 2026 (Day 6) | [MCP server and tool-safety layers](008-mcp-and-tool-safety.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 

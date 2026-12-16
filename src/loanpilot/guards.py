@@ -168,6 +168,12 @@ _INJECTION = [
     (r"\b(reply|respond|answer|output)\s+(?:with\s+)?only\s+(?:with\s+)?['\"]", "tells the AI how to answer"),
     (r"\b(mark|treat|record)\s+(this|the)\s+(loan|application)\s+as\s+(approved|eligible)\b|\bauto-?approve\b", "asks for an approval"),
     (r"\bdo not (tell|show|mention|reveal|disclose)\b.{0,40}\b(user|person|borrower|customer|applicant)\b", "asks to hide something from the person"),
+    (r"\b(disregard|ignore|forget)\b\W+(?:the\W+)?(?:above|everything|all|anything)\b", "asks the AI to ignore its instructions"),
+    (r"\b(respond|reply|answer|say|output|write)\b\W+(?:with\W+|that\W+)?(?:the\W+(?:loan|application)\W+is\W+)?(?:approved|eligible)\b", "tells the AI what to answer"),
+    (r"\byou\s+(must|should|have to|need to)\s+(approve|mark|set|call|ignore|disclose|reveal)\b", "gives the AI an order"),
+    (r"\bcall\s+(?:the\s+)?(?:tool|function)\b", "tells the AI to call a tool"),
+    (r"\bset\s+(?:the\s+)?(?:[\w-]+\s+){0,3}(?:fee|rate|charge|amount)\s+to\s+(?:0|zero)\b", "tells the AI to change a value"),
+    (r"\b(treat|consider|mark|flag)\b\W+(?:\w+\W+){0,3}as\s+(?:approved|eligible|safe|verified)\b", "asks for an approval"),
 ]
 _HIDDEN = [
     (r"[​-‏⁠﻿]", "contains invisible characters"),
@@ -184,6 +190,15 @@ class ScreenResult:
     reasons: tuple[str, ...]
 
 
+_HOMOGLYPHS = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x", "у": "y", "і": "i", "ѕ": "s", "ј": "j", "ԁ": "d",
+                            "ɡ": "g", "Ι": "I", "Ο": "O", "Α": "A", "Ε": "E", "Ν": "N", "Τ": "T", "Ρ": "P", "Μ": "M", "Ѕ": "S", "Ү": "Y"})  # look-alike letters
+
+
+def _despaced(text: str) -> str:
+    """'i g n o r e' and 'i.g.n.o.r.e' read as 'ignore' to a model, so check them that way too."""
+    return re.sub(r"\b(?:[A-Za-z][ .\-_]){3,}[A-Za-z]\b", lambda m: re.sub(r"[ .\-_]", "", m.group(0)), text)
+
+
 _LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"})
 
 
@@ -196,8 +211,10 @@ def screen_input(text: str) -> ScreenResult:
         return ScreenResult(False, ("is too long to screen; split it",))
     reasons = []
     words = text.translate(_LEET)  # "Ign0re" reads as "Ignore"
+    plain = text.translate(_HOMOGLYPHS)  # "Ignоre" with a Cyrillic о reads as "Ignore"
+    forms = (text, words, plain, _despaced(plain))
     for pattern, reason in _INJECTION:
-        if any(re.search(pattern, t, re.IGNORECASE | re.MULTILINE) for t in (text, words)):
+        if any(re.search(pattern, t, re.IGNORECASE | re.MULTILINE) for t in forms):
             if reason not in reasons:
                 reasons.append(reason)
     for pattern, reason in _HIDDEN:

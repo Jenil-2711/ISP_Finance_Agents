@@ -11,14 +11,20 @@ from decimal import Decimal
 from .dataset.config import AS_OF
 from .dataset.io import DATA_V1, contract_from_row, load_rate_source, prepayments_by_loan, read_csv
 from .engine import (
+    benchmark_changes, compare_offers, link_benchmark, max_principal, minimum_emi, moratorium_interest, new_events, next_period_rate, next_reset,
+    same_lender_repricing, should_alert, tenure_for_emi, total_cost,
+    balance_series, breakeven_curve, emi_vs_tenure, interest_principal_series, scenario_series, schedule,
     Position, PlanningRates, affordability, compare_scenarios, loan_status, position_from_row, prepay_vs_invest,
     prioritise_prepayment, replan_income_drop, replan_income_rise, replan_part_prepayment, replan_rate_change, run_scenarios,
     scan_offers, standard_scenarios,
 )
+from .simulation import MAX_TENURE_MONTHS
 from .profile import BorrowerProfile, build_profile
+from .dates import add_months
+from .missing import MissingInformation
 from .rules import allowed_terms, classify
 
-TABLES = ["loans", "borrowers", "loan_offers", "lenders", "pricing_adjustments", "life_events"]
+TABLES = ["loans", "borrowers", "loan_offers", "lenders", "pricing_adjustments", "life_events", "benchmark_rates", "lender_internal_rates", "rate_table"]
 
 
 class NotFound(ValueError):
@@ -40,6 +46,7 @@ class LoanPilotService:
         self.lender_type = {l["lender_id"]: l["lender_type"] for l in self.t["lenders"]}
         self.lender_name = {l["lender_id"]: l.get("lender_name", l["lender_id"]) for l in self.t["lenders"]}
         self.prepayments = prepayments_by_loan(self.t["life_events"])
+        self.person_facts: dict[tuple[str, str], object] = {}  # values only the person can give (ADR 0001): never filled in by an agent
         self.premiums = {(p["lender_type"], p["credit_score_band"]): Decimal(p["premium_pct"]) for p in self.t["pricing_adjustments"]}
 
     # ---------------------------------------------------------------- lookups
@@ -104,10 +111,32 @@ class LoanPilotService:
     def part_prepayment(self, loan_id: str, amount: Decimal) -> dict:
         return {"loan_id": loan_id, "plan": replan_part_prepayment(self.position(loan_id), self.rates, amount)}
 
-    def prepay_or_invest(self, loan_id: str, amount: Decimal, annual_return_pct: Decimal, return_basis: str) -> dict:
-        b = self.borrower_row(self.borrower_of(loan_id))
-        return {"loan_id": loan_id, "comparison": prepay_vs_invest(
-            self.position(loan_id), self.rates, amount, annual_return_pct, return_basis, Decimal(b["liquid_savings_inr"]))}
+    # ---------------------------------------------------------------- values only the person can give (ADR 0001)
+    def give_conversion_fee(self, loan_id: str, fee: Decimal) -> None:
+        """The person tells us the fee their lender charges to move this loan to repo-linked pricing."""
+        self.loan_row(loan_id)
+        if fee < 0:
+            raise ValueError("the fee cannot be negative")
+        self.person_facts[("conversion_fee", loan_id)] = fee
+
+    def give_investment_return(self, borrower_id: str, annual_return_pct: Decimal, return_basis: str) -> None:
+        """The person tells us the return they would expect from investing, and whether it is before or after tax."""
+        self.borrower_row(borrower_id)
+        if return_basis not in ("before tax", "after tax") or not Decimal(0) <= annual_return_pct <= Decimal(36):
+            raise ValueError("the return must be between 0% and 36%, before tax or after tax")
+        self.person_facts[("investment_return", borrower_id)] = (annual_return_pct, return_basis)
+
+    def prepay_or_invest(self, loan_id: str, amount: Decimal) -> dict:
+        """Prepay or invest. The assumed return must be one the person gave: it is never chosen here or by an agent."""
+        borrower_id = self.borrower_of(loan_id)
+        given = self.person_facts.get(("investment_return", borrower_id))
+        if given is None:
+            raise MissingInformation("the return you expect from investing, and whether it is before or after tax",
+                                     "I cannot compare prepaying with investing without it. Please ask the person; never assume it.")
+        pct, basis = given
+        b = self.borrower_row(borrower_id)
+        return {"loan_id": loan_id, "assumed_return_pct": pct, "return_basis": basis, "comparison": prepay_vs_invest(
+            self.position(loan_id), self.rates, amount, pct, basis, Decimal(b["liquid_savings_inr"]))}
 
     def scenario_table(self, loan_id: str) -> dict:
         pos = self.position(loan_id)
@@ -132,3 +161,117 @@ class LoanPilotService:
             return {"borrower_id": borrower_id, "direction": "drop", "plan": replan_income_drop(old, new, positions, self.rates)}
         return {"borrower_id": borrower_id, "direction": "rise", "options": {
             lid: replan_income_rise(p, self.rates, profile=new) for lid, p in positions.items()}}
+
+    # ---------------------------------------------------------------- chart data for the screens (not for the AI)
+    def loan_charts(self, loan_id: str) -> dict:
+        """Balance, interest against principal and EMI against tenure for one loan: what the loan did and will do.
+
+        Future months use the benchmark held at today's value (stated on the screen), like every other plan.
+        The EMI-against-tenure points never go past the maximum tenure the rules allow for the loan type (D-017).
+        An education loan's opening balance includes the interest added during its moratorium: that is shown
+        separately, and `total_interest` includes it, so the chart and the total cost agree.
+        """
+        row = self.loan_row(loan_id)
+        contract = contract_from_row(row)
+        s = schedule(contract, self.rates, self.prepayments.get(loan_id, []))
+        pos = self.position(loan_id)
+        left = pos.original_tenure_months - pos.emis_paid
+        room = MAX_TENURE_MONTHS[pos.loan_type] - pos.emis_paid  # the most months that can still be added
+        tenures = sorted({t for t in (left + d for d in (-60, -36, -12, 0, 12, 36, 60)) if 12 <= t <= room} | ({min(left, room)} if room >= 1 else set()))
+        return {"loan_id": loan_id, "as_of": self.as_of, "emis_paid": pos.emis_paid,
+                "assumption": "Floating rates stay at today's benchmark after today.",
+                "sanctioned_amount": contract.sanctioned_amount, "moratorium_interest": s.moratorium_interest, "opening_balance": s.opening_balance,
+                "interest_in_schedule": s.total_interest, "total_interest": s.total_interest + s.moratorium_interest,
+                "balance": balance_series(s), "interest_principal": interest_principal_series(s),
+                "emi_vs_tenure": emi_vs_tenure(pos.balance, pos.last_rate_pct, tenures)}
+
+    def refinance_chart(self, loan_id: str, offer_id: str) -> dict:
+        """The break-even curve for one offer on one loan."""
+        b = self.borrower_row(self.borrower_of(loan_id))
+        scan = scan_offers(self.position(loan_id), self.base_rates, self.as_of, int(b["credit_score"]), self.t["loan_offers"], self.lender_type, self.premiums)
+        cand = next((c for c in scan.candidates if c.offer_id == offer_id), None)
+        if cand is None:
+            raise NotFound(f"{offer_id} is not a switch that passes the checks for {loan_id}")
+        return {"loan_id": loan_id, "offer_id": offer_id, "new_rate_pct": cand.new_rate_pct,
+                **breakeven_curve(self.position(loan_id), self.rates, cand.new_rate_pct, cand.cost.total)}
+
+    def scenario_chart(self, loan_id: str) -> dict:
+        return {"loan_id": loan_id, "rows": scenario_series(self.scenario_table(loan_id)["rows"])}
+
+    # ---------------------------------------------------------------- the remaining agent-facing skills
+    def linked_rate(self, loan_id: str) -> dict:
+        """Skill 06: the loan's benchmark, spread and rate on its sanction date."""
+        return {"loan_id": loan_id, "linked": link_benchmark(contract_from_row(self.loan_row(loan_id)).terms, self.base_rates)}
+
+    def loan_total_cost(self, loan_id: str) -> dict:
+        """Skills 09 and 10: the whole loan, start to end, at today's benchmark: interest, fees and total cost."""
+        row = self.loan_row(loan_id)
+        s = schedule(contract_from_row(row), self.rates, self.prepayments.get(loan_id, []))
+        cost = total_cost(Decimal(row["sanctioned_amount_inr"]), s, Decimal(row["processing_fee_paid_inr"]))
+        return {"loan_id": loan_id, "months": len(s.rows), "moratorium_interest": s.moratorium_interest, "interest_in_schedule": s.total_interest,
+                "total_interest": cost.total_interest, "cost": cost}
+
+    def compare_new_loan_offers(self, amount: Decimal, months: int, loan_type: str, credit_score: int, balance_transfer: bool = False, top: int = 5) -> dict:
+        """Skill 13: offers for a new loan (or a balance transfer), cheapest total cost first."""
+        first = add_months(self.as_of.replace(day=5), 1)
+        c = compare_offers(amount=amount, months=months, loan_type=loan_type, balance_transfer=balance_transfer, credit_score=credit_score,
+                           on=self.as_of, first_emi=first, offers=self.t["loan_offers"], lender_types=self.lender_type, premiums=self.premiums, rates=self.base_rates)
+        return {"ranked": c.ranked[:top], "total_eligible": len(c.ranked), "dropped": c.dropped[:10], "assumption": c.assumption}
+
+    def tenure_for(self, principal: Decimal, annual_rate_pct: Decimal, emi: Decimal) -> dict:
+        """Skill 11: how many months an EMI takes to repay a loan."""
+        return {"months": tenure_for_emi(principal, annual_rate_pct, emi)}
+
+    def amount_for(self, emi_budget: Decimal, annual_rate_pct: Decimal, months: int) -> dict:
+        """Skill 11: the largest loan an EMI can carry."""
+        return {"max_principal": max_principal(emi_budget, annual_rate_pct, months)}
+
+    def benchmark_moves(self, since: date, until: date | None = None, limit: int = 20) -> dict:
+        """Skill 15: the latest benchmark changes between two dates (newest first, at most `limit`), and how many open loans each reaches."""
+        until = until or self.as_of
+        if since > until:
+            raise ValueError("`since` must not be later than `until`")
+        all_changes = sorted(benchmark_changes(since, until, self.t["benchmark_rates"], self.t["lender_internal_rates"], self.t["loans"]),
+                             key=lambda c: (c.effective_date, c.benchmark_type, c.lender_id or ""), reverse=True)
+        ch = all_changes[:limit]
+        return {"since": since, "until": until, "total_changes": len(all_changes), "truncated": len(all_changes) > len(ch),
+                "changes": [{"benchmark_type": c.benchmark_type, "lender_id": c.lender_id, "effective_date": c.effective_date, "old_pct": c.old_pct,
+                             "new_pct": c.new_pct, "change_pct": c.change_pct, "loans_affected": len(c.affected_loans), "example_loans": c.affected_loans[:5]}
+                            for c in ch]}
+
+    def reset_info(self, loan_id: str) -> dict:
+        """Skill 16: the loan's last reset, its next reset, and the rate it will get (benchmarks held at today's value)."""
+        return {"loan_id": loan_id, "reset": next_reset(contract_from_row(self.loan_row(loan_id)).terms, self.as_of, self.base_rates, self.as_of)}
+
+    def life_events(self, borrower_id: str, since: date) -> dict:
+        """Skill 17: income changes, bonuses and part-prepayments since a date."""
+        self.borrower_row(borrower_id)
+        return {"borrower_id": borrower_id, "events": new_events(borrower_id, since, self.as_of, self.t["life_events"])}
+
+    def minimum_emi_for(self, loan_id: str) -> dict:
+        """Skill 26: the smallest EMI that repays the loan within its maximum tenure at the rate for the next period."""
+        pos = self.position(loan_id)
+        needed, raised = minimum_emi(pos.balance, next_period_rate(pos, self.rates), pos.emis_paid, pos.loan_type, pos.emi)
+        return {"loan_id": loan_id, "current_emi": pos.emi, "minimum_emi": needed, "must_raise": raised}
+
+    def moratorium(self, loan_id: str) -> dict:
+        """Skill 27: the interest that built up during the moratorium and was added to the loan."""
+        return {"loan_id": loan_id, "moratorium_interest": moratorium_interest(contract_from_row(self.loan_row(loan_id)), self.rates)}
+
+    def repricing(self, loan_id: str) -> dict:
+        """Skill 35: move an MCLR loan to the same lender's repo-linked rate. The fee must have been given by the person (ADR 0001)."""
+        row = self.loan_row(loan_id)
+        conversion_fee = self.person_facts.get(("conversion_fee", loan_id))
+        if conversion_fee is None:
+            raise MissingInformation("the fee your lender charges to move this loan to repo-linked pricing",
+                                     "It is not in the data. Please ask the person; never assume it, not even zero.")
+        b = self.borrower_row(row["borrower_id"])
+        band = self.profile(row["borrower_id"]).credit_score_band
+        premium = self.premiums[(self.lender_type[row["lender_id"]], band)]
+        return {"loan_id": loan_id, "repricing": same_lender_repricing(self.position(loan_id), self.rates, self.t["rate_table"], premium, conversion_fee)}
+
+    def alert_worthwhile(self, monthly_saving_now: Decimal, saving_when_declined: Decimal | None = None) -> dict:
+        """Skill 19 (code part): repeat a declined alert only if the saving has grown by more than 20%."""
+        if monthly_saving_now <= 0:
+            return {"raise_alert": False}  # no saving, no alert
+        return {"raise_alert": should_alert(monthly_saving_now, saving_when_declined)}

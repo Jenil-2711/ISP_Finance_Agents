@@ -22,4 +22,5 @@ Single context: `GLOSSARY.md` and `docs/adr/` at the repo root. Read them before
 - Dataset v1 in `data/v1/` is frozen: never edit it by hand.
 - Run `python3 -m pytest -q` before saying anything is done.
 - Agent code is in `src/loanpilot/agents/<agent>/`, its tests in `tests/agents/<agent>/`, everything else about it in `Agents/<agent-slug>/` (see `Agents/README.md`).
+- Tools are read-only and gated (`src/loanpilot/tools.py`, `output_gates.py`); values only a person can give are never tool inputs (ADR 0001). The MCP server and its safety card: `docs/mcp/`.
 - Master plan: `docs/plan.md`. Status: `docs/progress-tracker.md`.

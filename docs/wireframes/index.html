@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>LoanPilot wireframes (low fidelity)</title>
+<style>
+*{box-sizing:border-box}body{font-family:Segoe UI,Helvetica,Arial,sans-serif;background:#eceef2;color:#222;margin:0;padding:24px}
+h1{margin:0 0 4px}.sub{color:#666;margin-bottom:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:26px}
+.card h2{font-size:16px;margin:0 0 4px}.card p{margin:0 0 8px;color:#555;font-size:13px}
+.f{background:#fff;border:2px solid #333;border-radius:8px;padding:10px;min-height:300px;font-size:12px}
+.nav{display:flex;gap:6px;border-bottom:2px solid #333;padding-bottom:6px;margin-bottom:8px;font-weight:700}.nav span{padding:2px 8px;border:1px dashed #888;border-radius:4px;font-weight:400}.nav .on{background:#333;color:#fff;border-style:solid}
+.row{display:flex;gap:8px;margin-bottom:8px}.col{flex:1}
+.box{border:1.5px solid #555;border-radius:5px;padding:6px;margin-bottom:6px;background:#fafafa}
+.ph{background:repeating-linear-gradient(45deg,#f1f1f1,#f1f1f1 8px,#e6e6e6 8px,#e6e6e6 16px);border:1.5px dashed #888;border-radius:5px;display:flex;align-items:center;justify-content:center;color:#666;min-height:90px;text-align:center;padding:4px}
+.btn{display:inline-block;border:2px solid #333;border-radius:5px;padding:3px 10px;font-weight:700;margin-right:6px}.btn.p{background:#333;color:#fff}.btn.x{opacity:.45}
+.tag{display:inline-block;border:1px solid #333;border-radius:9px;padding:0 7px;font-size:11px;margin-left:4px}
+.warn{border:2px solid #b45309;background:#fff7e6;border-radius:5px;padding:5px;margin-bottom:6px}
+.note{font-size:11px;color:#777;margin-top:6px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:3px 5px;text-align:left;font-size:11px}th{background:#eee}
+</style></head><body>
+<h1>LoanPilot: 12 screens (low-fidelity wireframes)</h1>
+<div class="sub">16 December 2026 · grey boxes are placeholders · real numbers always come from the engine · screen 9 is already built (see Agents/document-reader/screenshots)</div>
+<div class="grid">
+
+<div class="card"><h2>1 · Portfolio home</h2><p>Pick a borrower. All loans, balances, EMI burden and warnings.</p><div class="f">
+<div class="nav"><span class="on">Portfolio</span><span>Loan</span><span>Events</span><span>Trace</span><span>Rules</span></div>
+<div class="row"><div class="box col">Borrower: <b>B0005</b> ▾ <span class="tag">salaried</span></div><div class="box col">EMI burden <b>34%</b> · spare money <b>₹41,000</b></div></div>
+<table><tr><th>Loan</th><th>Type</th><th>Rate now</th><th>EMI</th><th>Balance</th><th>Months left</th><th></th></tr><tr><td>LN00005</td><td>home, floating</td><td>8.45%</td><td>₹31,361</td><td>₹29.1 L</td><td>171</td><td><span class="btn">Open</span></td></tr><tr><td>LN00xxx</td><td>car, fixed</td><td>10.40%</td><td>₹…</td><td>₹…</td><td>…</td><td><span class="btn">Open</span></td></tr></table>
+<div class="warn" style="margin-top:8px">⚠ Rate reset due on 18 Feb 2027: tenure grows to 232 months if the EMI stays.</div></div></div>
+
+<div class="card"><h2>2 · Loan detail</h2><p>Balance, interest against principal, current rate and its source.</p><div class="f">
+<div class="nav"><span>Portfolio</span><span class="on">Loan</span><span>Events</span><span>Trace</span><span>Rules</span></div>
+<div class="row"><div class="box col"><b>LN00005</b> home · Peacock Bank<br>Rate <b>8.45%</b> = repo 5.50 + spread 2.95 <span class="tag">source: engine</span></div><div class="box col">EMI ₹31,361 · balance ₹29.1 L · 61 paid · 171 left</div></div>
+<div class="ph">CHART: balance over time (past solid, future dashed)</div><div class="row" style="margin-top:8px"><div class="ph col">CHART: interest vs principal per month</div><div class="ph col">CHART: EMI against tenure</div></div>
+<div class="note">Assumption shown: floating rates stay at today's benchmark.</div></div></div>
+
+<div class="card"><h2>3 · Event simulator</h2><p>Buttons start a case: rate change, income change, bonus, new offer.</p><div class="f">
+<div class="nav"><span>Portfolio</span><span>Loan</span><span class="on">Events</span><span>Trace</span><span>Rules</span></div>
+<div class="row"><div class="box col"><b>Repo rate</b><br><span class="btn">+0.50</span><span class="btn">+0.25</span><span class="btn">−0.25</span><span class="btn">−0.50</span></div><div class="box col"><b>Income</b><br>new monthly income [ ₹ _____ ] <span class="btn">Go</span></div></div>
+<div class="row"><div class="box col"><b>Bonus</b><br>amount [ ₹ _____ ] assumed return [ __ % ] ▾ before / after tax <span class="btn">Go</span></div><div class="box col"><b>New offer</b><br>offer ▾ OF0211 <span class="btn">Check</span></div></div>
+<div class="box"><b>Upload a sanction letter</b> <span class="btn">Choose PDF</span> → screen 9</div></div></div>
+
+<div class="card"><h2>4 · Live agent trace</h2><p>Each agent, the tool it called, the engine's answer and the cost, as it happens.</p><div class="f">
+<div class="nav"><span>Portfolio</span><span>Loan</span><span>Events</span><span class="on">Trace</span><span>Rules</span></div>
+<div class="box">① <b>Refinance Monitor</b> <span class="tag">running</span><br>tool: detect_benchmark_changes → "repo 5.50 → 6.00, 129 loans affected" <span class="tag">0.4s · ₹0.02</span></div>
+<div class="box">② <b>Scenario</b> tool: run_standard_scenarios → 7 rows <span class="tag">done</span></div>
+<div class="box">③ <b>Planner</b> <span class="tag">thinking…</span></div>
+<div class="box ph" style="min-height:40px">④ Explainer · ⑤ number check · ⑥ waiting for you</div>
+<div class="note">Case state: analysing → waiting for approval · Cost so far ₹0.07 of ₹X cap</div></div></div>
+
+<div class="card"><h2>5 · Scenario comparison</h2><p>The "what if" options side by side, with charts.</p><div class="f">
+<table><tr><th>Scenario</th><th>EMI</th><th>Months</th><th>Interest</th><th>Change</th><th>Affordable?</th></tr>
+<tr><td>base case</td><td>₹31,361</td><td>232</td><td>…</td><td>—</td><td>ok</td></tr><tr><td>repo +0.50</td><td>…</td><td>…</td><td>…</td><td>+…</td><td>stretched</td></tr><tr><td>EMI +10%</td><td>…</td><td>…</td><td>…</td><td>−…</td><td>ok</td></tr></table>
+<div class="row" style="margin-top:8px"><div class="ph col">BAR CHART: total interest per scenario</div><div class="ph col">BAR CHART: months left per scenario</div></div></div></div>
+
+<div class="card"><h2>6 · Refinance view</h2><p>Switching costs line by line, monthly saving, break-even curve, margin check.</p><div class="f">
+<div class="row"><div class="box col"><b>Offer OF0120</b> 8.20% vs now 9.40%<span class="tag">teaser? no</span></div><div class="box col">Verdict: <b>Switch / Stay / Negotiate / Wait</b></div></div>
+<div class="row"><div class="col"><table><tr><th>Switching cost</th><th>₹</th></tr><tr><td>Processing fee</td><td>…</td></tr><tr><td>Foreclosure (rules allow?)</td><td>…</td></tr><tr><td>Other charges</td><td>…</td></tr><tr><td>GST 18%</td><td>…</td></tr><tr><th>Total</th><th>…</th></tr></table></div><div class="ph col">CHART: running saving vs cost; break-even month marked</div></div>
+<div class="box">Margin check: break-even in the first half of months left and within 36 months → <b>pass / fail</b></div></div></div>
+
+<div class="card"><h2>7 · Explanation panel</h2><p>Plain words. Every number is marked as verified by the engine; assumptions shown.</p><div class="f">
+<div class="box" style="min-height:120px">"Raising your EMI to <u>₹33,908.12</u> <span class="tag">✓ engine</span> keeps your end date. Keeping it means <u>232 months</u> <span class="tag">✓ engine</span>, 52 months longer…"</div>
+<div class="box"><b>Assumptions</b>: floating rates stay at today's benchmark · investment return 8% before tax (you gave this)</div>
+<div class="warn"><b>Estimate.</b> Confirm with your bank before you act. <span class="tag">not financial advice</span></div>
+<div class="note">If a number in the text is not exactly the engine's: the text is rejected and regenerated; after 3 tries, hand over.</div></div></div>
+
+<div class="card"><h2>8 · Approval bar</h2><p>Only the person decides. Always visible while a proposal is waiting.</p><div class="f">
+<div class="box"><b>Recommended:</b> keep the end date, raise the EMI to ₹33,908.12</div>
+<div class="box">Other options shown: keep the EMI · a mix (₹32,634.66)</div>
+<div class="row"><span class="btn p">Approve</span><span class="btn">Change… ▾</span><span class="btn">Reject…</span><span class="btn x">Approve (disabled: numbers not verified)</span></div>
+<div class="box">Reason [ ______________________ ] (needed to change or reject)</div>
+<div class="note">After the decision: recorded with time and reason; the plan is saved as the new baseline. Nothing is sent to any bank.</div></div></div>
+
+<div class="card"><h2>9 · Upload a letter and confirm (BUILT)</h2><p>Letter on the left with proof highlighted; 16 fields on the right; Confirm stays off until settled.</p><div class="f">
+<div class="row"><div class="ph col" style="min-height:200px">LETTER TEXT with highlighted proof sentences</div><div class="col"><div class="box">Loan type: home <span class="tag">found</span></div><div class="box" style="border-color:#b45309">Rate reset: 3 <span class="tag">uncertain</span> [I checked it]</div><div class="box" style="border-color:#b00">Part-prepayment charge: [ ____ ] <span class="tag">missing</span></div></div></div>
+<span class="btn x">Confirm</span><span class="btn">Cancel</span><div class="note">See Agents/document-reader/screenshots/ for the real screen.</div></div></div>
+
+<div class="card"><h2>10 · Rules panel</h2><p>Which RBI rule applied, and how sure we are about it.</p><div class="f">
+<table><tr><th>Rule</th><th>What it says</th><th>Applies?</th><th>Status</th></tr><tr><td>R1</td><td>No prepayment charge on floating loans to individuals (non-business)</td><td>yes</td><td>verified</td></tr><tr><td>R5</td><td>Floating business loans from 1 Jan 2026</td><td>no</td><td>verified</td></tr><tr><td>R8</td><td>GST 18% on fees</td><td>yes</td><td style="background:#fff7e6">secondary sources only</td></tr></table>
+<div class="box" style="margin-top:8px">Charges allowed for this loan: part-prepayment <b>0%</b> · foreclosure <b>0%</b> · lock-in <b>none</b></div></div></div>
+
+<div class="card"><h2>11 · Hand-over and error states</h2><p>Never a blank screen. Plain reason, what is needed, and a saved checkpoint.</p><div class="f">
+<div class="warn"><b>I stopped and need you to take over.</b><br>What stopped me: the numbers in the explanation did not match the engine (3 tries).<br>What I need: please review the options yourself.</div>
+<div class="box">Checkpoint saved: CP-0007 · Done so far: Monitor ✓ Scenario ✓ Planner ✓</div><span class="btn p">Resume from checkpoint</span><span class="btn">Take over</span>
+<div class="box" style="margin-top:8px">Other states: file is not a loan letter · scanned image refused · two loans in one file · cost cap reached · model unreachable (demo reader)</div></div></div>
+
+<div class="card"><h2>12 · Disclaimer and privacy note</h2><p>Footer on every page.</p><div class="f">
+<div class="ph" style="min-height:160px">(page content)</div>
+<div class="box" style="margin-top:8px;background:#eee">LoanPilot is an educational project, not financial advice. All data is made up. Your name, PAN and account numbers are hidden before any AI reads your papers. The AI suggests; <b>you decide</b>. Mode: <b>demo reader</b> / live AI.</div></div></div>
+
+</div></body></html>

@@ -1,6 +1,7 @@
 """Plan item 2.7: the engine as tools. Each tool runs on real dataset v1 data and returns JSON."""
 
 import json
+from decimal import Decimal as D
 
 import pytest
 
@@ -11,7 +12,10 @@ from loanpilot.tools import ToolError
 
 @pytest.fixture(scope="module")
 def reg():
-    return build_registry()
+    r = build_registry()
+    r.service.give_investment_return("B0004", D(8), "before tax")  # values only a person can give (ADR 0001)
+    r.service.give_conversion_fee("LN00013", D(0))
+    return r
 
 
 CALLS = [
@@ -21,11 +25,25 @@ CALLS = [
     ("check_rules", {"loan_id": "LN00010"}),
     ("replan_rate_change", {"loan_id": "LN00005"}),
     ("replan_part_prepayment", {"loan_id": "LN00004", "amount": 300000}),
-    ("compare_prepay_vs_invest", {"loan_id": "LN00004", "amount": 300000, "annual_return_pct": 8, "return_basis": "before tax"}),
+    ("compare_prepay_vs_invest", {"loan_id": "LN00004", "amount": 300000}),
     ("run_standard_scenarios", {"loan_id": "LN00005"}),
     ("scan_better_offers", {"loan_id": "LN00001"}),
     ("prioritise_prepayment", {"borrower_id": "B0007", "amount": 100000}),
     ("replan_income_change", {"borrower_id": "B0001", "new_monthly_income": 150000}),
+    ("list_skills", {}),
+    ("read_skill", {"skill": "calculate-emi"}),
+    ("get_linked_rate", {"loan_id": "LN00001"}),
+    ("get_loan_total_cost", {"loan_id": "LN00001"}),
+    ("compare_loan_offers", {"amount": 2500000, "months": 240, "loan_type": "home", "credit_score": 780}),
+    ("solve_tenure_for_emi", {"principal": 1000000, "annual_rate_pct": 9, "emi": 12000}),
+    ("solve_amount_for_emi", {"emi_budget": 50000, "annual_rate_pct": 9, "months": 240}),
+    ("detect_benchmark_changes", {"since": "2026-11-01"}),
+    ("get_next_reset", {"loan_id": "LN00005"}),
+    ("detect_life_events", {"borrower_id": "B0004", "since": "2026-10-01"}),
+    ("get_minimum_emi", {"loan_id": "LN00005"}),
+    ("get_moratorium_interest", {"loan_id": "LN00001"}),
+    ("check_same_lender_repricing", {"loan_id": "LN00013"}),
+    ("should_raise_refinance_alert", {"monthly_saving_now": 5000, "saving_when_declined": 3000}),
 ]
 
 
@@ -61,11 +79,71 @@ def test_a_tool_cannot_take_extra_or_wrong_arguments(reg):
         reg.call("get_loan_overview", {"loan_id": "LN00001", "amount": 5})
     with pytest.raises(ToolError):
         reg.call("replan_part_prepayment", {"loan_id": "LN00004", "amount": -5})
-    with pytest.raises(ToolError):
-        reg.call("compare_prepay_vs_invest", {"loan_id": "LN00004", "amount": 5, "annual_return_pct": 8, "return_basis": "whenever"})
+    with pytest.raises(ToolError, match="unexpected fields"):
+        reg.call("compare_prepay_vs_invest", {"loan_id": "LN00004", "amount": 5, "annual_return_pct": 8})  # an agent cannot supply the return
 
 
 def test_a_loan_in_lock_in_refuses_a_prepayment_politely(reg):
     # DC08 is inside its 6-month lock-in under the contract but the rules allow none; the tool must answer either way
     out = reg.call("replan_part_prepayment", {"loan_id": "LN00010", "amount": 100000})
     assert out["plan"]
+
+
+def test_an_agent_cannot_supply_the_fee_or_the_return_only_the_person_can():  # ADR 0001
+    fresh = build_registry()  # nothing given by the person yet
+    for fee_arg in ({"loan_id": "LN00013"}, {"loan_id": "LN00013", "conversion_fee": 0}):
+        with pytest.raises(ToolError, match="(fee your lender charges|unexpected fields)"):
+            fresh.call("check_same_lender_repricing", fee_arg)
+    with pytest.raises(ToolError, match="return you expect"):
+        fresh.call("compare_prepay_vs_invest", {"loan_id": "LN00004", "amount": 300000})
+    fresh.service.give_conversion_fee("LN00013", D("2500"))
+    assert fresh.call("check_same_lender_repricing", {"loan_id": "LN00013"})["repricing"]["conversion_fee"] == "2500"
+    fresh.service.give_investment_return("B0004", D(9), "after tax")
+    out = fresh.call("compare_prepay_vs_invest", {"loan_id": "LN00004", "amount": 300000})
+    assert out["assumed_return_pct"] == "9" and out["return_basis"] == "after tax"  # the result says whose assumption it is
+
+
+def test_what_the_person_gives_is_checked():
+    svc = build_registry().service
+    with pytest.raises(ValueError):
+        svc.give_conversion_fee("LN00013", D(-1))
+    with pytest.raises(ValueError):
+        svc.give_investment_return("B0004", D(50), "before tax")
+    with pytest.raises(ValueError):
+        svc.give_investment_return("B0004", D(8), "whenever")
+
+
+def test_benchmark_changes_are_capped_newest_first_and_a_backwards_range_is_an_error(reg):
+    out = reg.call("detect_benchmark_changes", {"since": "1990-01-01", "limit": 5})
+    assert len(out["changes"]) == 5 and out["truncated"] and out["total_changes"] > 5
+    dates = [c["effective_date"] for c in out["changes"]]
+    assert dates == sorted(dates, reverse=True)
+    assert len(json.dumps(out)) < 5000  # small enough for a model
+    with pytest.raises(ToolError, match="later than"):
+        reg.call("detect_benchmark_changes", {"since": "2026-12-01", "until": "2026-01-01"})
+
+
+def test_no_saving_never_raises_an_alert(reg):
+    assert reg.call("should_raise_refinance_alert", {"monthly_saving_now": 0})["raise_alert"] is False
+    assert reg.call("should_raise_refinance_alert", {"monthly_saving_now": 100})["raise_alert"] is True
+    assert reg.call("should_raise_refinance_alert", {"monthly_saving_now": 5000, "saving_when_declined": 3000})["raise_alert"] is True
+    assert reg.call("should_raise_refinance_alert", {"monthly_saving_now": 3100, "saving_when_declined": 3000})["raise_alert"] is False
+
+
+def test_new_tools_answer_the_documented_demo_questions(reg):
+    assert reg.call("get_minimum_emi", {"loan_id": "LN00001"})["must_raise"] is False  # DC01: EMI was already raised to the minimum
+    offers = reg.call("compare_loan_offers", {"amount": 4259639.18, "months": 200, "loan_type": "home", "credit_score": 760, "balance_transfer": True})
+    assert offers["ranked"][0]["offer_id"] == "OF0211" and offers["ranked"][0]["is_teaser"]  # DC06: the teaser comes out cheapest
+    assert reg.call("solve_tenure_for_emi", {"principal": 1000000, "annual_rate_pct": 9, "emi": 12000})["months"] > 0
+    assert reg.call("get_moratorium_interest", {"loan_id": "LN00017"})["moratorium_interest"] not in ("0", "0.00")  # an education loan with a moratorium
+    assert reg.call("get_moratorium_interest", {"loan_id": "LN00001"})["moratorium_interest"] in ("0", "0.00")
+
+
+def test_a_bad_date_is_a_tool_error_not_a_crash(reg):
+    with pytest.raises(ToolError):
+        reg.call("detect_benchmark_changes", {"since": "last tuesday"})
+
+
+def test_an_unknown_skill_is_a_tool_error(reg):
+    with pytest.raises(ToolError):
+        reg.call("read_skill", {"skill": "make-coffee"})

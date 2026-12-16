@@ -6,9 +6,11 @@ argument or a wrong type is an error the agent is told about; the function never
 """
 
 import json
+import math
 from dataclasses import dataclass
 from typing import Callable
 
+from .output_gates import OutputRefused, check_output
 from .store import _plain
 
 
@@ -28,6 +30,8 @@ def check_arguments(schema: dict, args: object, path: str = "arguments") -> None
             raise ToolError(f"{path} must be of type {t}")
     if "enum" in schema and args not in schema["enum"]:
         raise ToolError(f"{path} must be one of {schema['enum']}")
+    if isinstance(args, float) and not math.isfinite(args):
+        raise ToolError(f"{path} must be a finite number, not {args}")  # NaN and infinity slip past min/max checks
     if isinstance(args, (int, float)) and not isinstance(args, bool):
         if "minimum" in schema and args < schema["minimum"]:
             raise ToolError(f"{path} must be at least {schema['minimum']}")
@@ -50,16 +54,27 @@ def check_arguments(schema: dict, args: object, path: str = "arguments") -> None
             check_arguments(schema["items"], v, f"{path}[{i}]")
 
 
+EFFECTS = ("read_only", "run_state")  # the only effects a tool may have; nothing that changes the world is allowed
+
+
 @dataclass(frozen=True)
 class Tool:
+    """A tool card: name, description, inputs and what it returns, plus its effect and the skill it carries out."""
+
     name: str
     description: str
     input_schema: dict
     fn: Callable[..., object]
     skill: str = ""  # the skill this tool carries out, e.g. "08 calculate-emi"
+    returns: str = ""  # what comes back, in a sentence (the card's output)
+    effect: str = "read_only"  # read_only: changes nothing. run_state: records something in this run only (the route, a reading).
+    trusted_text: bool = False  # True only for our own repository text (the skills), which is not screened for hidden instructions
+
+    def full_description(self) -> str:
+        return self.description + (f" Returns: {self.returns}" if self.returns else "")
 
     def definition(self) -> dict:
-        return {"name": self.name, "description": self.description, "input_schema": self.input_schema}
+        return {"name": self.name, "description": self.full_description(), "input_schema": self.input_schema}
 
 
 class ToolRegistry:
@@ -73,6 +88,8 @@ class ToolRegistry:
             raise ValueError(f"tool {tool.name} is already registered")
         if tool.input_schema.get("type") != "object":
             raise ValueError("a tool's input schema must describe an object")
+        if tool.effect not in EFFECTS:
+            raise ValueError(f"tool {tool.name} has effect {tool.effect!r}; only {EFFECTS} are allowed (a tool may never change the world)")
         self._tools[tool.name] = tool
 
     def names(self) -> list[str]:
@@ -99,4 +116,8 @@ class ToolRegistry:
             raise ToolError(f"{name} failed: {exc}") from exc
         out = _plain(result)
         json.dumps(out)  # a result that cannot be sent back is an error here, not later
+        try:
+            check_output(name, out)  # an impossible or oversized result is refused, never passed on
+        except OutputRefused as exc:
+            raise ToolError(str(exc)) from exc
         return out

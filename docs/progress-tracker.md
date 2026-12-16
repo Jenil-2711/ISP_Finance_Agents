@@ -2,7 +2,7 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Wed 16 Dec 2026. Tests: 474 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Wed 16 Dec 2026, evening. Tests: 702 passing (this work is in the local workspace `dec_16_work`, not yet on GitHub). Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
@@ -11,11 +11,11 @@ We are on Day 2 of the build plan, and ahead on the Document Reader: it was buil
 | Level | Name | Plan days | Status |
 |---|---|---|---|
 | Baseline | Data, engine, rules, guards, 49 skills, Week 1 slides | to 14 Dec | Done |
-| L0 | Foundations | 15 Dec | Partly done |
-| L1 | Engine gaps | 15–16 Dec | Partly done |
-| L2 | Agent runtime | 16–17 Dec | Mostly done |
+| L0 | Foundations | 15 Dec | **Done** (except the live-AI items) |
+| L1 | Engine gaps | 15–16 Dec | **Done** |
+| L2 | Agent runtime | 16–17 Dec | **Done** (except the first live-AI test) |
 | L3 | Document Reader | 16–18 Dec | **Done** (ahead of plan; measured with the scripted demo reader) |
-| L4 | The other four agents | 17–19 Dec | Not started |
+| L4 | The other four agents | 17–19 Dec | Role cards done (4.1); agents themselves not started |
 | L5 | Orchestration and approval | 19 Dec | Not started |
 | L6 | Backend and interface | 18–21 Dec | Started (agent 1's screen only) |
 | L7 | Integration and 8 demo cases | 20–21 Dec | Not started |
@@ -36,24 +36,37 @@ We are on Day 2 of the build plan, and ahead on the Document Reader: it was buil
 - [x] Week 1 presentation
 
 ## L0 Foundations
-- [x] 0.1 Baseline test run green
-- [x] 0.7 Models named in code (strong: Planner and Explainer; fast: extraction checks)
-- [x] 0.12 (mostly) Decisions D-032 to D-037 written in the decisions log
-- [x] 0.13 Tracking: this tracker, one pull request per piece of work (PR #9 merged)
+- [x] 0.1 Baseline test run green; 0.7 models named in code
+- [x] 0.8 `.env.example` (names only) and a secret scanner (`scripts/secret_scan.py`) with 31 tests; the repository is clean
+- [x] 0.9 Architecture v2 (`docs/architecture.md`): the picture, parts and contracts, event schema, agent-chosen routing, endpoints, safety rules, decisions
+- [x] 0.10 Wireframes for the 12 screens (`docs/wireframes/index.html` and a picture)
+- [x] 0.11 Owner: Jenil owns every item (D-040)
+- [x] 0.12 Decisions D-032 to D-040 written; 0.13 tracking in place (PR #9 and #10 merged)
 
 ## L1 Engine gaps
-- [x] 1.1 Month-by-month schedule (skill 09) and 1.2 refinance alert code (skill 19)
-- [x] 1.6 Skill map and skill test report kept in step (the repricing change is linked)
-- [x] ADR 0001 applied in the engine: a missing fee now stops and asks instead of using zero (supersedes D-024)
+- [x] 1.1 Schedule (skill 09) and 1.2 refinance alert code (skill 19)
+- [x] 1.3 Chart data (`engine/chartdata.py`): balance, interest and principal (with part-prepayments), EMI against tenure (never past the legal maximum), break-even curve, scenario rows; checked against the engine on all 1,483 loans
+- [x] 1.4 Case state machine (`workflow/cases.py`): only a person can decide; an unverified proposal can only be rejected; a forged saved case is refused
+- [x] 1.5 DC06 decided: keep the data frozen, change the story (D-038)
+- [x] 1.6 Skill map and skill test report kept in step; ADR 0001 applied in the engine
 
 ## L2 Agent runtime
-- [x] 2.1 Model interface with a fake client that records what it was sent
-- [x] 2.2 Real Claude client written (not yet tried live)
-- [x] 2.3 Tool registry with strict argument checks
-- [x] 2.4 Safe run loop: masking, hidden-instruction screen, retry, cost cap, logging, hand-over, step limit, live observer
-- [x] 2.5 Runtime tests, offline (19)
-- [x] 2.7 Eleven engine tools with schemas, each naming its skill, tested on demo-case data
-- [x] 2.11 Dependencies declared in `pyproject.toml`
+- [x] 2.1 to 2.5 Model interface, fake client, tool registry, safe run loop, offline tests
+- [x] 2.7 25 tools (23 engine tools and 2 skill tools); values only the person can give (the repricing fee, the expected investment return) are not tool inputs, so an agent cannot guess them
+- [x] 2.8 Skill loader (`skills.py`): headers first, full steps on demand
+- [x] 2.9 Test that every tool names real skills and every coded skill has a tool or a stated reason
+- [x] 2.11 Dependencies declared
+- [x] Routing (`workflow/routing.py`, D-039): the agents choose the next step, code enforces what is allowed (no skipping the Explainer or the number check, no approval without a passed check, repeat and step limits, three refusals hand over)
+
+## MCP and tool safety (from the workshop notes, all done)
+- [x] MCP server (`mcp_server/`) with 25 read-only tools and a demo client; five-question server card, connect guide and before-and-after table in `docs/mcp/`
+- [x] Read-only tools declared and enforced; an output line on every tool card
+- [x] Output gates (impossible or oversized results refused), checked on 14,959 calls across every loan and borrower with no false refusals
+- [x] Each agent's tool list built from its role card; text inside tool results and reported values screened for hidden instructions
+- [x] `.claude/settings.json` project permissions
+
+## L4 The other four agents (started)
+- [x] 4.1 Role cards for all five agents (`Agents/*/role-card.md`), tested against the tools and skills that exist
 
 ## L3 Document Reader (agent 1)
 - [x] 3.1 Dataset v1.1: 60 sample sanction letters (not 58: the data has 60), with checksums and tests
@@ -80,30 +93,19 @@ We are on Day 2 of the build plan, and ahead on the Document Reader: it was buil
 
 # REMAINING (in order)
 
-## Wed 16 Dec (today): finish L0 and L1, start L4
-- [ ] 1.3 Chart-data functions (balance over time, interest against principal, break-even curve, scenario comparison)
-- [ ] 1.4 General case state machine (new, analysing, waiting for approval, approved, changed, rejected, handed over, failed)
-- [ ] 1.5 DC06 decision recorded (default: keep dataset v1 frozen, change the story)
-- [ ] 2.8 Skill loader; 2.9 test that every tool has a skill and every skill with code has a tool
-- [ ] 0.8 `.env.example` and a clean secret scan; 0.2 tag the current state
-- [ ] 0.9 Architecture v2 in `docs/architecture.md` (agent graph, events, state machine, API endpoints)
-- [ ] 0.10 Wireframes for the 12 screens
-- [ ] 0.11 Owner split between Jenil, Jay and Claude
-- [ ] 4.1 Role cards for the four agents (the Document Reader's prompt exists)
-
 ## Thu 17 Dec: L4
-- [ ] 4.2 Scenario agent (skills 29, 30, 31) and tests
-- [ ] 4.3 Planner agent (skills 14, 28, 21 to 27, 49) and tests
+- [ ] 4.2 Scenario agent (skills 29, 30, 31) and tests on the fake client
+- [ ] 4.3 Planner agent (skills 14, 28, 49), including the route choice, and tests
 
 ## Fri 18 Dec: L4 and backend
-- [ ] 4.4 Refinance Monitor agent (skills 15 to 20, 32 to 36)
+- [ ] 4.4 Refinance Monitor agent (skills 15 to 20, 32 to 36) and tests
 - [ ] 4.5 Explainer agent with the number-check loop (skills 39, 40)
-- [ ] 6.1 to 6.3 Backend for all agents: endpoints, live stream of agent steps, SQLite storage
+- [ ] 6.1 to 6.3 Backend for all agents: endpoints (including where the person gives the fee and the expected return), live stream of agent steps, SQLite storage
 - [ ] Roast Room condition: 5 real, redacted sanction letters read at 90% of fields or better, every figure with a quoted line
 
 ## Sat 19 Dec: L5
-- [ ] 5.1 Orchestrator: event in, calculations chosen, scenarios run, plan recommended, explained, numbers checked, approval requested
-- [ ] 5.2 Approval flow (approve, change, reject) and approved plan saved as baseline
+- [ ] 5.1 Orchestrator that runs the agent-chosen route (the rules are in `workflow/routing.py`), saves the proposal, and asks for approval
+- [ ] 5.2 Approval flow and approved plan saved as the baseline
 - [ ] 5.3 Checkpoint and resume; 5.4 hand-over on every failure; 5.5 tests (kill and resume, failure injection)
 - [ ] Screens 1 to 3 (portfolio, loan detail, event simulator)
 
@@ -113,7 +115,7 @@ We are on Day 2 of the build plan, and ahead on the Document Reader: it was buil
 
 ## Mon 21 Dec: finish the build (code complete 23:00)
 - [ ] Screens 10 to 12 (rules panel, error states, disclaimer on every page); the upload screen joined to the rest
-- [ ] 7.5 to 7.8 Demo cases DC05 to DC08
+- [ ] 7.5 to 7.8 Demo cases DC05 to DC08 (DC06 per D-038)
 - [ ] 7.9 Monitor run over all 1,000 borrowers; 7.10 demo script (8 minutes or less)
 
 ## Tue 22 Dec: buffer, close, freeze (hard deadline 18:00)

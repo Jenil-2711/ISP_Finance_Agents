@@ -56,11 +56,14 @@ LICENSE                 MIT licence
 pyproject.toml          Python project settings
 src/loanpilot/          the LoanPilot Python package (engine, rules, guards, agents)
   agents/<agent>/       the code of each agent (agent 1: document_reader)
+  workflow/             cases (one event, one human decision) and the agents' route
+  mcp_server/           the tools offered through MCP
 tests/                  automated tests (tests/agents/<agent>/ for each agent)
 data/                   made-up sample data (v1: loans and rates; v1.1: 60 sample sanction letters)
 Agents/                 one folder per agent: spec, tickets, prototype, screenshots, reports, Roast Room
 docs/                   problem statement, architecture, rules, plan and tracker; docs/adr/ holds decision records
-scripts/                helper scripts (per-skill tests, screenshots)
+scripts/                helper scripts (per-skill tests, screenshots, secret scan)
+.claude/settings.json   project permissions (frozen data, .env, force-push)
 skills/                 the 49 repeated tasks the agents use (one SKILL.md each)
 GLOSSARY.md             what our words mean
 project-evolution/      a record of every upgrade and change, in order
@@ -74,6 +77,8 @@ project-evolution/      a record of every upgrade and change, in order
 - [Data dictionary](docs/data-dictionary.md)
 - [Demo cases](docs/demo-cases.md)
 - [Plan from Day 1 to Day 14](docs/plan.md)
+- [LoanPilot as an MCP server](docs/mcp/README.md): how to connect, the server card, before and after
+- [Architecture v2](docs/architecture.md) and [wireframes](docs/wireframes/index.html)
 - [Agents](Agents/README.md) and [Agent 1: Document Reader](Agents/document-reader/README.md)
 - [Glossary](GLOSSARY.md) and [decision records](docs/adr/)
 - [Progress tracker](docs/progress-tracker.md)
