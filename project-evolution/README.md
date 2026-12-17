@@ -26,6 +26,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 007 | 16 Dec 2026 (Day 6) | [Foundations for agents 2 to 5: charts, cases, routing, tools, role cards](007-agent-foundations.md) |
 | 008 | 16 Dec 2026 (Day 6) | [MCP server and tool-safety layers](008-mcp-and-tool-safety.md) |
 | 009 | 16 Dec 2026 (Day 6) | [Evidence and records added](009-evidence-and-records.md) |
+| 010 | 16 Dec 2026 (Day 6) | [Documentation organised into Products, Design, Architecture, Engineering, Planning and decisions](010-documentation-structure.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 
