@@ -10,12 +10,14 @@
   #wrap{width:1200px;height:1600px;position:relative;background:#f6f8fc;margin:0 auto;overflow:hidden}
   h1{position:absolute;left:80px;top:50px;font-size:72px;font-weight:800;letter-spacing:-1.5px;line-height:1}
   .sub{position:absolute;left:80px;top:138px;width:1040px;font-size:26px;line-height:1.35;color:#475569}
-  .n{position:absolute;width:240px;height:110px;background:#fff;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 14px;box-shadow:0 1px 0 rgba(15,23,42,.03)}
+  .n{position:absolute;width:240px;height:110px;background:#fff;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px 14px 0;box-shadow:0 1px 0 rgba(15,23,42,.03)}
   .n b{font-size:24px;font-weight:800;line-height:1.15}
   .n span{font-size:16px;color:#475569;margin-top:4px;line-height:1.25}
   .n.ai{width:280px;height:150px;background:#0f766e;color:#fff}
   .n.ai span{color:#d7f0ec}
   .n.ai b{font-size:28px}
+  .no{position:absolute;left:9px;top:9px;min-width:26px;height:26px;border-radius:13px;background:#0f766e;color:#fff;font-style:normal;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;padding:0 6px}
+  .n.ai .no{background:#fff;color:#0f766e}
   .card{position:absolute;top:1190px;width:320px;height:310px;background:#fff;border-radius:22px;padding:26px 28px}
   .card i{display:block;font-style:normal;font-size:60px;font-weight:800;color:#0f766e;line-height:1}
   .card h3{font-size:30px;font-weight:800;margin:14px 0 14px}
@@ -51,22 +53,22 @@
   </svg>
 
   <!-- left column: the person's side -->
-  <div class="n" style="left:80px;top:415px"><b>Borrower</b><span>Picks an event or a letter</span></div>
-  <div class="n" style="left:80px;top:615px"><b>Upload a letter</b><span>Text-based PDF</span></div>
-  <div class="n" style="left:80px;top:805px"><b>Confirm details</b><span>16 fields, you settle each</span></div>
-  <div class="n" style="left:80px;top:995px"><b>Confirmed loan</b><span>Nothing runs before this</span></div>
+  <div class="n" style="left:80px;top:415px"><em class="no">1</em><b>Borrower</b><span>Picks an event or a letter</span></div>
+  <div class="n" style="left:80px;top:615px"><em class="no">2</em><b>Upload a letter</b><span>Text-based PDF</span></div>
+  <div class="n" style="left:80px;top:805px"><em class="no">3</em><b>Confirm details</b><span>16 fields, you settle each</span></div>
+  <div class="n" style="left:80px;top:995px"><em class="no">4</em><b>Confirmed loan</b><span>Nothing runs before this</span></div>
 
   <!-- centre column: the agents -->
-  <div class="n" style="left:400px;top:215px"><b>Tools</b><span>25 read-only, gated</span></div>
-  <div class="n ai" style="left:380px;top:395px"><b>AI agents</b><span>Read, route and reason</span></div>
-  <div class="n" style="left:400px;top:615px"><b>Explain</b><span>Plain words, every number checked</span></div>
-  <div class="n" style="left:400px;top:825px"><b>Recommend</b><span>One option, with reasons</span></div>
+  <div class="n" style="left:400px;top:215px"><em class="no">6</em><b>Tools</b><span>25 read-only, gated</span></div>
+  <div class="n ai" style="left:380px;top:395px"><em class="no">5</em><b>AI agents</b><span>Read, route and reason</span></div>
+  <div class="n" style="left:400px;top:615px"><em class="no">10</em><b>Explain</b><span>Plain words, every number checked</span></div>
+  <div class="n" style="left:400px;top:825px"><em class="no">11</em><b>Recommend</b><span>One option, with reasons</span></div>
 
   <!-- right column: the engine -->
-  <div class="n" style="left:780px;top:215px"><b>Calculation engine</b><span>Decimal maths, tested code</span></div>
-  <div class="n" style="left:780px;top:415px"><b>RBI rules</b><span>R1 to R8 applied in code</span></div>
-  <div class="n" style="left:780px;top:615px"><b>Priced options</b><span>EMI, interest, break-even</span></div>
-  <div class="n" style="left:780px;top:1005px"><b>You decide</b><span>Approve, change or reject</span></div>
+  <div class="n" style="left:780px;top:215px"><em class="no">7</em><b>Calculation engine</b><span>Decimal maths, tested code</span></div>
+  <div class="n" style="left:780px;top:415px"><em class="no">8</em><b>RBI rules</b><span>R1 to R8 applied in code</span></div>
+  <div class="n" style="left:780px;top:615px"><em class="no">9</em><b>Priced options</b><span>EMI, interest, break-even</span></div>
+  <div class="n" style="left:780px;top:1005px"><em class="no">12</em><b>You decide</b><span>Approve, change or reject</span></div>
 
   <div class="card" style="left:80px"><i>1</i><h3>Ask</h3><p>Pick an event, such as a rate change or a bonus, or upload a sanction letter and confirm it.</p></div>
   <div class="card" style="left:440px"><i>2</i><h3>Analyse</h3><p>Agents call the engine, which prices every option and applies the RBI rules. The AI never does the maths.</p></div>
