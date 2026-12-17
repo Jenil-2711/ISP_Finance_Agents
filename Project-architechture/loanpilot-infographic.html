@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How LoanPilot works (infographic)</title>
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{background:#e9edf4;font-family:Inter,Montserrat,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:#0f172a}
+  #wrap{width:1200px;height:1600px;position:relative;background:#f6f8fc;margin:0 auto;overflow:hidden}
+  h1{position:absolute;left:80px;top:50px;font-size:72px;font-weight:800;letter-spacing:-1.5px;line-height:1}
+  .sub{position:absolute;left:80px;top:138px;width:1040px;font-size:26px;line-height:1.35;color:#475569}
+  .n{position:absolute;width:240px;height:110px;background:#fff;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 14px;box-shadow:0 1px 0 rgba(15,23,42,.03)}
+  .n b{font-size:24px;font-weight:800;line-height:1.15}
+  .n span{font-size:16px;color:#475569;margin-top:4px;line-height:1.25}
+  .n.ai{width:280px;height:150px;background:#0f766e;color:#fff}
+  .n.ai span{color:#d7f0ec}
+  .n.ai b{font-size:28px}
+  .card{position:absolute;top:1190px;width:320px;height:310px;background:#fff;border-radius:22px;padding:26px 28px}
+  .card i{display:block;font-style:normal;font-size:60px;font-weight:800;color:#0f766e;line-height:1}
+  .card h3{font-size:30px;font-weight:800;margin:14px 0 14px}
+  .card p{font-size:19px;line-height:1.4;color:#475569}
+  .foot{position:absolute;left:80px;right:80px;top:1538px;text-align:center;font-size:17px;color:#64748b}
+  svg{position:absolute;left:0;top:0}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>How LoanPilot works</h1>
+  <div class="sub">An event or a loan letter goes in, AI agents use a calculation engine, and a checked recommendation comes out for you to decide.</div>
+
+  <svg width="1200" height="1600" viewBox="0 0 1200 1600" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="a" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1.5,1.5 L10,6 L1.5,10.5" fill="none" stroke="#5b7bb6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    </defs>
+    <g fill="none" stroke="#5b7bb6" stroke-width="3" marker-end="url(#a)">
+      <path d="M320,470 H380"/>
+      <path d="M520,395 V325"/>
+      <path d="M640,270 H780"/>
+      <path d="M900,325 V415"/>
+      <path d="M900,525 V615"/>
+      <path d="M780,670 H640"/>
+      <path d="M520,545 V615"/>
+      <path d="M520,725 V825"/>
+      <path d="M200,525 V615"/>
+      <path d="M200,725 V805"/>
+      <path d="M200,915 V995"/>
+      <path d="M320,1050 H520 V935"/>
+      <path d="M640,880 H900 V1005"/>
+    </g>
+  </svg>
+
+  <!-- left column: the person's side -->
+  <div class="n" style="left:80px;top:415px"><b>Borrower</b><span>Picks an event or a letter</span></div>
+  <div class="n" style="left:80px;top:615px"><b>Upload a letter</b><span>Text-based PDF</span></div>
+  <div class="n" style="left:80px;top:805px"><b>Confirm details</b><span>16 fields, you settle each</span></div>
+  <div class="n" style="left:80px;top:995px"><b>Confirmed loan</b><span>Nothing runs before this</span></div>
+
+  <!-- centre column: the agents -->
+  <div class="n" style="left:400px;top:215px"><b>Tools</b><span>25 read-only, gated</span></div>
+  <div class="n ai" style="left:380px;top:395px"><b>AI agents</b><span>Read, route and reason</span></div>
+  <div class="n" style="left:400px;top:615px"><b>Explain</b><span>Plain words, every number checked</span></div>
+  <div class="n" style="left:400px;top:825px"><b>Recommend</b><span>One option, with reasons</span></div>
+
+  <!-- right column: the engine -->
+  <div class="n" style="left:780px;top:215px"><b>Calculation engine</b><span>Decimal maths, tested code</span></div>
+  <div class="n" style="left:780px;top:415px"><b>RBI rules</b><span>R1 to R8 applied in code</span></div>
+  <div class="n" style="left:780px;top:615px"><b>Priced options</b><span>EMI, interest, break-even</span></div>
+  <div class="n" style="left:780px;top:1005px"><b>You decide</b><span>Approve, change or reject</span></div>
+
+  <div class="card" style="left:80px"><i>1</i><h3>Ask</h3><p>Pick an event, such as a rate change or a bonus, or upload a sanction letter and confirm it.</p></div>
+  <div class="card" style="left:440px"><i>2</i><h3>Analyse</h3><p>Agents call the engine, which prices every option and applies the RBI rules. The AI never does the maths.</p></div>
+  <div class="card" style="left:800px"><i>3</i><h3>Decide</h3><p>The recommendation is explained and its numbers checked. Only you approve. Nothing goes to a bank.</p></div>
+
+  <div class="foot">The AI reasons, code enforces, humans decide · Educational, not financial advice · All data is synthetic</div>
+</div>
+</body>
+</html>
