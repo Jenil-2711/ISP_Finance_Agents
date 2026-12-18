@@ -10,12 +10,21 @@ import math
 from dataclasses import dataclass
 from typing import Callable
 
+from .missing import MissingInformation
 from .output_gates import OutputRefused, check_output
 from .store import _plain
 
 
 class ToolError(ValueError):
     """The call was refused or the tool failed; the message is safe to show the agent."""
+
+
+class NeedsInformation(ToolError):
+    """The tool needs a value only the person can give (ADR 0001). `what` and `why` say exactly what to ask for."""
+
+    def __init__(self, tool: str, exc: MissingInformation):
+        super().__init__(f"{tool} failed: {exc}")
+        self.what, self.why = exc.what, exc.why
 
 
 _TYPES = {"string": str, "integer": int, "number": (int, float), "boolean": bool, "array": list, "object": dict}
@@ -112,6 +121,8 @@ class ToolRegistry:
             result = tool.fn(**arguments)  # type: ignore[arg-type]
         except ToolError:
             raise
+        except MissingInformation as exc:  # must come before ValueError: the agent must stop and ask, and code can see that it did
+            raise NeedsInformation(name, exc) from exc
         except (ValueError, KeyError, ArithmeticError) as exc:
             raise ToolError(f"{name} failed: {exc}") from exc
         out = _plain(result)

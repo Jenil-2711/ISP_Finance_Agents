@@ -148,7 +148,8 @@ class AgentRuntime:
                 except ToolError as exc:
                     blocks.append({"type": "tool_result", "tool_use_id": call.id, "content": str(exc), "is_error": True})
                     self.log.write(run_id, call.name, "tool_refused", step=step, error=str(exc))
-                    self._emit(run_id, "tool_error", tool=call.name, error=str(exc))
+                    needs = {"needs": getattr(exc, "what", None)} if hasattr(exc, "what") else {}  # a value only the person can give
+                    self._emit(run_id, "tool_error", tool=call.name, error=str(exc), **needs)
                 result.steps.append({"step": step, "tool": call.name, "arguments": call.arguments})
             messages.append({"role": "user", "content": blocks})
 

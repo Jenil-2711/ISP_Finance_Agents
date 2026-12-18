@@ -10,11 +10,11 @@ Terms are as defined in [GLOSSARY.md](../../GLOSSARY.md).
 |---|---|---|---|---|---|---|
 | 1 | Document Reader | One sanction-letter PDF | `record_loan_details` | 16 fields: value, citation, status | The borrower's confirmation | Built (demo reader) |
 | 2 | Refinance Monitor | An event or a borrower request, with borrower and loan IDs | `detect_benchmark_changes`, `get_next_reset`, `detect_life_events`, `get_loan_overview`, `get_borrower_overview`, `check_rules`, `scan_better_offers`, `compare_loan_offers`, `check_same_lender_repricing`, `should_raise_refinance_alert` | "What changed", loans affected, candidate switches; for a refinance question one verdict | Hands the event to Scenario or Planner | Role card only |
-| 3 | Scenario | The event and the loan or borrower IDs | `run_standard_scenarios`, `replan_rate_change`, `replan_part_prepayment`, `compare_prepay_vs_invest`, `replan_income_change`, `get_minimum_emi`, `get_loan_overview`, `check_rules`, `solve_tenure_for_emi` | Priced options side by side | Hands results to Planner | Role card only |
+| 3 | Scenario | The event and the loan or borrower IDs | `run_standard_scenarios`, `replan_rate_change`, `replan_part_prepayment`, `compare_prepay_vs_invest`, `replan_income_change`, `get_minimum_emi`, `get_loan_overview`, `check_rules`, `solve_tenure_for_emi` | Priced options side by side | Hands results to Planner | Built (scripted stand-in) |
 | 4 | Planner | The priced options, the borrower's profile, the loan's rule result | `get_loan_overview`, `get_borrower_overview`, `check_rules`, `prioritise_prepayment`, `get_minimum_emi`, `choose_next_step` | One recommended option, the reasons, what would change it | Hands the proposal to Explainer | Role card only |
 | 5 | Explainer | The proposal | none (it only writes) | A plain-language explanation | Number check, then the person | Role card only |
 
-"Role card only" means the card is written and tested against the tools and skills that exist; the agent itself is not yet built (plan items 4.2 to 4.5).
+"Role card only" means the card is written and tested against the tools and skills that exist; the agent itself is not yet built (plan items 4.3 to 4.5). The Scenario agent (4.2) is built: see section 3.
 
 ## 1. Document Reader
 
@@ -61,7 +61,9 @@ Spec, tickets, prototype, reports and Roast Room: [Agents/document-reader/](../.
 **May:** pick which scenarios the event needs; add the person's own what-if; state the assumption each option rests on.
 **Never:** produce a number that is not in a tool result; choose the best option (that is the Planner's job); choose the investment return (it must come from the person).
 **Stops when:** a scenario fails (it is recorded and the rest carry on), the base case fails, the EMI is too low to repay the loan, the cost cap is reached.
-**Planned tests:** a rate rise on DC05; a bonus on DC04 (return given and not given); an income drop; a failing scenario recorded, not hidden.
+**Tests (31, fake client):** a rate rise on DC05; a bonus on DC04 with and without the return; an income drop; a failing scenario recorded, not hidden; base case failure, negative amortisation and the cost cap hand over; another borrower's loan and an amount the person did not give are refused; the note's numbers are checked. Accuracy: all 1,483 loans, 11,188 options, none differ from the engine's.
+
+**How it works** (`src/loanpilot/agents/scenario/agent.py`): the AI picks tools; code builds the options table from their results, enforces the person's values, and decides `ready`, `needs_information` or `handed_over` (D-042). Spec, tickets and reports: [Agents/scenario/](../../Agents/scenario/README.md).
 
 ## 4. Planner
 
