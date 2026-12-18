@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 363 tracked files in 107 folders.
+Totals: 380 tracked files in 111 folders.
 
 ## Top level
 
@@ -184,7 +184,26 @@ Step 4: the build tickets, in order.
 
 | File | What it is |
 |---|---|
+| [`README.md`](../Agents/planner/README.md) | Agent 4: Planner |
 | [`role-card.md`](../Agents/planner/role-card.md) | Role card: Planner (agent 4) |
+| [`spec.md`](../Agents/planner/spec.md) | Spec: Planner (agent 4), version 1 |
+
+### `Agents/planner/reports/`
+
+| File | What it is |
+|---|---|
+| [`accuracy-report.md`](../Agents/planner/reports/accuracy-report.md) | Planner: accuracy report |
+| [`retro.md`](../Agents/planner/reports/retro.md) | Look-back: building the Planner (18 Dec 2026) |
+
+### `Agents/planner/tickets/`
+
+| File | What it is |
+|---|---|
+| [`01-decisions-and-ranking.md`](../Agents/planner/tickets/01-decisions-and-ranking.md) | 01: Decisions and the engine's ranking |
+| [`02-recommend-with-the-engines-first-choice.md`](../Agents/planner/tickets/02-recommend-with-the-engines-first-choice.md) | 02: Recommend, enforcing the engine's first choice |
+| [`03-stop-and-hand-over.md`](../Agents/planner/tickets/03-stop-and-hand-over.md) | 03: Stops |
+| [`04-route-and-rule-flags.md`](../Agents/planner/tickets/04-route-and-rule-flags.md) | 04: The route and the rule flags |
+| [`05-accuracy-sweep.md`](../Agents/planner/tickets/05-accuracy-sweep.md) | 05: Accuracy over every loan |
 
 ### `Agents/refinance-monitor/`
 
@@ -417,6 +436,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`009-evidence-and-records.md`](../project-evolution/009-evidence-and-records.md) | 009. Evidence and records added |
 | [`010-documentation-structure.md`](../project-evolution/010-documentation-structure.md) | 010. Documentation organised into six folders |
 | [`011-scenario-agent.md`](../project-evolution/011-scenario-agent.md) | 011. The Scenario agent |
+| [`012-planner-agent.md`](../project-evolution/012-planner-agent.md) | 012. The Planner agent |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -813,6 +833,7 @@ Agent code, one package per agent.
 | File | What it is |
 |---|---|
 | [`__init__.py`](../src/loanpilot/agents/__init__.py) | LoanPilot's AI agents. One sub-package per agent; the calculation engine they use is `loanpilot.engine`. |
+| [`common.py`](../src/loanpilot/agents/common.py) | Pieces every agent that calls the engine's tools shares: the guards on the person's own values, the number check on the |
 
 ### `src/loanpilot/agents/document_reader/`
 
@@ -832,6 +853,15 @@ Agent 1 code: reader, confirmation state machine, offline reader, evaluation, we
 | File | What it is |
 |---|---|
 | [`confirm.html`](../src/loanpilot/agents/document_reader/web/confirm.html) | LoanPilot · Document Reader · Confirm your loan details |
+
+### `src/loanpilot/agents/planner/`
+
+| File | What it is |
+|---|---|
+| [`__init__.py`](../src/loanpilot/agents/planner/__init__.py) | Agent 4, the Planner: picks the best of the options the Scenario agent priced, says why, and proposes it. The person decides. |
+| [`agent.py`](../src/loanpilot/agents/planner/agent.py) | The Planner (agent 4): priced options in, one recommended option per decision out. |
+| [`planner_eval.py`](../src/loanpilot/agents/planner/planner_eval.py) | Does the Planner always name a priced option, and always the engine's own first choice? (role card: "Done when") |
+| [`ranking.py`](../src/loanpilot/agents/planner/ranking.py) | The Planner's decisions and the engine's own ranking of them: pure code, no AI. |
 
 ### `src/loanpilot/agents/scenario/`
 
@@ -929,6 +959,13 @@ Tests, mirroring `src/`.
 | [`test_reader.py`](../tests/agents/document_reader/test_reader.py) | Document Reader ticket 02: read a clean letter end to end, offline. |
 | [`test_reader_accuracy.py`](../tests/agents/document_reader/test_reader_accuracy.py) | Document Reader ticket 07: accuracy over all 60 letters and the difficult set. |
 | [`test_webapp.py`](../tests/agents/document_reader/test_webapp.py) | Document Reader ticket 06: the confirmation screen's backend, end to end. |
+
+### `tests/agents/planner/`
+
+| File | What it is |
+|---|---|
+| [`test_planner.py`](../tests/agents/planner/test_planner.py) | The Planner (plan item 4.3), tested on the fake client: the Scenario agent prices (scripted), the Planner recommends (scripted). |
+| [`test_ranking.py`](../tests/agents/planner/test_ranking.py) | The Planner's ranking is pure code: given priced options and a goal, the engine's order, with flags and 'close' options. |
 
 ### `tests/agents/scenario/`
 

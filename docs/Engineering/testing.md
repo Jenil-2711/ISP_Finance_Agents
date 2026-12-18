@@ -1,6 +1,6 @@
 # Testing
 
-The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 734 tests were collected and passed on 18 December 2026 (703 before the Scenario agent added 31; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
+The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 788 tests were collected and passed on 18 December 2026 (703 before the Scenario agent added 31 and the Planner added 54; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
 
 ## Test layers
 
@@ -170,6 +170,7 @@ Checksums of v1 and v1.1 match; regeneration is byte-identical; every effective 
 | 16 Dec 2026 | Foundations: cases, routing, chart data | 10 findings, all fixed |
 | 16 Dec 2026 | MCP server and tool safety | Findings fixed; tests went from 596 to 702 |
 | 18 Dec 2026 | Scenario agent (own review, no outside reviewer yet) | Unused code removed; one test placeholder replaced by a real test; tests went from 703 to 734 |
+| 18 Dec 2026 | Planner (own review and a mutation check, no outside reviewer yet) | Income-drop tests only reached the hand-over branch: rewritten to pin each outcome; every enforcement rule has a test that fails without it; tests went from 734 to 788 |
 
 ## Edge-case matrix for 23 December (planned)
 

@@ -29,7 +29,7 @@ Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started. La
 | When | Task | Owner | Status |
 |---|---|---|---|
 | Thu 17 Dec | 4.2 Scenario agent (skills 29, 30, 31) and tests on the fake client | Jenil (with Claude) | [x] done 18 Dec |
-| Thu 17 Dec | 4.3 Planner agent (skills 14, 28, 49) including route choice, and tests | Jenil | [ ] |
+| Thu 17 Dec | 4.3 Planner agent (skills 14, 28, 49) including route choice, and tests | Jenil | [x] done 18 Dec (DC01, DC02, DC06 wait for 4.4) |
 | Fri 18 Dec | 4.4 Refinance Monitor agent (skills 15 to 20, 32 to 36) and tests | Jenil | [ ] |
 | Fri 18 Dec | 4.5 Explainer agent with the number-check loop (skills 39, 40) | Jenil | [ ] |
 | Fri 18 Dec | 6.1 to 6.3 Backend for all agents: endpoints, live stream, SQLite storage | Jenil | [ ] |

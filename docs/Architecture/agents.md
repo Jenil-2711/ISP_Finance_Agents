@@ -11,10 +11,10 @@ Terms are as defined in [GLOSSARY.md](../../GLOSSARY.md).
 | 1 | Document Reader | One sanction-letter PDF | `record_loan_details` | 16 fields: value, citation, status | The borrower's confirmation | Built (demo reader) |
 | 2 | Refinance Monitor | An event or a borrower request, with borrower and loan IDs | `detect_benchmark_changes`, `get_next_reset`, `detect_life_events`, `get_loan_overview`, `get_borrower_overview`, `check_rules`, `scan_better_offers`, `compare_loan_offers`, `check_same_lender_repricing`, `should_raise_refinance_alert` | "What changed", loans affected, candidate switches; for a refinance question one verdict | Hands the event to Scenario or Planner | Role card only |
 | 3 | Scenario | The event and the loan or borrower IDs | `run_standard_scenarios`, `replan_rate_change`, `replan_part_prepayment`, `compare_prepay_vs_invest`, `replan_income_change`, `get_minimum_emi`, `get_loan_overview`, `check_rules`, `solve_tenure_for_emi` | Priced options side by side | Hands results to Planner | Built (scripted stand-in) |
-| 4 | Planner | The priced options, the borrower's profile, the loan's rule result | `get_loan_overview`, `get_borrower_overview`, `check_rules`, `prioritise_prepayment`, `get_minimum_emi`, `choose_next_step` | One recommended option, the reasons, what would change it | Hands the proposal to Explainer | Role card only |
+| 4 | Planner | The priced options, the borrower's profile, the loan's rule result | `get_loan_overview`, `get_borrower_overview`, `check_rules`, `prioritise_prepayment`, `get_minimum_emi`, `record_recommendation`, `choose_next_step` | One recommended option, the reasons, what would change it | Hands the proposal to Explainer | Built (scripted stand-in) |
 | 5 | Explainer | The proposal | none (it only writes) | A plain-language explanation | Number check, then the person | Role card only |
 
-"Role card only" means the card is written and tested against the tools and skills that exist; the agent itself is not yet built (plan items 4.3 to 4.5). The Scenario agent (4.2) is built: see section 3.
+"Role card only" means the card is written and tested against the tools and skills that exist; the agent itself is not yet built (plan items 4.4 and 4.5). The Scenario agent (4.2) and the Planner (4.3) are built: see sections 3 and 4.
 
 ## 1. Document Reader
 
@@ -67,14 +67,16 @@ Spec, tickets, prototype, reports and Roast Room: [Agents/document-reader/](../.
 
 ## 4. Planner
 
-**Job:** pick the best of the priced options, say why, and propose it. The person decides. It also chooses the route with `choose_next_step`; code accepts only what `workflow/routing.py` allows (D-039).
+**Job:** pick the best of the priced options, say why, and propose it. The person decides. It records its recommendation with `record_recommendation` and chooses the route with `choose_next_step`; code accepts only what `workflow/routing.py` allows (D-039).
 
 **Output:** one recommended option out of those shown, the reasons quoting the engine's figures, and what would change the recommendation.
 
 **May:** weigh total cost, EMI, end date and affordability; rank which loan to pay down first; say two options are close.
 **Never:** invent an option that was not priced; recommend an option the engine flagged (not affordable, rule breach); show confidence it does not have; decide.
 **Stops when:** no option is affordable, options disagree with the rules, borrower data is missing, the cost cap is reached.
-**Planned tests:** each of the eight demo cases (DC07 must put the 20.45% personal loan first); a case where no option is affordable.
+**Tests (54, fake client):** DC03, DC04, DC05, DC07 (the 20.45% personal loan first) and DC08 end to end; the engine's first choice enforced (an unpriced, flagged or lower-ranked option is refused); reasons number-checked; goals; income drop (keep, stretch, hand over) and rise; the route (approval refused, more options, handover); no option affordable, a missing amount, an unrecommended decision and the cost cap hand over or stop. DC01, DC02 and DC06 wait for the Refinance Monitor. Accuracy: on all 1,483 loans only the engine's first choice can be recommended.
+
+**How it works** (`src/loanpilot/agents/planner/`): code turns the priced options into decisions and ranks them under the person's goal (default: lowest total cost); the AI recommends by option id with reasons; code accepts only the engine's first choice among the options the engine does not flag (D-043). Spec, tickets and reports: [Agents/planner/](../../Agents/planner/README.md).
 
 ## 5. Explainer
 
@@ -119,7 +121,7 @@ All read-only; each tool card names its skill and has an output line.
 | Offers and refinancing | `compare_loan_offers`, `scan_better_offers`, `check_same_lender_repricing` |
 | Skill loader | `list_skills`, `read_skill` |
 
-Two more tools exist only inside a run (effect `run_state`, not offered over MCP): `record_loan_details` (Document Reader) and `choose_next_step` (Planner).
+Two more tools exist only inside a run (effect `run_state`, not offered over MCP): `record_loan_details` (Document Reader), `record_recommendation` and `choose_next_step` (Planner).
 
 Values only the person can give, the lender's conversion fee and the expected investment return, are **not tool inputs**. The tool reads them from what the person told us and refuses until they have given them (ADR 0001).
 
