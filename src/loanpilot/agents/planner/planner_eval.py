@@ -17,7 +17,7 @@ from ...service import LoanPilotService
 from ...store import _plain
 from ...tools import ToolError
 from ...workflow.routing import PLANNER, Route
-from .agent import PlannerRequest, PlannerSession
+from .planner import PlannerRequest, PlannerSession
 
 REPORT = Path(__file__).resolve().parents[4] / "Agents" / "planner" / "reports" / "accuracy-report.md"
 DEMO = {"DC03": ("LN00003", "prepay"), "DC04": ("LN00004", "prepay"), "DC05": ("LN00005", "rate"), "DC08": ("LN00010", "prepay")}

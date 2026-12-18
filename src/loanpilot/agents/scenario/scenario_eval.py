@@ -14,7 +14,7 @@ from ...agent import Budget, HandOverNeeded, RunLog
 from ...llm import FakeClient, LLMResponse, ToolCall, Usage
 from ...service import LoanPilotService
 from ...store import KnownPersonalData
-from .agent import ScenarioRequest, run_scenario_agent, scenario_runtime
+from .scenario import ScenarioRequest, run_scenario_agent, scenario_runtime
 
 REPORT = Path(__file__).resolve().parents[4] / "Agents" / "scenario" / "reports" / "accuracy-report.md"
 DEMO = {"DC01": "LN00001", "DC02": "LN00002", "DC03": "LN00003", "DC04": "LN00004", "DC05": "LN00005", "DC06": "LN00006", "DC07": "LN00007", "DC08": "LN00010"}

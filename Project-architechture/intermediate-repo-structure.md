@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 380 tracked files in 111 folders.
+Totals: 382 tracked files in 111 folders.
 
 ## Top level
 
@@ -859,7 +859,7 @@ Agent 1 code: reader, confirmation state machine, offline reader, evaluation, we
 | File | What it is |
 |---|---|
 | [`__init__.py`](../src/loanpilot/agents/planner/__init__.py) | Agent 4, the Planner: picks the best of the options the Scenario agent priced, says why, and proposes it. The person decides. |
-| [`agent.py`](../src/loanpilot/agents/planner/agent.py) | The Planner (agent 4): priced options in, one recommended option per decision out. |
+| [`planner.py`](../src/loanpilot/agents/planner/planner.py) | The Planner (agent 4): priced options in, one recommended option per decision out. |
 | [`planner_eval.py`](../src/loanpilot/agents/planner/planner_eval.py) | Does the Planner always name a priced option, and always the engine's own first choice? (role card: "Done when") |
 | [`ranking.py`](../src/loanpilot/agents/planner/ranking.py) | The Planner's decisions and the engine's own ranking of them: pure code, no AI. |
 
@@ -868,7 +868,7 @@ Agent 1 code: reader, confirmation state machine, offline reader, evaluation, we
 | File | What it is |
 |---|---|
 | [`__init__.py`](../src/loanpilot/agents/scenario/__init__.py) | Agent 3, the Scenario agent: when something changes, set up the "what if" options and have the engine price each one. |
-| [`agent.py`](../src/loanpilot/agents/scenario/agent.py) | The Scenario agent (agent 3): an event comes in, priced "what if" options come out. |
+| [`scenario.py`](../src/loanpilot/agents/scenario/scenario.py) | The Scenario agent (agent 3): an event comes in, priced "what if" options come out. |
 | [`scenario_eval.py`](../src/loanpilot/agents/scenario/scenario_eval.py) | Does the Scenario agent's options table equal the engine's, for every open loan? (role card: "Done when") |
 
 ### `src/loanpilot/dataset/`
@@ -965,6 +965,7 @@ Tests, mirroring `src/`.
 | File | What it is |
 |---|---|
 | [`test_planner.py`](../tests/agents/planner/test_planner.py) | The Planner (plan item 4.3), tested on the fake client: the Scenario agent prices (scripted), the Planner recommends (scripted). |
+| [`test_planner_accuracy.py`](../tests/agents/planner/test_planner_accuracy.py) | Planner, "done when": only the engine's first choice can ever be recommended (role card; plan item 4.3). |
 | [`test_ranking.py`](../tests/agents/planner/test_ranking.py) | The Planner's ranking is pure code: given priced options and a goal, the engine's order, with flags and 'close' options. |
 
 ### `tests/agents/scenario/`
@@ -972,6 +973,7 @@ Tests, mirroring `src/`.
 | File | What it is |
 |---|---|
 | [`test_scenario.py`](../tests/agents/scenario/test_scenario.py) | The Scenario agent (plan item 4.2), tested on the fake client: no internet, no real AI. |
+| [`test_scenario_accuracy.py`](../tests/agents/scenario/test_scenario_accuracy.py) | Scenario agent, "done when": every option in the agent's table equals the engine's figures (role card; plan item 4.2). |
 
 ### `tests/mcp_server/`
 

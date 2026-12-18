@@ -426,12 +426,3 @@ def test_every_step_is_logged_and_the_cost_counted(tmp_path, svc):
     entries = log.entries("p-log")
     assert any(e["skill"] == "record_recommendation" and e["status"] == "ok" for e in entries) and out.cost > 0
 
-
-# ---------------------------------------------------------------- "done when": always the engine's first choice
-def test_on_the_demo_loans_and_a_spread_of_loans_only_the_engines_first_choice_is_ever_accepted():
-    from loanpilot.agents.planner.planner_eval import DEMO, run
-    svc = LoanPilotService()
-    sample = [l for l, _ in DEMO.values()] + [l for i, l in enumerate(svc.loans) if i % 30 == 0 and Decimal(svc.loans[l]["outstanding_principal_inr"]) > 0]
-    r = run(sample)
-    assert r["problems"] == [] and r["tried"] > 0 and r["accepted"] + r["all_flagged"] == r["decisions"]
-    assert r["demo"]["DC07"].startswith("put the money into LN00009")  # the 20.45% personal loan first
