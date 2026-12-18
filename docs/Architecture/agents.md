@@ -63,7 +63,7 @@ Spec, tickets, prototype, reports and Roast Room: [Agents/document-reader/](../.
 **Stops when:** a scenario fails (it is recorded and the rest carry on), the base case fails, the EMI is too low to repay the loan, the cost cap is reached.
 **Tests (31, fake client):** a rate rise on DC05; a bonus on DC04 with and without the return; an income drop; a failing scenario recorded, not hidden; base case failure, negative amortisation and the cost cap hand over; another borrower's loan and an amount the person did not give are refused; the note's numbers are checked. Accuracy: all 1,483 loans, 11,188 options, none differ from the engine's.
 
-**How it works** (`src/loanpilot/agents/scenario/agent.py`): the AI picks tools; code builds the options table from their results, enforces the person's values, and decides `ready`, `needs_information` or `handed_over` (D-042). Spec, tickets and reports: [Agents/scenario/](../../Agents/scenario/README.md).
+**How it works** (`src/loanpilot/agents/scenario/scenario.py`): the AI picks tools; code builds the options table from their results, enforces the person's values, and decides `ready`, `needs_information` or `handed_over` (D-042). Spec, tickets and reports: [Agents/scenario/](../../Agents/scenario/README.md).
 
 ## 4. Planner
 

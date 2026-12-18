@@ -27,7 +27,7 @@ from ...store import KnownPersonalData, Store, _plain
 from ...tools import Tool, ToolError, ToolRegistry
 from ...workflow.routing import EXPLAINER, HANDOVER, PLANNER, SCENARIO, Route, route_tool
 from ..common import EventTap, given_amount, guarded, own_borrower, own_loan, unmatched_numbers
-from ..scenario.agent import SCENARIO_EVENTS, ScenarioOutcome
+from ..scenario.scenario import SCENARIO_EVENTS, ScenarioOutcome
 from .ranking import CHOICE_TOOLS, DEFAULT_GOAL, GOALS, Candidate, Decision, DecisionBook, close_with, engine_order
 
 MAX_REASONS, MAX_REASON_CHARS = 5, 400

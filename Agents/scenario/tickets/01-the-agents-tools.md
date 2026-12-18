@@ -13,4 +13,4 @@
 
 ## Comments
 
-Done 18 Dec 2026. `scenario_registry` in `src/loanpilot/agents/scenario/agent.py`.
+Done 18 Dec 2026. `scenario_registry` in `src/loanpilot/agents/scenario/scenario.py`.
