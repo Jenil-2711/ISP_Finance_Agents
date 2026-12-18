@@ -1,6 +1,6 @@
 # Testing
 
-The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 902 tests were collected and passed on 18 December 2026 (703 before the Scenario agent and the Planner; the independent reviews, the custom what-ifs and the new tool brought the rest; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
+The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 1,029 tests were collected and passed on 18 December 2026 (703 before the Scenario agent and the Planner; the independent reviews, the custom what-ifs and the new tool brought the rest; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
 
 ## Test layers
 
@@ -37,6 +37,7 @@ The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE
 | `agents/document_reader/` | 103 + 1 + 18 | Reader, confirmation, accuracy run, web screen |
 | `agents/scenario/` | 51 | Priced options equal the engine's, the person's own what-ifs, stops, guards, personal data |
 | `agents/refinance_monitor/` | 51 | The engine's verdict only, the evidence rules, the fee asked for, what changed, guards, stops, Negotiate on made-up results |
+| `agents/explainer/` | 127 | Slots filled by code, 20 ways round the number check and 30 round the forbidden phrases, the sentence rules, fixed sentences, hand-over table, DC08 with its real rule note |
 | `agents/planner/` | 85 | Only the engine's first choice, reasons in words only, flagged options, income, loan order, route, stops |
 | `test_secret_scan.py` | 31 | The secret scanner and a clean repository |
 | `test_repo_map.py`, `test_package.py` | 1 + 1 | The repository map lists every tracked file; the package has a version |
@@ -174,6 +175,7 @@ Checksums of v1 and v1.1 match; regeneration is byte-identical; every effective 
 | 16 Dec 2026 | MCP server and tool safety | Findings fixed; tests went from 596 to 702 |
 | 18 Dec 2026 | Scenario agent (own review, no outside reviewer yet) | Unused code removed; one test placeholder replaced by a real test; tests went from 703 to 734 |
 | 18 Dec 2026 | Planner (own review and a mutation check) | Income-drop tests only reached the hand-over branch: rewritten to pin each outcome; every enforcement rule has a test that fails without it; tests went from 734 to 788 |
+| 18 Dec 2026 | Explainer: independent review | 2 High findings (loans with a rule-breach note could not be explained; a real figure on the wrong claim) and 8 others, all fixed or stated as limits ([review](../../Agents/explainer/reports/review.md)); 31 enforcement rules broken on purpose are caught; tests went from 902 to 1,029 |
 | 18 Dec 2026 | Refinance Monitor: independent review | 9 real findings and 1 extra, all fixed with tests ([review](../../Agents/refinance-monitor/reports/review.md)); 25 enforcement rules broken on purpose are caught; tests went from 851 to 902 |
 | 18 Dec 2026 | Scenario agent and Planner: independent reviews | 21 findings, all fixed with tests ([Scenario](../../Agents/scenario/reports/review.md), [Planner](../../Agents/planner/reports/review.md)); 14 of 14 enforcement rules broken on purpose are caught; tests went from 788 to 851 |
 

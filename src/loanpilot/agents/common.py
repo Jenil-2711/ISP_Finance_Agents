@@ -2,6 +2,8 @@
 Shared so the Scenario agent and the Planner enforce exactly the same rules.
 """
 
+import re
+import unicodedata
 from decimal import Decimal
 
 from ..missing import MissingInformation
@@ -74,3 +76,21 @@ class EventTap:
             else:
                 failed.append((e["tool"], e["error"]))
         return needs, failed
+
+
+# ---------------------------------------------------------------- numbers in the AI's words (the Planner's reasons, the Explainer's sentences)
+_NUMBER_WORDS = re.compile(
+    r"\b(zero|nil|nought|none|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|"
+    r"forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|lakhs?|lacs?|crores?|crs?|score|decades?|gross|couple|pair|"
+    r"half|halves|halved|thirds?|quarters?|fifths?|tenths?|\w+folds?|double[ds]?|twice|thrice|triple[ds]?|dozens?|percent|per[\s\-]*cent|basis[\s\-]*points?|bps|k)\b", re.I)
+_ROMAN = re.compile(r"\b(?=[IVXLCDM]{2,}\b)M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})\b")  # capitals only: XII, MCM
+
+
+def numbers_in(text: str) -> list[str]:
+    """Anything in the text that is a number, or that could hide one: a digit (in any script), a fraction, a percent sign, a number word
+    (including quantity words such as 'couple' and 'decade'), a Roman numeral, an invisible character, or a letter outside plain English
+    (look-alike letters and other languages). The text is normalised first, so fullwidth and ligature forms are read as what they look like."""
+    text = unicodedata.normalize("NFKC", text)
+    found = [c for c in text if c.isnumeric() or c == "%" or unicodedata.category(c) == "Cf"]
+    found += [c for c in text if c.isalpha() and ord(c) > 127]  # not plain English letters: refused, so look-alikes and other languages cannot carry a number
+    return found + [m.group(0) for m in _NUMBER_WORDS.finditer(text)] + [m.group(0) for m in _ROMAN.finditer(text)]

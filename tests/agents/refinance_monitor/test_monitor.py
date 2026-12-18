@@ -98,7 +98,7 @@ def test_dc06_names_the_teaser_and_still_says_stay(tmp_path, svc):
     assert "call compare_loan_offers" in error_text(client, 3)  # offers were checked and none passed: the teaser must not be missed
     (v,) = out.verdicts
     assert v.verdict == "Stay" and v.reasons[0] == "No lower-rate offer passes the break-even check."
-    assert "OF0211 is a teaser offer" in v.teaser_note and "the cheapest on total cost" in v.teaser_note and "fee of ₹15000.00" in v.teaser_note
+    assert "OF0211 is a teaser offer" in v.teaser_note and "the cheapest on total cost" in v.teaser_note and "fee of ₹15,000" in v.teaser_note
     assert "rests on the teaser's terms" in v.teaser_note and "Switching does not pass the checks today." in v.teaser_note
 
 

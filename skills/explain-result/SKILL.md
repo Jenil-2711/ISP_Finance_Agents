@@ -9,7 +9,7 @@ description: Turn the engine's results into a short, plain explanation that quot
 |---|---|
 | **Group** | H. Explaining and deciding |
 | **Done by** | AI |
-| **Engine code** | Planned (Day 8): the Explainer agent. |
+| **Engine code** | Planned (Day 8): the Explainer agent. Built 18 Dec 2026 in `src/loanpilot/agents/explainer/` (no engine code of its own): the AI writes the sentences and code fills every figure from the engine's result through a slot. |
 
 ## When to use
 
@@ -25,7 +25,7 @@ description: Turn the engine's results into a short, plain explanation that quot
 ## Steps
 
 1. Start with the answer in one sentence.
-2. Give the key numbers exactly as the engine returned them; never round differently or recalculate.
+2. Give the key numbers exactly as the engine returned them; never round differently or recalculate. (Write each as a slot, for example `{d1.rec.emi}`; code fills the engine's exact value.)
 3. Cite the source of each number: data file and row, document line, or rule.
 4. State the assumptions (for example "the repo rate stays at today's level").
 5. List the options and what each costs; say what the person needs to decide.

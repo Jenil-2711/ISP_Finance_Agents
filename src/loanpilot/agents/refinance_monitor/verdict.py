@@ -10,6 +10,7 @@ from datetime import date
 from decimal import Decimal
 
 from ...engine.refinance import prefer_same_lender, saving_after_cost
+from ...money import inr
 
 SWITCH, STAY, NEGOTIATE, WAIT = "Switch", "Stay", "Negotiate", "Wait"
 VERDICTS = (SWITCH, STAY, NEGOTIATE, WAIT)
@@ -57,9 +58,9 @@ def _teaser_note(ev: Evidence, verdict: str, best_id: str | None) -> str:
         return ""
     t = ev.comparison[0]
     nxt = ev.comparison[1] if len(ev.comparison) > 1 else None
-    note = (f"{t['offer_id']} is a teaser offer at {t['rate_pct']}%: the cheapest on total cost over the whole loan (₹{t['total_cost']}"
-            + (f" against ₹{nxt['total_cost']} for {nxt['offer_id']}" if nxt else "")
-            + f"), with a fee of ₹{t['processing_fee']} and other charges of ₹{t['other_charges']}. Its discount rests on the teaser's terms.")
+    note = (f"{t['offer_id']} is a teaser offer at {t['rate_pct']}%: the cheapest on total cost over the whole loan ({inr(t['total_cost'])}"
+            + (f" against {inr(nxt['total_cost'])} for {nxt['offer_id']}" if nxt else "")
+            + f"), with a fee of {inr(t['processing_fee'])} and other charges of {inr(t['other_charges'])}. Its discount rests on the teaser's terms.")
     if verdict == SWITCH and best_id != t["offer_id"]:
         note += f" This teaser does not pass the checks; the switch is to {best_id}."
     elif verdict != SWITCH:
@@ -87,7 +88,7 @@ def derive(loan_id: str, ev: Evidence) -> Verdict:
     best_net = saving_after_cost(Decimal(best["break_even"]["total_saving"]), Decimal(best["break_even"]["switching_cost"])) if best else None
     if rp_passes and prefer_same_lender(rp_net, best_net):
         reasons = [_sentence("asking your current lender to move this loan to its repo-linked rate passes the break-even check: " + rp["margin"]["reason"]),
-                   _sentence(f"after its own cost it saves ₹{rp_net}" + (f" against ₹{best_net} for the best transfer after its cost" if best else "") + ", and has no transfer fees")]
+                   _sentence(f"after its own cost it saves {inr(rp_net)}" + (f" against {inr(best_net)} for the best transfer after its cost" if best else "") + ", and has no transfer fees")]
         return Verdict(loan_id, NEGOTIATE, tuple(reasons), best_offer, _teaser_note(ev, NEGOTIATE, best["offer_id"] if best else None), False, (), None)
 
     if best:

@@ -14,8 +14,6 @@ The Planner never calculates a figure of its own and never decides: it proposes.
 """
 
 import json
-import re
-import unicodedata
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
@@ -29,20 +27,11 @@ from ...service import LoanPilotService
 from ...store import KnownPersonalData, Store, _plain
 from ...tools import Tool, ToolError, ToolRegistry
 from ...workflow.routing import EXPLAINER, HANDOVER, PLANNER, SCENARIO, Route, route_tool
-from ..common import EventTap, given_amount, guarded, own_borrower, own_loan
+from ..common import EventTap, given_amount, guarded, numbers_in, own_borrower, own_loan
 from ..scenario.scenario import SCENARIO_EVENTS, ScenarioOutcome
 from .ranking import CHOICE_TOOLS, DEFAULT_GOAL, GOALS, Candidate, Decision, DecisionBook, close_with, engine_order
 
 MAX_REASONS, MAX_REASON_CHARS = 5, 400
-_NUMBER_WORDS = re.compile(
-    r"\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|"
-    r"sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|lakhs?|crores?|half|halves|quarters?|double[ds]?|twice|thrice|triple[ds]?|dozens?|percent|per\s*cent)\b", re.I)
-
-
-def numbers_in(text: str) -> list[str]:
-    """Anything in the text that is a number: a digit (in any script), a fraction, a percent sign, a number word, or an invisible character that could hide one."""
-    found = [c for c in text if c.isnumeric() or c == "%" or unicodedata.category(c) == "Cf"]
-    return found + [m.group(0) for m in _NUMBER_WORDS.finditer(text)]
 
 SYSTEM = """You are the Planner of LoanPilot. You are given decisions the borrower can make, each with options that the calculation engine has already priced. For each decision you recommend exactly one option and say why. You never calculate, never invent an option and never decide for the person: you propose, and the person decides.
 How to work:

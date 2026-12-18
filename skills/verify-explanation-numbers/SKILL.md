@@ -29,7 +29,7 @@ description: Find every number in the AI's explanation and check it matches the 
 3. Match each number to an engine value of the same kind: money with money, percentages with percentages, counts with counts, dates with dates; a number with no unit matches money or counts, never a percentage (the same value written differently, such as ₹31,361.24 and 31361.24, matches).
 4. Flag any number written in words next to a unit ("twenty thousand rupees", "eighteen months", "a lakh", "half a percent"): explanations must use digits.
 5. Flag any number with no match.
-6. If any number fails, send the text back to the AI once with the list; if it fails again, hand over.
+6. If any number fails, send the text back to the AI with the list; after three failures in a row, hand over. (The Explainer writes figures as slots that code fills, so a failure here is rare: it is the second line of defence.)
 
 ## Output
 
@@ -37,7 +37,7 @@ description: Find every number in the AI's explanation and check it matches the 
 
 ## Stop and hand over if
 
-- Second failure: hand over to a person.
+- Third failure in a row: hand over to a person.
 
 ## Related skills
 
