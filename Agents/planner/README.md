@@ -1,15 +1,19 @@
 # Agent 4: Planner
 
-Given the decisions the borrower can make (each with options the calculation engine has priced), it recommends one option per decision and says why. It never calculates, never invents an option and never decides: it proposes, and the person decides. Code enforces that the recommendation is a priced option, is the engine's first choice under the person's goal, is not flagged ("stretched" or "not affordable"), and quotes only the engine's figures ([D-043](../../project-evolution/decisions.md)).
+Given the decisions the borrower can make (each with options the calculation engine has priced), it recommends one option per decision and says why. It never calculates, never invents an option and never decides: it proposes, and the person decides. Code enforces that the recommendation is a priced option, is the engine's first choice under the person's goal, is not flagged ("stretched" or "not affordable"), and carries only the engine's figures: the AI's reasons are words only ([D-043, D-044](../../project-evolution/decisions.md)).
 
 ## What is in this folder
 
 | Path | What it is |
 |---|---|
 | [role-card.md](role-card.md) | What it may and never does, its tools, how it is tested |
+| [grilling-log.md](grilling-log.md) | The design questions, each with a suggested answer, and what the person decided |
 | [spec.md](spec.md) | The specification: problem, solution, 14 user stories, decisions, tests, out of scope |
-| [tickets/](tickets/) | Five tracer-bullet tickets (01 to 05), all done |
-| [reports/accuracy-report.md](reports/accuracy-report.md) | On all 1,483 loans only the engine's first choice can be recommended (scripted stand-in for the AI) |
+| [tickets/](tickets/) | Seven tracer-bullet tickets (01 to 07), all done |
+| [prototype/](prototype/) | The throwaway prototype: three versions of the proposal screen (we chose A, "recommendation first") |
+| [screenshots/](screenshots/) | Placeholder: the real screens are built in L6 |
+| [reports/accuracy-report.md](reports/accuracy-report.md) | On every loan the engine prices, only the engine's first choice can be recommended (scripted stand-in for the AI) |
+| [reports/review.md](reports/review.md) | The independent review: 13 findings, all fixed |
 | [reports/retro.md](reports/retro.md) | The look-back on how we built it |
 
 ## Where the code, tests and data are

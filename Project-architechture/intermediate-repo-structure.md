@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 383 tracked files in 111 folders.
+Totals: 404 tracked files in 115 folders.
 
 ## Top level
 
@@ -185,8 +185,20 @@ Step 4: the build tickets, in order.
 | File | What it is |
 |---|---|
 | [`README.md`](../Agents/planner/README.md) | Agent 4: Planner |
+| [`grilling-log.md`](../Agents/planner/grilling-log.md) | Grilling log: how the Planner's design was decided |
 | [`role-card.md`](../Agents/planner/role-card.md) | Role card: Planner (agent 4) |
 | [`spec.md`](../Agents/planner/spec.md) | Spec: Planner (agent 4), version 1 |
+
+### `Agents/planner/prototype/`
+
+| File | What it is |
+|---|---|
+| [`PROTOTYPE-planner-proposal-throwaway.html`](../Agents/planner/prototype/PROTOTYPE-planner-proposal-throwaway.html) | PROTOTYPE (throwaway): the Planner's proposal |
+| [`a-recommendation-first-left-out.png`](../Agents/planner/prototype/a-recommendation-first-left-out.png) | Image |
+| [`a-recommendation-first.png`](../Agents/planner/prototype/a-recommendation-first.png) | Image |
+| [`b-ranked-list-loan-order.png`](../Agents/planner/prototype/b-ranked-list-loan-order.png) | Image |
+| [`b-ranked-list.png`](../Agents/planner/prototype/b-ranked-list.png) | Image |
+| [`c-one-decision-at-a-time.png`](../Agents/planner/prototype/c-one-decision-at-a-time.png) | Image |
 
 ### `Agents/planner/reports/`
 
@@ -194,6 +206,13 @@ Step 4: the build tickets, in order.
 |---|---|
 | [`accuracy-report.md`](../Agents/planner/reports/accuracy-report.md) | Planner: accuracy report |
 | [`retro.md`](../Agents/planner/reports/retro.md) | Look-back: building the Planner (18 Dec 2026) |
+| [`review.md`](../Agents/planner/reports/review.md) | Review of the Planner (18 December 2026) |
+
+### `Agents/planner/screenshots/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../Agents/planner/screenshots/README.md) | Screenshots |
 
 ### `Agents/planner/tickets/`
 
@@ -204,6 +223,8 @@ Step 4: the build tickets, in order.
 | [`03-stop-and-hand-over.md`](../Agents/planner/tickets/03-stop-and-hand-over.md) | 03: Stops |
 | [`04-route-and-rule-flags.md`](../Agents/planner/tickets/04-route-and-rule-flags.md) | 04: The route and the rule flags |
 | [`05-accuracy-sweep.md`](../Agents/planner/tickets/05-accuracy-sweep.md) | 05: Accuracy over every loan |
+| [`06-reasons-in-words-only.md`](../Agents/planner/tickets/06-reasons-in-words-only.md) | 06: Reasons in words only |
+| [`07-savings-route-and-safe-session.md`](../Agents/planner/tickets/07-savings-route-and-safe-session.md) | 07: Savings, the route and a safe session |
 
 ### `Agents/refinance-monitor/`
 
@@ -216,8 +237,18 @@ Step 4: the build tickets, in order.
 | File | What it is |
 |---|---|
 | [`README.md`](../Agents/scenario/README.md) | Agent 3: Scenario |
+| [`grilling-log.md`](../Agents/scenario/grilling-log.md) | Grilling log: how the Scenario agent's design was decided |
 | [`role-card.md`](../Agents/scenario/role-card.md) | Role card: Scenario (agent 3) |
 | [`spec.md`](../Agents/scenario/spec.md) | Spec: Scenario agent (agent 3), version 1 |
+
+### `Agents/scenario/prototype/`
+
+| File | What it is |
+|---|---|
+| [`PROTOTYPE-scenario-comparison-throwaway.html`](../Agents/scenario/prototype/PROTOTYPE-scenario-comparison-throwaway.html) | PROTOTYPE (throwaway): scenario comparison |
+| [`a-one-table.png`](../Agents/scenario/prototype/a-one-table.png) | Image |
+| [`b-cards.png`](../Agents/scenario/prototype/b-cards.png) | Image |
+| [`c-table-and-picture.png`](../Agents/scenario/prototype/c-table-and-picture.png) | Image |
 
 ### `Agents/scenario/reports/`
 
@@ -225,6 +256,13 @@ Step 4: the build tickets, in order.
 |---|---|
 | [`accuracy-report.md`](../Agents/scenario/reports/accuracy-report.md) | Scenario agent: accuracy report |
 | [`retro.md`](../Agents/scenario/reports/retro.md) | Look-back: building the Scenario agent (18 Dec 2026) |
+| [`review.md`](../Agents/scenario/reports/review.md) | Review of the Scenario agent (18 December 2026) |
+
+### `Agents/scenario/screenshots/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../Agents/scenario/screenshots/README.md) | Screenshots |
 
 ### `Agents/scenario/tickets/`
 
@@ -235,6 +273,8 @@ Step 4: the build tickets, in order.
 | [`03-stop-ask-hand-over.md`](../Agents/scenario/tickets/03-stop-ask-hand-over.md) | 03: Stop and ask, record failures, hand over |
 | [`04-check-the-note.md`](../Agents/scenario/tickets/04-check-the-note.md) | 04: Check the agent's note |
 | [`05-accuracy-sweep.md`](../Agents/scenario/tickets/05-accuracy-sweep.md) | 05: Accuracy over every loan |
+| [`06-custom-what-ifs.md`](../Agents/scenario/tickets/06-custom-what-ifs.md) | 06: The person's own what-ifs |
+| [`07-nothing-left-out-and-typed-stops.md`](../Agents/scenario/tickets/07-nothing-left-out-and-typed-stops.md) | 07: Nothing left out, and typed stops |
 
 ### `Project-architechture/`
 
@@ -437,6 +477,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`010-documentation-structure.md`](../project-evolution/010-documentation-structure.md) | 010. Documentation organised into six folders |
 | [`011-scenario-agent.md`](../project-evolution/011-scenario-agent.md) | 011. The Scenario agent |
 | [`012-planner-agent.md`](../project-evolution/012-planner-agent.md) | 012. The Planner agent |
+| [`013-agent-structure-and-reviews.md`](../project-evolution/013-agent-structure-and-reviews.md) | 013. One structure for every agent, and independent reviews of Scenario and Planner |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
