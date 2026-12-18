@@ -11,8 +11,8 @@ from pathlib import Path
 from .tools import ToolRegistry
 
 AGENTS_DIR = Path(__file__).resolve().parents[2] / "Agents"
-# Tools a run registers for itself (not in the base registry): the Document Reader's reporting tool and the route tool.
-RUN_TOOLS = ("record_loan_details", "choose_next_step")
+# Tools a run registers for itself (not in the base registry): the Document Reader's and the Planner's reporting tools and the route tool.
+RUN_TOOLS = ("record_loan_details", "record_recommendation", "choose_next_step")
 AGENTS = ("document-reader", "refinance-monitor", "scenario", "planner", "explainer")
 
 

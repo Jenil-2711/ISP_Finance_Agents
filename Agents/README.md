@@ -7,7 +7,7 @@ LoanPilot has five agents. Each one has a folder here for everything about it th
 | 1 | **Document Reader** | Reads a sanction-letter PDF and shows the loan details, with proof, for the borrower to confirm | Built (demo reader; live AI not yet connected) | [document-reader/](document-reader/README.md) |
 | 2 | Refinance Monitor | Watches for rate changes, income changes, bonuses and better offers | Planned (role card written) | [refinance-monitor/role-card.md](refinance-monitor/role-card.md) |
 | 3 | Scenario | Sets up the "what if" options and has the calculation engine price them | Built (scripted AI stand-in; live AI not yet connected) | [scenario/](scenario/README.md) |
-| 4 | Planner | Picks the best option and proposes it | Planned (role card written) | [planner/role-card.md](planner/role-card.md) |
+| 4 | Planner | Picks the best option and proposes it | Built (scripted AI stand-in; live AI not yet connected; refinance cases wait for agent 2) | [planner/](planner/README.md) |
 | 5 | Explainer | Explains the proposal in plain words, using only the engine's figures | Planned (role card written) | [explainer/role-card.md](explainer/role-card.md) |
 
 The tools the agents use are also offered through MCP: see [docs/mcp](../docs/mcp/README.md).

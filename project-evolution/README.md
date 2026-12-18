@@ -28,6 +28,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 009 | 16 Dec 2026 (Day 6) | [Evidence and records added](009-evidence-and-records.md) |
 | 010 | 16 Dec 2026 (Day 6) | [Documentation organised into Products, Design, Architecture, Engineering, Planning and decisions](010-documentation-structure.md) |
 | 011 | 18 Dec 2026 (Day 8) | [The Scenario agent](011-scenario-agent.md) |
+| 012 | 18 Dec 2026 (Day 8) | [The Planner agent](012-planner-agent.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 

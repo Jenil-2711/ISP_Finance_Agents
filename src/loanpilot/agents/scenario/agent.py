@@ -15,21 +15,20 @@ The agent never chooses the best option: that is the Planner's job.
 import json
 import re
 from dataclasses import dataclass, replace
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 from ...agent import Budget, HandOver, HandOverNeeded, RunLog, hand_over
 from ...engine_tools import build_registry
-from ...guards import verify_numbers
 from ...llm import MODEL_STRONG, LLMClient
-from ...missing import MissingInformation
+from ...missing import MissingInformation  # noqa: F401  (kept for callers that catch it)
 from ...role_cards import registry_for_agent
 from ...runtime import AgentRuntime
 from ...service import LoanPilotService
 from ...store import KnownPersonalData, Store
 from ...tools import ToolError, ToolRegistry
+from ..common import EventTap, given_amount, guarded, own_borrower, own_loan, same, unmatched_numbers
 
 SCENARIO_EVENTS = ("rate_change", "income_change", "bonus", "borrower_question")  # the events the route can send to Scenario (workflow/routing.py)
-HAND_OVER_MARKERS = ("the base case fails", "negative amortisation", "hand over")  # the engine's own words for "stop, a person must look"
 NOTE_LIMIT = 1500
 
 SYSTEM = """You are the Scenario agent of LoanPilot. When something changes in a borrower's life or loan, you choose which "what if" options are needed and have the calculation engine price each one with your tools. You never calculate, never choose the best option (the Planner does that) and never recommend.
@@ -116,59 +115,30 @@ def scenario_registry(svc: LoanPilotService, request: ScenarioRequest) -> ToolRe
         props = tool.input_schema.get("properties", {})
         checks = []
         if "loan_id" in props:
-            checks.append(lambda a: _own_loan(svc, request, a["loan_id"]))
+            checks.append(lambda a: own_loan(svc, request, a["loan_id"]))
         if "borrower_id" in props:
-            checks.append(lambda a: _own_borrower(request, a["borrower_id"]))
+            checks.append(lambda a: own_borrower(request, a["borrower_id"]))
         if name in ("replan_part_prepayment", "compare_prepay_vs_invest"):
-            checks.append(lambda a: _given_amount(request, a["amount"]))
+            checks.append(lambda a: given_amount(request, a["amount"]))
         if name == "replan_income_change":
             checks.append(lambda a: _given_income(request, a["new_monthly_income"]))
         if name == "replan_rate_change":
             checks.append(lambda a: _given_fixed_rate(request, a.get("fixed_rate_pct")))
-        tools.append(replace(tool, fn=_guarded(tool.fn, checks)) if checks else tool)
+        tools.append(replace(tool, fn=guarded(tool.fn, checks)) if checks else tool)
     reg = ToolRegistry(tools)
     reg.service = svc
     return reg
 
 
-def _guarded(fn, checks):
-    def run(**args):
-        for check in checks:
-            check(args)
-        return fn(**args)
-    return run
-
-
-def _own_loan(svc, request, loan_id):
-    if svc.borrower_of(loan_id) != request.borrower_id:
-        raise ToolError(f"{loan_id} is not a loan of borrower {request.borrower_id}; ask only about this borrower's loans")
-
-
-def _own_borrower(request, borrower_id):
-    if borrower_id != request.borrower_id:
-        raise ToolError(f"ask only about borrower {request.borrower_id}")
-
-
-def _same(a, b) -> bool:
-    return Decimal(str(a)) == Decimal(str(b))
-
-
-def _given_amount(request, amount):
-    if not request.amounts:
-        raise MissingInformation("the amount the person wants to prepay or invest", "The person has not named one. Ask them; never pick an amount.")
-    if not any(_same(amount, a) for a in request.amounts):
-        raise ToolError(f"{amount} is not an amount the person gave; use one of: {', '.join(str(a) for a in request.amounts)}")
-
-
 def _given_income(request, income):
     if request.new_monthly_income is None:
         raise MissingInformation("the person's new monthly income", "The person has not given it. Ask them; never assume one.")
-    if not _same(income, request.new_monthly_income):
+    if not same(income, request.new_monthly_income):
         raise ToolError(f"{income} is not the income the person gave ({request.new_monthly_income})")
 
 
 def _given_fixed_rate(request, rate):
-    if rate is not None and (request.fixed_rate_pct is None or not _same(rate, request.fixed_rate_pct)):
+    if rate is not None and (request.fixed_rate_pct is None or not same(rate, request.fixed_rate_pct)):
         raise ToolError("a fixed rate can only be priced if the person gave it; leave fixed_rate_pct out")
 
 
@@ -182,35 +152,12 @@ def run_scenario_agent(request: ScenarioRequest, svc: LoanPilotService, runtime:
     """Run the agent. Raises HandOverNeeded when it must stop; use `run_or_hand_over` to save a checkpoint too."""
     if request.loan_id:
         svc.loan_row(request.loan_id)
-        _own_loan(svc, request, request.loan_id)
+        own_loan(svc, request, request.loan_id)
     svc.borrower_row(request.borrower_id)
-    events: list[dict] = []
-    previous = runtime.observer
-
-    def watch(event: dict) -> None:
-        events.append(event)
-        if previous:
-            previous(event)
-
-    runtime.observer = watch
-    try:
+    with EventTap(runtime) as tap:
         result = runtime.run(run_id, SYSTEM, request.text(), agent="scenario")
-    finally:
-        runtime.observer = previous
-
     results = _distinct(result.tool_results)
-    needs, failed = [], []
-    for e in events:
-        if e["kind"] != "tool_error":
-            continue
-        if e.get("needs"):
-            item = (e["needs"], "I cannot price this without it. Please ask the person; it is never assumed, not even zero.")
-            if item not in needs:
-                needs.append(item)
-        elif any(m in e["error"] for m in HAND_OVER_MARKERS):
-            raise HandOverNeeded("a calculation could not be completed: " + e["error"], e["tool"], "a person must look at this loan")
-        else:
-            failed.append((e["tool"], e["error"]))
+    needs, failed = tap.sort_errors()
 
     options: list[PricedOption] = []
     for r in results:
@@ -311,68 +258,9 @@ def _check_note(text: str, results: list[dict], request: ScenarioRequest) -> tup
         return "", ()
     if len(text) > NOTE_LIMIT:
         return "", (f"the note is longer than {NOTE_LIMIT} characters, so it was removed",)
-    money, percent, counts, dates = _figures(results, request)
-    check = verify_numbers(text, money=money, percent=percent, counts=counts, dates=dates)
-    if check.passed:
-        return text, ()
-    return "", tuple(f"the note was removed: {f.text!r} is not a figure from the engine" for f in check.unmatched)
+    given = tuple(request.amounts) + ((request.new_monthly_income,) if request.new_monthly_income is not None else ())
+    bad = unmatched_numbers(text, results, given, (request.fixed_rate_pct,) if request.fixed_rate_pct is not None else ())
+    return ("", tuple(f"the note was removed: {n!r} is not a figure from the engine" for n in bad)) if bad else (text, ())
 
 
-def _dec(v) -> Decimal | None:
-    if isinstance(v, bool):
-        return None
-    try:
-        return Decimal(str(v))
-    except InvalidOperation:
-        return None
-
-
-def _figures(results: list[dict], request: ScenarioRequest):
-    """Every figure the engine returned (by kind, from its key), plus what the person gave. Numbers inside names and notes count for every kind."""
-    from datetime import date
-    money: set[Decimal] = set()
-    percent: set[Decimal] = set()
-    counts: set[Decimal] = set()
-    dates: set = set()
-
-    def loose(s: str):
-        for m in re.findall(r"\d[\d,]*\.?\d*", s):
-            d = _dec(m.replace(",", ""))
-            if d is not None:
-                money.add(d), percent.add(d), counts.add(d)
-
-    def walk(node, key=""):
-        if isinstance(node, dict):
-            for k, v in node.items():
-                walk(v, str(k))
-        elif isinstance(node, list):
-            for v in node:
-                walk(v, key)
-        elif isinstance(node, str):
-            try:
-                dates.add(date.fromisoformat(node))
-                return
-            except ValueError:
-                pass
-            d = _dec(node)
-            if d is not None and re.fullmatch(r"-?\d+(\.\d+)?", node):
-                (percent if "pct" in key else counts if "month" in key else money).add(d)
-            else:
-                loose(node)
-        elif isinstance(node, (int, float)) and not isinstance(node, bool):
-            d = _dec(node)
-            (percent if "pct" in key else counts if "month" in key else money).add(d)
-
-    for r in results:
-        walk(r["result"])
-        walk(r["arguments"])
-    for a in request.amounts:
-        money.add(a)
-    for v in (request.new_monthly_income,):
-        if v is not None:
-            money.add(v)
-    if request.fixed_rate_pct is not None:
-        percent.add(request.fixed_rate_pct)
-    counts |= {d.copy_abs() for d in counts}  # a change in months can be written without its sign
-    money |= {d.copy_abs() for d in money}
-    return money, percent, {int(c) for c in counts if c == c.to_integral_value()}, dates
+options_in = _options_in  # public name: the Planner groups the Scenario agent's tool results into decisions with it

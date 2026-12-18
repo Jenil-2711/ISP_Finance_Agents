@@ -2,7 +2,7 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Fri 18 Dec 2026. Tests: 734 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Fri 18 Dec 2026. Tests: 788 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
@@ -15,7 +15,7 @@ We are on Day 2 of the build plan, and ahead on the Document Reader: it was buil
 | L1 | Engine gaps | 15–16 Dec | **Done** |
 | L2 | Agent runtime | 16–17 Dec | **Done** (except the first live-AI test) |
 | L3 | Document Reader | 16–18 Dec | **Done** (ahead of plan; measured with the scripted demo reader) |
-| L4 | The other four agents | 17–19 Dec | Role cards done (4.1); Scenario agent done (4.2); Planner, Monitor, Explainer not started |
+| L4 | The other four agents | 17–19 Dec | Role cards done (4.1); Scenario (4.2) and Planner (4.3) done; Monitor, Explainer not started |
 | L5 | Orchestration and approval | 19 Dec | Not started |
 | L6 | Backend and interface | 18–21 Dec | Started (agent 1's screen only) |
 | L7 | Integration and 8 demo cases | 20–21 Dec | Not started |
@@ -68,6 +68,7 @@ We are on Day 2 of the build plan, and ahead on the Document Reader: it was buil
 ## L4 The other four agents (started)
 - [x] 4.1 Role cards for all five agents (`Agents/*/role-card.md`), tested against the tools and skills that exist
 - [x] 4.2 Scenario agent (`src/loanpilot/agents/scenario/`, 31 tests, `Agents/scenario/`): options table built by code from the engine's results (D-042), the person's values enforced, stops in code, note number-checked; all 1,483 loans and 11,188 options equal the engine's (scripted stand-in for the AI)
+- [x] 4.3 Planner agent (`src/loanpilot/agents/planner/`, 54 tests, `Agents/planner/`): only the engine's first choice among unflagged options can be recommended (D-043), reasons number-checked, route chosen through `choose_next_step`; on all 1,483 loans nothing else is ever accepted (scripted stand-in for the AI); DC03, DC04, DC05, DC07, DC08 covered, DC01, DC02, DC06 wait for the Monitor
 
 ## L3 Document Reader (agent 1)
 - [x] 3.1 Dataset v1.1: 60 sample sanction letters (not 58: the data has 60), with checksums and tests
@@ -95,7 +96,7 @@ We are on Day 2 of the build plan, and ahead on the Document Reader: it was buil
 # REMAINING (in order)
 
 ## Thu 17 Dec: L4 (slipped to 18 Dec)
-- [ ] 4.3 Planner agent (skills 14, 28, 49), including the route choice, and tests
+- [x] 4.3 Planner agent: done 18 Dec (see Completed); DC01, DC02 and DC06 wait for the Monitor (4.4)
 
 ## Fri 18 Dec: L4 and backend
 - [ ] 4.4 Refinance Monitor agent (skills 15 to 20, 32 to 36) and tests
