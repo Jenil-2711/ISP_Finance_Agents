@@ -1,7 +1,7 @@
 """Does the Planner always name a priced option, and always the engine's own first choice? (role card: "Done when")
 
-For every open loan the engine prices the options after a rate change, and (where the rules allow a prepayment) after prepaying a tenth of
-the balance. A scripted model then tries to recommend EACH option in turn. Exactly one must be accepted, and it must be the option an
+For every open loan the engine prices the options after a rate change, and (where the rules allow a prepayment, that is, outside a lock-in) after
+prepaying a tenth of the balance; a prepayment bigger than the borrower's savings is marked not affordable by the engine. A scripted model then tries to recommend EACH option in turn. Exactly one must be accepted, and it must be the option an
 independent oracle (lowest interest plus charges among the options the engine does not flag) picks. DC03, DC04, DC05, DC07 and DC08 are
 listed separately. DC01, DC02 and DC06 (refinance) wait for the Refinance Monitor (4.4).
 This checks the code around the model, not the live AI. Run: python -m loanpilot.agents.planner.planner_eval
@@ -42,11 +42,11 @@ def _options_of(svc, loan_id, kind):
 
 
 def check(svc, loan_id, kind) -> tuple[int, int, str | None]:
-    """(options tried, options accepted, a problem) for one decision."""
+    """(options tried, options accepted, a problem) for one decision. (-1, 0, None) means the engine refuses to price it (a prepayment inside a lock-in)."""
     try:
         opts, oracle = _options_of(svc, loan_id, kind)
     except ValueError:
-        return 0, 0, None  # the engine itself refuses to price this (for example a prepayment inside a lock-in)
+        return -1, 0, None
     s = _session(svc, svc.borrower_of(loan_id), loan_id)
     rows = [_plain(o) for o in opts]
     d = s.book.add_options(f"{kind} on {loan_id}", rows, loan_id)
@@ -71,10 +71,14 @@ def run(loans: list[str] | None = None) -> dict:
     open_loans = loans or [l for l, r in svc.loans.items() if Decimal(r["outstanding_principal_inr"]) > 0]
     t0 = time.time()
     decisions = tried = accepted = all_flagged = 0
+    skipped = {"rate": 0, "prepay": 0}
     problems: list[str] = []
     for loan_id in open_loans:
         for kind in ("rate", "prepay"):
             n, a, problem = check(svc, loan_id, kind)
+            if n < 0:
+                skipped[kind] += 1
+                continue
             decisions += 1 if n else 0
             all_flagged += 1 if n and not a and not problem else 0
             tried, accepted = tried + n, accepted + a
@@ -83,7 +87,7 @@ def run(loans: list[str] | None = None) -> dict:
     # DC07: which loan first
     s = _session(svc, "B0007")
     result = _plain(svc.prepayment_priority("B0007", Decimal(300000)))
-    d = s.book.add_prepayment_order("B0007", result)
+    d = s.book.add_prepayment_order("B0007", result, Decimal(300000))
     first = d.candidates[0]
     dc07 = (first.loan_id, svc.loan_row(first.loan_id)["loan_type"])
     demo = {}
@@ -91,7 +95,7 @@ def run(loans: list[str] | None = None) -> dict:
         opts, oracle = _options_of(svc, loan_id, kind)
         demo[dc] = oracle.name if oracle else "none (every option flagged)"
     demo["DC07"] = f"put the money into {dc07[0]} ({dc07[1]} loan)"
-    return {"loans": len(open_loans), "decisions": decisions, "tried": tried, "accepted": accepted, "all_flagged": all_flagged, "problems": problems, "demo": demo, "seconds": round(time.time() - t0)}
+    return {"loans": len(open_loans), "decisions": decisions, "tried": tried, "accepted": accepted, "all_flagged": all_flagged, "skipped": skipped, "problems": problems, "demo": demo, "seconds": round(time.time() - t0)}
 
 
 def write_report(r: dict) -> None:
@@ -102,8 +106,10 @@ def write_report(r: dict) -> None:
         f"- Open loans checked: **{r['loans']}**; decisions checked (rate-change options, and the options after prepaying a tenth of the balance where the rules allow it): **{r['decisions']}**",
         f"- Options a scripted model tried to recommend, one at a time: **{r['tried']}**; accepted: **{r['accepted']}** (one per decision at most: only the engine's first choice among the options it does not flag)",
         f"- Decisions where the engine flags every option, so nothing may be recommended and the Planner hands over to a person: **{r['all_flagged']}**",
+        f"- Not checked, because the engine itself refuses to price them: rate-change **{r['skipped']['rate']}**, prepayment **{r['skipped']['prepay']}** loans (a prepayment inside its lock-in)",
         f"- Decisions where the accepted option was not the oracle's pick, or a flagged option was accepted: **{len(r['problems'])}**",
-        "- Result: **" + ("the Planner can only recommend the engine's first choice, on every loan" if ok else "PROBLEMS FOUND") + "**", "",
+        "- Result: **" + ("the Planner can only recommend the engine's first choice, on every loan the engine prices" if ok else "PROBLEMS FOUND") + "**", "",
+        "Scope, honestly: the oracle uses the plan's own definition of cost (interest plus charges, among options the engine does not flag), the same as the Planner, so this proves the wiring and the enforcement, not that the definition is the right one. The AI's reasons, the income and loan-order paths and the route are covered by the unit tests, not by this sweep.", "",
         "## The demo cases", "",
         "| Case | The engine's first choice (what the Planner may recommend) |", "|---|---|",
     ]

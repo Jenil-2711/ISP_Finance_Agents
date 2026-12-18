@@ -72,7 +72,7 @@ Try it without Claude:
 python3 -m loanpilot.mcp_server.demo_client
 ```
 
-It starts the server, lists the 25 tools, calls three, and shows one call refused because the person has not given the lender's fee. Safety layers and the server card: [docs/mcp](../mcp/README.md).
+It starts the server, lists the 26 tools, calls three, and shows one call refused because the person has not given the lender's fee. Safety layers and the server card: [docs/mcp](../mcp/README.md).
 
 ## Rebuild generated material
 

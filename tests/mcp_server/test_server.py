@@ -29,7 +29,7 @@ def test_the_server_offers_every_read_only_tool_and_announces_each_as_read_only(
         async with Client(build_server(registry)) as c:
             return await c.list_tools()
     tools = run(go())
-    assert sorted(t.name for t in tools) == offered_tools(registry) and len(tools) == 25
+    assert sorted(t.name for t in tools) == offered_tools(registry) and len(tools) == 26
     for t in tools:
         a = t.annotations
         assert a.read_only_hint is True and a.destructive_hint is False and a.open_world_hint is False and a.idempotent_hint is True, t.name
@@ -87,7 +87,7 @@ def test_an_impossible_result_is_refused_not_passed_on(registry, monkeypatch):
 
 def test_the_demo_client_runs_against_a_real_server_process():
     seen = run(demo())  # starts `python -m loanpilot.mcp_server` and talks to it over stdio
-    assert len(seen["tools"]) == 25 and seen["all_read_only"] is True
+    assert len(seen["tools"]) == 26 and seen["all_read_only"] is True
     assert seen["dc05_months_left"] == 171 and seen["dc01_best_offer"] == "OF0211" and seen["dc01_break_even_month"] == 15
     assert "never assume it" in seen["refused_without_the_fee"]
 
@@ -96,4 +96,4 @@ def test_the_server_starts_with_the_documented_command():
     async def go():
         async with Client(StdioTransport(command=sys.executable, args=["-m", "loanpilot.mcp_server"])) as c:
             return len(await c.list_tools())
-    assert run(go()) == 25
+    assert run(go()) == 26

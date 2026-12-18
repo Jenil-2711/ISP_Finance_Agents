@@ -50,7 +50,7 @@ flowchart LR
 |---|---|---|
 | Calculation engine, rules R1 to R8 (R8, GST, on secondary sources only), guards, store, retry, hand-over, cost cap | `src/loanpilot/engine/`, `rules.py`, `guards.py`, `store.py`, `agent.py` | Built, 474+ tests |
 | Agent runtime (safe tool-calling loop, fake model client) | `llm.py`, `runtime.py`, `tools.py` | Built |
-| 25 tools (23 engine tools + 2 skill tools) | `engine_tools.py`, `service.py` | Built |
+| 26 tools (24 engine tools + 2 skill tools) | `engine_tools.py`, `service.py` | Built |
 | Skill loader | `skills.py` | Built |
 | Chart data for the screens | `engine/chartdata.py` | Built |
 | Tools as an MCP server, with a demo client | `mcp_server/` | Built |
@@ -137,7 +137,7 @@ Each runtime event is one JSON object: `{ "run_id", "case_id", "kind", ... }` wi
 Personal data masked before any model call · uploads, tool results and reported values screened for hidden instructions · an impossible tool result refused before the agent sees it · each agent holds only the tools on its role card · every number in an explanation checked against the engine, and rejected if it does not match exactly · a missing value is never assumed (ADR 0001) · nothing is decided without the person · any failure ends in a visible hand-over, never a guess · a cost cap per run and per day · the switch answer is shown as an estimate to confirm with the bank.
 
 ### 11. Tools, MCP and the gates
-The 25 tools are offered through MCP by `mcp_server/` (see [docs/mcp](mcp/README.md)): read-only, announced as such, behind the same gates as our own agents. Each tool has a card with an output line. Gates: inputs are checked against a strict schema; results are checked by `output_gates.py` (an impossible or oversized result is refused); each agent gets only the tools on its role card (`role_cards.py`); text inside tool results and reported values is screened for hidden instructions (`untrusted.py`). `.claude/settings.json` protects the frozen data and `.env`.
+The 26 tools are offered through MCP by `mcp_server/` (see [docs/mcp](mcp/README.md)): read-only, announced as such, behind the same gates as our own agents. Each tool has a card with an output line. Gates: inputs are checked against a strict schema; results are checked by `output_gates.py` (an impossible or oversized result is refused); each agent gets only the tools on its role card (`role_cards.py`); text inside tool results and reported values is screened for hidden instructions (`untrusted.py`). `.claude/settings.json` protects the frozen data and `.env`.
 
 ### 12. Configuration
 `.env` (never committed; `.env.example` lists the names): the API key, model prices and cost caps. With no key the Document Reader runs on its scripted demo reader and says so on screen; every other agent is tested on the fake client until the live AI is connected.

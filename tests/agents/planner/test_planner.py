@@ -12,6 +12,7 @@ import pytest
 
 from loanpilot.agent import Budget, RunLog
 from loanpilot.agents.planner import PlannerRequest, start_planner
+from loanpilot.agents.planner.planner import numbers_in
 from loanpilot.agents.scenario import ScenarioRequest, run_scenario_agent, scenario_runtime
 from loanpilot.engine.affordability import FLAGGED
 from loanpilot.llm import FakeClient, LLMResponse, ToolCall, Usage
@@ -161,28 +162,52 @@ def test_an_unknown_decision_and_a_second_recommendation_are_refused(tmp_path, s
     assert "already has a recommendation" in error_text(client, 2)
 
 
-@pytest.mark.parametrize("reasons, message", [
-    ((), "give 1 to 5 reasons"), (("a",) * 6, "give 1 to 5 reasons"), (("",), "give 1 to 5 reasons"), (("x" * 401,), "give 1 to 5 reasons"),
-    (("You would save ₹99,999 a year.",), "not from the engine's results"),
-    (("The EMI is ₹38,367 over 119 months.",), "not from the engine's results"),  # the engine said 38367.77: no rounding
-])
-def test_reasons_are_checked_before_they_are_recorded(tmp_path, svc, reasons, message):
+BYPASSES = [  # every one of these got past the old figure check; none may get past the words-only rule
+    "It saves twenty thousand.", "It saves about forty thousand in interest.", "Saves a million rupees.", "Saves ₹½ lakh.", "It ends 5k sooner.", "costs 1e5 less",
+    "It is 10 times cheaper", "cuts interest by half", "You would save ₹99,999 a year.", "The EMI is ₹38,367 over 119 months.", "It costs ₹2320968.92 in interest.",
+    "Interest is 100% lower.", "It is nine months shorter.", "it saves one lakh", "twice as fast", "It ends 7\u200b7 months sooner.", "saves ⅓ of it", "It saves १२ thousand",
+]
+
+
+@pytest.mark.parametrize("text", BYPASSES)
+def test_no_number_in_any_form_gets_into_a_reason(tmp_path, svc, text):
+    assert numbers_in(text)
+    _, client = run_with(tmp_path, svc, [rec("d1", "d1.2", reasons=(text,))])
+    assert "words only" in error_text(client)
+
+
+@pytest.mark.parametrize("text", ["Raising the EMI ends the loan sooner and costs the least interest.", "It is the cheapest over the whole loan, but the monthly payment is higher.",
+                                  "If the benchmark falls, keeping the current EMI may become the better choice."])
+def test_reasons_in_plain_words_are_accepted(text):
+    assert numbers_in(text) == []
+
+
+def test_the_word_one_is_refused_too_because_it_is_a_number_word():
+    assert numbers_in("No one option is a sure thing.") == ["one"]  # strict on purpose: a refused reason is rewritten in one more step
+
+
+@pytest.mark.parametrize("reasons, message", [((), "give 1 to 5 reasons"), (("a",) * 6, "give 1 to 5 reasons"), (("",), "give 1 to 5 reasons"), (("x" * 401,), "give 1 to 5 reasons")])
+def test_reasons_must_be_one_to_five_short_sentences(tmp_path, svc, reasons, message):
     _, client = run_with(tmp_path, svc, [rec("d1", "d1.2", reasons=reasons)])
     assert message in error_text(client)
 
 
-def test_exact_engine_figures_in_the_reasons_are_accepted(tmp_path, svc):
+def test_what_would_change_it_is_in_words_only_too(tmp_path, svc):
+    _, client = run_with(tmp_path, svc, [rec("d1", "d1.2", would_change_if=["If the rate fell by 7 points."])])
+    assert "words only" in error_text(client)
+    _, client = run_with(tmp_path, svc, [rec("d1", "d1.2", would_change_if=["A change in the benchmark."] * 6)])
+    assert "at most 5 things that would change it" in error_text(client)
+
+
+def test_the_engines_figures_are_shown_by_code_beside_the_words(tmp_path, svc):
     _, scenario = dc05(svc, tmp_path)
     o = svc.rate_change_options("LN00005")["options"][1]
-    reasons = (f"The EMI becomes ₹{o.emi} and the loan ends in {o.months} months, so it costs ₹{o.total_interest} in interest.",)
-    session, *_ = plan(tmp_path, svc, PlannerRequest("rate_change", "B0005", "LN00005", scenario=scenario), [rec("d1", "d1.2", reasons=reasons), go(EXPLAINER), say()])
+    session, *_ = plan(tmp_path, svc, PlannerRequest("rate_change", "B0005", "LN00005", scenario=scenario),
+                       [rec("d1", "d1.2", reasons=("Raising the EMI ends the loan sooner and costs the least interest.",)), go(EXPLAINER), say()])
     out = session.run("p")
-    assert out.recommendations[0].reasons == reasons
-
-
-def test_what_would_change_it_is_number_checked_too(tmp_path, svc):
-    out, client = run_with(tmp_path, svc, [rec("d1", "d1.2", would_change_if=["If the rate fell by 7%."])])
-    assert "not from the engine's results" in error_text(client)
+    f = out.recommendations[0].figures
+    assert (f["option"], f["emi"], f["months"], f["end_date"], f["total_interest"]) == (o.name, str(o.emi), str(o.months), str(o.end_date), str(o.total_interest))
+    assert f["total_cost"] == str(o.total_interest + o.extra_cost)  # the engine's own total, not the AI's
 
 
 # ---------------------------------------------------------------- flagged options and "no option is affordable"
@@ -238,7 +263,7 @@ def test_dc03_shows_the_prepayment_charge_in_the_option_it_recommends(tmp_path, 
     plan_ = svc.part_prepayment("LN00003", D(100000))["plan"]
     best = cheapest([plan_.no_prepayment, plan_.reduce_tenure, plan_.reduce_emi])
     charge = plan_.reduce_tenure.extra_cost
-    reasons = (f"Even after the ₹{charge} charge it costs less over the loan.",)
+    reasons = ("Even after the prepayment charge it costs less over the whole loan.",)
     session, *_ = plan(tmp_path, svc, PlannerRequest("borrower_question", "B0003", "LN00003", amounts=(D(100000),), scenario=scenario), [rec("d1", "d1.2", reasons=reasons), go(EXPLAINER), say()])
     out = session.run("p")
     assert out.recommendations[0].option.label == best.name and out.recommendations[0].option.figures["extra_cost"] == str(charge) and charge > 0
@@ -261,7 +286,7 @@ def test_dc07_puts_the_20_45_percent_personal_loan_first_and_refuses_any_other_o
     session, client, *_ = plan(tmp_path, svc, req, [
         call("prioritise_prepayment", borrower_id="B0007", amount=300000),
         rec("d1", "d1.2"),  # the home loan: the engine ranks it second
-        rec("d1", "d1.1", reasons=(f"Paying it down returns {expected[0].return_pct}% a year after its charge.",)),
+        rec("d1", "d1.1", reasons=("Paying it down returns the most each year after its charge.",)),
         go(EXPLAINER), say()])
     out = session.run("p-dc07")
     assert expected[0].loan_id == "LN00009"
@@ -426,3 +451,100 @@ def test_every_step_is_logged_and_the_cost_counted(tmp_path, svc):
     entries = log.entries("p-log")
     assert any(e["skill"] == "record_recommendation" and e["status"] == "ok" for e in entries) and out.cost > 0
 
+
+
+# ---------------------------------------------------------------- the independent review's findings (18 Dec)
+def test_the_planner_cannot_walk_the_route_past_its_own_step(tmp_path, svc):
+    out, client, route = run_route(tmp_path, svc, [go(EXPLAINER), go("number_check"), go(EXPLAINER)])
+    assert route.steps[-2:] == ["planner", "explainer"] and "number_check" not in route.steps  # the Explainer and the number check never ran, so they are not recorded
+    result = json.loads(client.calls[3]["messages"][-1]["content"][0]["content"])
+    assert result["accepted"] is False and "already explainer" in result["why"]
+    assert out.next_step == EXPLAINER and out.ready_for_explainer
+
+
+def test_options_priced_for_another_borrower_are_never_planned_on(tmp_path, svc):
+    _, scenario = dc05(svc, tmp_path)  # priced for B0005 / LN00005
+    session, client, log, _ = plan(tmp_path, svc, PlannerRequest("rate_change", "B0007", "LN00009", scenario=scenario), [say()])
+    out = session.run_or_hand_over("p", Store(tmp_path / "store"), log)
+    assert out.status == "handed_over" and "for borrower B0005, not B0007" in out.handover.reason and client.calls == []
+
+
+def test_a_prepayment_bigger_than_the_savings_cannot_be_recommended_but_not_prepaying_still_can(tmp_path, svc):
+    sreq = ScenarioRequest("borrower_question", "B0003", "LN00003", amounts=(D(300000),))  # B0003 holds 1,50,000
+    scenario = priced(svc, sreq, tmp_path, [call("replan_part_prepayment", loan_id="LN00003", amount=300000), say("done")])
+    session, client, *_ = plan(tmp_path, svc, PlannerRequest("borrower_question", "B0003", "LN00003", amounts=(D(300000),), scenario=scenario),
+                               [rec("d1", "d1.2"), rec("d1", "d1.1"), go(EXPLAINER), say()])
+    out = session.run("p")
+    assert "cannot be recommended: the engine marks it not affordable (The amount is more than the liquid savings" in error_text(client)
+    (r,) = out.recommendations
+    assert r.option.label == "no prepayment" and len(r.decision.blocked) == 2  # the two prepayments are listed as left out, with the reason
+
+
+def test_a_loan_order_for_more_than_the_savings_hands_over(tmp_path, svc):
+    req = PlannerRequest("borrower_question", "B0007", amounts=(D(900000),))  # B0007 holds 8,00,000
+    session, client, log, _ = plan(tmp_path, svc, req, [call("prioritise_prepayment", borrower_id="B0007", amount=900000), say("x")])
+    out = session.run_or_hand_over("p", Store(tmp_path / "store"), log)
+    assert out.status == "handed_over" and "no option is affordable" in out.handover.reason and "liquid savings of ₹800000.00" in out.handover.reason
+
+
+def test_the_rule_flags_are_kept_for_an_income_drop_too(tmp_path, svc):
+    plan_, req = income_drop(tmp_path, svc, 165000)
+    session, *_ = plan(tmp_path, svc, req, [say()])
+    session._decisions_from(req.scenario)
+    assert session._rule_notes() == () or all("LN" in n for n in session._rule_notes())  # B0007's loans carry no breach
+    sreq = ScenarioRequest("income_change", "B0008", new_monthly_income=D(100000))  # B0008 holds LN00010, the DC08 loan with the R5 breach
+    scenario = priced(svc, sreq, tmp_path, [call("replan_income_change", borrower_id="B0008", new_monthly_income=100000), say("done")])
+    s2, *_ = plan(tmp_path, svc, PlannerRequest("income_change", "B0008", scenario=scenario), [say()])
+    s2._decisions_from(scenario)
+    assert any("LN00010" in n and "R5" in n for n in s2._rule_notes())
+
+
+def test_the_same_loan_order_question_asked_two_ways_is_one_decision(tmp_path, svc):
+    req = PlannerRequest("borrower_question", "B0007", amounts=(D(300000),))
+    session, *_ = plan(tmp_path, svc, req, [call("prioritise_prepayment", borrower_id="B0007", amount=300000), call("prioritise_prepayment", borrower_id="B0007", amount=300000.0),
+                                            rec("d1", "d1.1"), go(EXPLAINER), say()])
+    out = session.run("p")
+    assert [d.id for d in session.book.decisions] == ["d1"] and out.status == "ready"
+    assert "₹300000" in session.book.decisions[0].title  # the amount is in the title
+
+
+def test_the_agents_own_refused_attempts_are_not_shown_as_failures(tmp_path, svc):
+    out, _ = run_with(tmp_path, svc, [rec("d1", "d1.1"), rec("d1", "d1.9", reasons=("It saves 99999.",))])
+    assert out.status == "ready" and out.failed == ()  # the person never sees what the AI tried and was refused
+
+
+def test_asking_for_more_options_before_recommending_is_allowed(tmp_path, svc):
+    _, scenario = dc05(svc, tmp_path)
+    session, *_ = plan(tmp_path, svc, PlannerRequest("rate_change", "B0005", "LN00005", scenario=scenario), [go(SCENARIO, "the person wants a fixed rate priced"), say("done")])
+    out = session.run("p")
+    assert out.status == "wants_more_options" and out.next_step == SCENARIO and out.recommendations == ()
+
+
+def test_a_hand_over_keeps_what_was_decided_so_far(tmp_path, svc):
+    sreq = ScenarioRequest("income_change", "B0007", new_monthly_income=D(320000))  # a rise: one decision per loan
+    scenario = priced(svc, sreq, tmp_path, [call("replan_income_change", borrower_id="B0007", new_monthly_income=320000), say("done")])
+    session, _, log, _ = plan(tmp_path, svc, PlannerRequest("income_change", "B0007", scenario=scenario), [rec("d1", "d1.4"), go(EXPLAINER), say()])
+    out = session.run_or_hand_over("p-state", Store(tmp_path / "store"), log)
+    assert out.status == "handed_over" and "did not recommend an option for" in out.handover.reason
+    state = Store(tmp_path / "store").last_checkpoint("p-state")["state"]
+    assert state["done"] == ["d1"] and state["recorded"]["d1"]["option_id"] == "d1.4" and len(state["decisions"]) == 3
+
+
+def test_a_session_runs_once_even_when_the_route_never_moved(tmp_path, svc):
+    _, scenario = dc05(svc, tmp_path)
+    session, *_ = plan(tmp_path, svc, PlannerRequest("rate_change", "B0005", "LN00005", scenario=scenario), planner_script())  # no next step chosen: the route stays at the Planner
+    session.run("p")
+    assert session.route.current == PLANNER  # so only the run-once guard can stop a second run (which would add every decision again)
+    with pytest.raises(ValueError, match="runs once"):
+        session.run("p-again")
+
+
+def test_a_name_in_the_question_is_masked_in_the_hand_over_without_passing_it_twice(tmp_path, svc):
+    known = KnownPersonalData(names=("Rohan Mehta",))
+    client = FakeClient([say("done")])
+    log = RunLog(tmp_path / "log.jsonl", known)
+    route = route_at_planner("borrower_question")
+    session = start_planner(client, svc, PlannerRequest("borrower_question", "B0007", question="I am Rohan Mehta, what should I do?"), route, log, Budget(D(100), D(100)), known, model="m")
+    out = session.run_or_hand_over("p-pii", Store(tmp_path / "store"), log)  # nothing to recommend: a hand-over
+    assert out.status == "handed_over"
+    assert "Rohan" not in out.handover.asked and "Rohan" not in json.dumps(Store(tmp_path / "store").last_checkpoint("p-pii")) and "Rohan" not in client.everything_sent

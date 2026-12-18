@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 382 tracked files in 111 folders.
+Totals: 383 tracked files in 111 folders.
 
 ## Top level
 
@@ -833,7 +833,7 @@ Agent code, one package per agent.
 | File | What it is |
 |---|---|
 | [`__init__.py`](../src/loanpilot/agents/__init__.py) | LoanPilot's AI agents. One sub-package per agent; the calculation engine they use is `loanpilot.engine`. |
-| [`common.py`](../src/loanpilot/agents/common.py) | Pieces every agent that calls the engine's tools shares: the guards on the person's own values, the number check on the |
+| [`common.py`](../src/loanpilot/agents/common.py) | Pieces every agent that calls the engine's tools shares: the guards on the person's own values and a tap on the runtime's events. |
 
 ### `src/loanpilot/agents/document_reader/`
 
@@ -894,6 +894,7 @@ The calculation engine: every number a person sees comes from here, in decimal a
 | [`benchmark.py`](../src/loanpilot/engine/benchmark.py) | Skill 06, link-benchmark-rate: connect a floating loan to its benchmark, spread and resets. |
 | [`chartdata.py`](../src/loanpilot/engine/chartdata.py) | Chart data for the screens (plan item 1.3): ready-to-plot series, all from the engine. |
 | [`costs.py`](../src/loanpilot/engine/costs.py) | Skill 10, calculate-total-cost: what a loan really costs, fees included. |
+| [`errors.py`](../src/loanpilot/engine/errors.py) | Errors the engine raises when it cannot go on and a person must look (not an ordinary refusal). |
 | [`monitor.py`](../src/loanpilot/engine/monitor.py) | Group C: watching loans (skills 15, 16, 17, 18). |
 | [`offers.py`](../src/loanpilot/engine/offers.py) | Skill 13, compare-loan-offers: rank the offers a borrower can get by total cost, not headline rate. |
 | [`position.py`](../src/loanpilot/engine/position.py) | Where a loan stands on a date, and how it runs from there. |
@@ -907,7 +908,7 @@ The calculation engine: every number a person sees comes from here, in decimal a
 
 ### `src/loanpilot/mcp_server/`
 
-The MCP server offering the 25 read-only tools.
+The MCP server offering the 26 read-only tools.
 
 | File | What it is |
 |---|---|

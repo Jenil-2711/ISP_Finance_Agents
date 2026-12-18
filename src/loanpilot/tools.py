@@ -10,6 +10,7 @@ import math
 from dataclasses import dataclass
 from typing import Callable
 
+from .engine.errors import MustHandOver
 from .missing import MissingInformation
 from .output_gates import OutputRefused, check_output
 from .store import _plain
@@ -25,6 +26,14 @@ class NeedsInformation(ToolError):
     def __init__(self, tool: str, exc: MissingInformation):
         super().__init__(f"{tool} failed: {exc}")
         self.what, self.why = exc.what, exc.why
+
+
+class ToolHandOver(ToolError):
+    """The engine says it cannot go on and a person must look (negative amortisation, a loan past its maximum tenure, a failed base case)."""
+
+    def __init__(self, tool: str, exc: MustHandOver):
+        super().__init__(f"{tool} failed: {exc}")
+        self.reason = str(exc)
 
 
 _TYPES = {"string": str, "integer": int, "number": (int, float), "boolean": bool, "array": list, "object": dict}
@@ -121,6 +130,8 @@ class ToolRegistry:
             result = tool.fn(**arguments)  # type: ignore[arg-type]
         except ToolError:
             raise
+        except MustHandOver as exc:  # typed, so an agent never has to read the words to know a person must look
+            raise ToolHandOver(name, exc) from exc
         except MissingInformation as exc:  # must come before ValueError: the agent must stop and ask, and code can see that it did
             raise NeedsInformation(name, exc) from exc
         except (ValueError, KeyError, ArithmeticError) as exc:
