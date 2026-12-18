@@ -101,6 +101,25 @@ def should_alert(monthly_saving_now: Decimal, saving_when_declined: Decimal | No
     return monthly_saving_now > saving_when_declined * (1 + REALERT_GROWTH_PCT / Decimal(100))
 
 
+NEGOTIATE_SHARE_PCT = Decimal(90)  # proposed (D-023, grilling M3): asking the current lender wins if it saves at least this share of a transfer's saving
+
+
+def saving_after_cost(total_saving: Decimal, switching_cost: Decimal) -> Decimal:
+    """What a switch (or a repricing) really saves: the saving over the rest of the loan, less what it costs. This is how the engine ranks transfers (`BreakEven.net_saving`)."""
+    return total_saving - switching_cost
+
+
+def prefer_same_lender(repricing_net_saving: Decimal, transfer_net_saving: Decimal | None) -> bool:
+    """Skill 36, step 2: does asking the current lender to reprice save "nearly as much" as the best transfer?
+
+    Both are savings AFTER their own switching cost (`saving_after_cost`), and both options must already have passed the margin check.
+    With no passing transfer, any passing repricing wins.
+    """
+    if transfer_net_saving is None:
+        return True
+    return repricing_net_saving >= transfer_net_saving * NEGOTIATE_SHARE_PCT / Decimal(100)
+
+
 # ---------------------------------------------------------------- 35 check-same-lender-repricing
 @dataclass(frozen=True)
 class Repricing:
