@@ -57,7 +57,7 @@ def test_negotiate_only_when_asking_the_lender_saves_nearly_as_much_after_cost(s
 def test_a_transfer_that_looks_bigger_before_its_cost_does_not_beat_a_repricing_that_nets_more():
     """The review's case: the transfer saves 100000 but costs 30000 (nets 70000); the repricing saves 85000 and costs 1180 (nets 83820)."""
     v = derive("LN1", ev(scan(candidate(saving="100000", cost="30000")), rp=repricing("85000", cost="1180")))
-    assert v.verdict == NEGOTIATE and "After its own cost it saves ₹83820" in v.reasons[1] and "₹70000 for the best transfer after its cost" in v.reasons[1]
+    assert v.verdict == NEGOTIATE and "After its own cost it saves ₹83,820" in v.reasons[1] and "₹70,000 for the best transfer after its cost" in v.reasons[1]
 
 
 def test_negotiate_when_no_transfer_passes_but_asking_the_lender_does():
@@ -105,7 +105,7 @@ def test_the_teaser_note_names_the_offer_its_fee_and_says_switching_does_not_pas
     ranked = [{"offer_id": "OF0211", "rate_pct": "8.45", "total_cost": "100", "processing_fee": "15000.00", "other_charges": "32000.00", "is_teaser": True},
               {"offer_id": "OF0120", "rate_pct": "8.60", "total_cost": "200", "processing_fee": "1", "other_charges": "1", "is_teaser": False}]
     v = derive("LN1", ev(scan(reason="no lower-rate offer passes the break-even check"), comparison=ranked))
-    assert v.verdict == STAY and "OF0211 is a teaser offer at 8.45%" in v.teaser_note and "fee of ₹15000.00" in v.teaser_note
+    assert v.verdict == STAY and "OF0211 is a teaser offer at 8.45%" in v.teaser_note and "fee of ₹15,000" in v.teaser_note
     assert "rests on the teaser's terms" in v.teaser_note and "Switching does not pass the checks today." in v.teaser_note
     assert derive("LN1", ev(scan(candidate()), comparison=[{**ranked[0], "is_teaser": False}, ranked[1]])).teaser_note == ""
 

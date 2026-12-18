@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 432 tracked files in 121 folders.
+Totals: 459 tracked files in 127 folders.
 
 ## Top level
 
@@ -178,7 +178,47 @@ Step 4: the build tickets, in order.
 
 | File | What it is |
 |---|---|
+| [`README.md`](../Agents/explainer/README.md) | Agent 5: Explainer |
+| [`grilling-log.md`](../Agents/explainer/grilling-log.md) | Grilling log: how the Explainer's design was decided |
 | [`role-card.md`](../Agents/explainer/role-card.md) | Role card: Explainer (agent 5) |
+| [`spec.md`](../Agents/explainer/spec.md) | Spec: Explainer (agent 5), version 1 |
+
+### `Agents/explainer/prototype/`
+
+| File | What it is |
+|---|---|
+| [`PROTOTYPE-explanation-panel-throwaway.html`](../Agents/explainer/prototype/PROTOTYPE-explanation-panel-throwaway.html) | PROTOTYPE (throwaway): the explanation panel |
+| [`a-reading-view-incomplete.png`](../Agents/explainer/prototype/a-reading-view-incomplete.png) | Image |
+| [`a-reading-view.png`](../Agents/explainer/prototype/a-reading-view.png) | Image |
+| [`b-answer-card.png`](../Agents/explainer/prototype/b-answer-card.png) | Image |
+| [`c-handover-figures.png`](../Agents/explainer/prototype/c-handover-figures.png) | Image |
+| [`c-text-beside-proof.png`](../Agents/explainer/prototype/c-text-beside-proof.png) | Image |
+
+### `Agents/explainer/reports/`
+
+| File | What it is |
+|---|---|
+| [`accuracy-report.md`](../Agents/explainer/reports/accuracy-report.md) | Explainer: accuracy report |
+| [`retro.md`](../Agents/explainer/reports/retro.md) | Look-back: building the Explainer (18 Dec 2026) |
+| [`review.md`](../Agents/explainer/reports/review.md) | Review of the Explainer (18 December 2026) |
+
+### `Agents/explainer/screenshots/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../Agents/explainer/screenshots/README.md) | Screenshots |
+
+### `Agents/explainer/tickets/`
+
+| File | What it is |
+|---|---|
+| [`01-the-slots.md`](../Agents/explainer/tickets/01-the-slots.md) | 01: The slots |
+| [`02-check-and-fill.md`](../Agents/explainer/tickets/02-check-and-fill.md) | 02: Check the text and fill the figures |
+| [`03-retry-and-hand-over.md`](../Agents/explainer/tickets/03-retry-and-hand-over.md) | 03: Three tries, then a figures table |
+| [`04-fixed-sentences.md`](../Agents/explainer/tickets/04-fixed-sentences.md) | 04: The fixed sentences |
+| [`05-the-monitors-verdicts.md`](../Agents/explainer/tickets/05-the-monitors-verdicts.md) | 05: The Monitor's verdicts |
+| [`06-several-decisions.md`](../Agents/explainer/tickets/06-several-decisions.md) | 06: Several decisions |
+| [`07-accuracy-sweep.md`](../Agents/explainer/tickets/07-accuracy-sweep.md) | 07: Accuracy over every loan |
 
 ### `Agents/planner/`
 
@@ -519,6 +559,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`012-planner-agent.md`](../project-evolution/012-planner-agent.md) | 012. The Planner agent |
 | [`013-agent-structure-and-reviews.md`](../project-evolution/013-agent-structure-and-reviews.md) | 013. One structure for every agent, and independent reviews of Scenario and Planner |
 | [`014-refinance-monitor-agent.md`](../project-evolution/014-refinance-monitor-agent.md) | 014. The Refinance Monitor agent |
+| [`015-explainer-agent.md`](../project-evolution/015-explainer-agent.md) | 015. The Explainer agent |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -936,6 +977,15 @@ Agent 1 code: reader, confirmation state machine, offline reader, evaluation, we
 |---|---|
 | [`confirm.html`](../src/loanpilot/agents/document_reader/web/confirm.html) | LoanPilot · Document Reader · Confirm your loan details |
 
+### `src/loanpilot/agents/explainer/`
+
+| File | What it is |
+|---|---|
+| [`__init__.py`](../src/loanpilot/agents/explainer/__init__.py) | Agent 5, the Explainer: turns the Planner's recommendation and the Monitor's verdict into a plain-language explanation. |
+| [`explainer.py`](../src/loanpilot/agents/explainer/explainer.py) | The Explainer (agent 5): the proposal in, a plain-language explanation out. |
+| [`explainer_eval.py`](../src/loanpilot/agents/explainer/explainer_eval.py) | Does every figure in the Explainer's text equal the engine's, and is every corrupted text refused? (role card: "Done when") |
+| [`slots.py`](../src/loanpilot/agents/explainer/slots.py) | The Explainer's slots: the only way a figure can get into its text (grilling E1). |
+
 ### `src/loanpilot/agents/planner/`
 
 | File | What it is |
@@ -1051,6 +1101,13 @@ Tests, mirroring `src/`.
 | [`test_reader.py`](../tests/agents/document_reader/test_reader.py) | Document Reader ticket 02: read a clean letter end to end, offline. |
 | [`test_reader_accuracy.py`](../tests/agents/document_reader/test_reader_accuracy.py) | Document Reader ticket 07: accuracy over all 60 letters and the difficult set. |
 | [`test_webapp.py`](../tests/agents/document_reader/test_webapp.py) | Document Reader ticket 06: the confirmation screen's backend, end to end. |
+
+### `tests/agents/explainer/`
+
+| File | What it is |
+|---|---|
+| [`test_explainer.py`](../tests/agents/explainer/test_explainer.py) | The Explainer (plan item 4.5), tested on the fake client: no internet, no real AI. |
+| [`test_explainer_accuracy.py`](../tests/agents/explainer/test_explainer_accuracy.py) | Explainer, "done when": no explanation reaches the person unless every figure matches the engine (role card; plan item 4.5). |
 
 ### `tests/agents/planner/`
 

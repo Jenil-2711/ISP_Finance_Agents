@@ -2,7 +2,7 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Fri 18 Dec 2026. Tests: 902 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Fri 18 Dec 2026. Tests: 1,029 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
@@ -15,7 +15,7 @@ We are on Day 2 of the build plan, and ahead on the Document Reader: it was buil
 | L1 | Engine gaps | 15–16 Dec | **Done** |
 | L2 | Agent runtime | 16–17 Dec | **Done** (except the first live-AI test) |
 | L3 | Document Reader | 16–18 Dec | **Done** (ahead of plan; measured with the scripted demo reader) |
-| L4 | The other four agents | 17–19 Dec | Role cards done (4.1); Scenario (4.2), Planner (4.3) and Refinance Monitor (4.4) done; Explainer not started |
+| L4 | The other four agents | 17–19 Dec | Role cards done (4.1); Scenario (4.2), Planner (4.3), Refinance Monitor (4.4) and Explainer (4.5) done: all five agents are built |
 | L5 | Orchestration and approval | 19 Dec | Not started |
 | L6 | Backend and interface | 18–21 Dec | Started (agent 1's screen only) |
 | L7 | Integration and 8 demo cases | 20–21 Dec | Not started |
@@ -70,6 +70,7 @@ We are on Day 2 of the build plan, and ahead on the Document Reader: it was buil
 - [x] 4.2 Scenario agent (`src/loanpilot/agents/scenario/`, 51 tests, `Agents/scenario/`): options table built by code from the engine's results (D-042), the person's values and own what-ifs enforced, stops in code, no AI text in the outcome (D-044); grilled, prototyped (version A), independently reviewed (all findings fixed); all 1,483 loans and 11,188 options equal the engine's (scripted stand-in for the AI)
 - [x] 4.3 Planner agent (`src/loanpilot/agents/planner/`, 85 tests, `Agents/planner/`): only the engine's first choice among unflagged options can be recommended (D-043), reasons in words only with the engine's figures shown by code (D-044), route chosen once through `choose_next_step`; grilled, prototyped (version A), independently reviewed (all findings fixed); on all 1,483 loans nothing else is ever accepted (scripted stand-in for the AI); DC03, DC04, DC05, DC07, DC08 covered, DC01, DC02, DC06 wait for the Monitor
 - [x] 4.4 Refinance Monitor (`src/loanpilot/agents/refinance_monitor/`, 51 tests, `Agents/refinance-monitor/`): the verdict (Switch, Stay, Negotiate, Wait) is derived by code from the engine's checks and the AI can only record it (D-045); the lender's fee is asked for, never assumed; DC01 Switch, DC02 Stay, DC06 Stay naming the teaser; grilled first, prototyped (version A), independently reviewed (all findings fixed); all 1,483 loans: 22 Switch, 1,183 Stay, 278 Wait, none differing from the independent check. Negotiate cannot be shown on dataset v1.
+- [x] 4.5 Explainer (`src/loanpilot/agents/explainer/`, 127 tests, `Agents/explainer/`): the AI writes sentences with slots and code fills every figure from the engine (D-046); digits, number words, misplaced figures and forbidden phrases are refused; three tries, then the engine's figures as a table; grilled first, prototyped (version B), independently reviewed (2 High findings, all fixed or stated as limits); 1,483 loans and 1,000 borrowers: 2,476 explanations, 21,302 figures, none differing, 2,967 corrupted texts each refused for the right reason. No code can fully check that the AI's words are true.
 
 ## L3 Document Reader (agent 1)
 - [x] 3.1 Dataset v1.1: 60 sample sanction letters (not 58: the data has 60), with checksums and tests
@@ -101,7 +102,7 @@ We are on Day 2 of the build plan, and ahead on the Document Reader: it was buil
 
 ## Fri 18 Dec: L4 and backend
 - [x] 4.4 Refinance Monitor agent: done 18 Dec (see Completed)
-- [ ] 4.5 Explainer agent with the number-check loop (skills 39, 40)
+- [x] 4.5 Explainer agent: done 18 Dec (see Completed)
 - [ ] 6.1 to 6.3 Backend for all agents: endpoints (including where the person gives the fee and the expected return), live stream of agent steps, SQLite storage
 - [ ] Roast Room condition: 5 real, redacted sanction letters read at 90% of fields or better, every figure with a quoted line
 

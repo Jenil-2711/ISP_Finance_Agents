@@ -12,9 +12,9 @@ Terms are as defined in [GLOSSARY.md](../../GLOSSARY.md).
 | 2 | Refinance Monitor | An event or a borrower request, with borrower and loan IDs | `detect_benchmark_changes`, `get_next_reset`, `detect_life_events`, `get_loan_overview`, `get_borrower_overview`, `check_rules`, `scan_better_offers`, `compare_loan_offers`, `check_same_lender_repricing`, `should_raise_refinance_alert`, `record_verdict` | "What changed", loans affected, candidate switches; for a refinance question one verdict | Hands the event to Scenario or Planner | Built (scripted stand-in) |
 | 3 | Scenario | The event and the loan or borrower IDs | `run_standard_scenarios`, `run_custom_scenario`, `replan_rate_change`, `replan_part_prepayment`, `compare_prepay_vs_invest`, `replan_income_change`, `get_minimum_emi`, `get_loan_overview`, `check_rules`, `solve_tenure_for_emi` | Priced options side by side | Hands results to Planner | Built (scripted stand-in) |
 | 4 | Planner | The priced options, the borrower's profile, the loan's rule result | `get_loan_overview`, `get_borrower_overview`, `check_rules`, `prioritise_prepayment`, `get_minimum_emi`, `record_recommendation`, `choose_next_step` | One recommended option, the reasons, what would change it | Hands the proposal to Explainer | Built (scripted stand-in) |
-| 5 | Explainer | The proposal | none (it only writes) | A plain-language explanation | Number check, then the person | Role card only |
+| 5 | Explainer | The proposal | none (it only writes) | A plain-language explanation | Number check, then the person | Built (scripted stand-in) |
 
-"Role card only" means the card is written and tested against the tools and skills that exist; the agent itself is not yet built (plan item 4.5, the Explainer). The Scenario agent (4.2), the Planner (4.3) and the Refinance Monitor (4.4) are built: see sections 2, 3 and 4.
+"Role card only" means the card is written and tested against the tools and skills that exist; all five agents are now built: see sections 1 to 5 (the live AI is not yet connected).
 
 ## 1. Document Reader
 
@@ -89,7 +89,9 @@ Spec, tickets, prototype, reports and Roast Room: [Agents/document-reader/](../.
 **May:** choose the words and order; explain a trade-off in everyday terms; say what is not known.
 **Never:** use a number that is not exactly the engine's (no rounding, no new figures); write numbers as words; call anything "guaranteed"; give financial, tax or legal advice.
 **Stops when:** the number check rejects the text three times in a row: hand over with the engine's figures.
-**Planned tests:** a correct text passes; a rounded number is rejected and regenerated; a made-up number three times ends in hand-over.
+**Tests (127, fake client):** a correct text passes; a digit, a number word or a rounded figure is refused and written again; three refusals end in a hand-over with the figures table; 20 ways round the number check and 30 round the forbidden phrases; DC05, DC01, DC06, a lock-in, an incomplete answer, DC08 with its real rule note, several decisions. Accuracy: 2,476 explanations, 21,302 figures, none differing from the engine's; 2,967 corrupted texts each refused for the right reason.
+
+**How it works** (`src/loanpilot/agents/explainer/`): the AI writes sentences with slots; code fills every figure with the engine's exact value, marks it and lists its source (D-046). **No code can fully check that the AI's words are true** (a wrong "higher" or "old"). Spec, tickets and reports: [Agents/explainer/](../../Agents/explainer/README.md).
 
 ## Rules every agent follows
 
@@ -123,7 +125,7 @@ All read-only; each tool card names its skill and has an output line.
 | Offers and refinancing | `compare_loan_offers`, `scan_better_offers`, `check_same_lender_repricing` |
 | Skill loader | `list_skills`, `read_skill` |
 
-More tools exist only inside a run (effect `run_state`, not offered over MCP): `record_loan_details` (Document Reader), `record_verdict` (Refinance Monitor), `record_recommendation` and `choose_next_step` (Planner).
+More tools exist only inside a run (effect `run_state`, not offered over MCP): `record_loan_details` (Document Reader), `record_verdict` (Refinance Monitor), `record_recommendation` and `choose_next_step` (Planner). The Explainer has no tools.
 
 Values only the person can give, the lender's conversion fee and the expected investment return, are **not tool inputs**. The tool reads them from what the person told us and refuses until they have given them (ADR 0001).
 
