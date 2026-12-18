@@ -5,5 +5,5 @@ scenario.py the request, the guarded tools, the run, and the priced options buil
 Specification, tickets and reports: `Agents/scenario/` at the repository root. Role card: `Agents/scenario/role-card.md`.
 """
 from .scenario import (  # noqa: F401
-    SCENARIO_EVENTS, PricedOption, ScenarioOutcome, ScenarioRequest, run_or_hand_over, run_scenario_agent, scenario_registry, scenario_runtime,
+    SCENARIO_EVENTS, PricedOption, ScenarioOutcome, ScenarioRequest, WhatIf, run_or_hand_over, run_scenario_agent, scenario_registry, scenario_runtime,
 )

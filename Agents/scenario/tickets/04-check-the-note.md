@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** done
+**Status:** done, then removed (grilling S5: no AI note at all; see ticket 07)
 
 - [x] A note with exact engine figures is kept
 - [x] A made-up number, a rounded number, or a note that is too long removes the note; the options stay

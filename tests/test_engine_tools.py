@@ -27,6 +27,7 @@ CALLS = [
     ("replan_part_prepayment", {"loan_id": "LN00004", "amount": 300000}),
     ("compare_prepay_vs_invest", {"loan_id": "LN00004", "amount": 300000}),
     ("run_standard_scenarios", {"loan_id": "LN00005"}),
+    ("run_custom_scenario", {"loan_id": "LN00005", "emi_change_inr": 5000}),
     ("scan_better_offers", {"loan_id": "LN00001"}),
     ("prioritise_prepayment", {"borrower_id": "B0007", "amount": 100000}),
     ("replan_income_change", {"borrower_id": "B0001", "new_monthly_income": 150000}),
@@ -147,3 +148,58 @@ def test_a_bad_date_is_a_tool_error_not_a_crash(reg):
 def test_an_unknown_skill_is_a_tool_error(reg):
     with pytest.raises(ToolError):
         reg.call("read_skill", {"skill": "make-coffee"})
+
+
+# ---------------------------------------------------------------- run_custom_scenario: the person's own what-if (skills 29 to 31)
+def test_a_custom_scenario_is_priced_beside_the_base_case_in_each_form(reg):
+    base = reg.call("run_custom_scenario", {"loan_id": "LN00005", "emi_change_inr": 5000})["rows"]
+    assert [r["result"]["name"] for r in base] == ["base case", "EMI +₹5000"]
+    assert base[1]["result"]["emi"] == "36361.24" and int(base[1]["result"]["months"]) < int(base[0]["result"]["months"])
+    shift = reg.call("run_custom_scenario", {"loan_id": "LN00005", "benchmark_shift_pct": 1, "from_date": "2027-03-05"})["rows"]
+    assert int(shift[1]["result"]["months"]) > int(shift[0]["result"]["months"])  # a rate rise lengthens the loan
+
+
+@pytest.mark.parametrize("args, why", [
+    ({"loan_id": "LN00005"}, "name at least one change"),
+    ({"loan_id": "LN00005", "from_date": "2027-03-05"}, "a date only goes with a benchmark move"),
+    ({"loan_id": "LN00005", "benchmark_shift_pct": 1, "from_date": "2020-01-01"}, "on or after"),
+    ({"loan_id": "LN00003", "benchmark_shift_pct": 1}, "fixed-rate"),
+])
+def test_a_custom_scenario_that_makes_no_sense_is_refused(reg, args, why):
+    with pytest.raises(ToolError) as e:
+        reg.call("run_custom_scenario", args)
+    assert why in str(e.value)
+
+
+def test_a_custom_scenario_outside_the_schema_limits_is_refused(reg):
+    for bad in ({"emi_change_pct": 500}, {"benchmark_shift_pct": 9}, {"income_change_pct": -100}, {"emi_change_inr": 10_000_000}):
+        with pytest.raises(ToolError):
+            reg.call("run_custom_scenario", {"loan_id": "LN00005", **bad})
+
+
+def test_an_emi_cut_to_nothing_is_a_recorded_failure_beside_the_base_case(reg):
+    rows = reg.call("run_custom_scenario", {"loan_id": "LN00005", "emi_change_inr": -40000})["rows"]
+    assert rows[0]["result"]["name"] == "base case" and "must be more than zero" in rows[1]["result"]["error"]
+
+
+def test_the_engines_hand_over_signals_are_a_type_the_tool_layer_passes_on(reg, monkeypatch):
+    from loanpilot.engine import MustHandOver
+    from loanpilot.tools import ToolHandOver
+    original = reg.service.position
+    monkeypatch.setattr(reg.service, "position", lambda loan_id: original(loan_id).with_(emi=D(1)))
+    with pytest.raises(ToolHandOver) as e:
+        reg.call("replan_rate_change", {"loan_id": "LN00003"})  # a fixed loan: no reset to rescue an EMI of 1 rupee
+    assert isinstance(e.value, ToolError) and "does not cover the interest" in e.value.reason
+    assert issubclass(MustHandOver, ValueError)
+
+
+def test_a_part_prepayment_bigger_than_the_savings_is_marked_not_affordable(reg):
+    plan = reg.call("replan_part_prepayment", {"loan_id": "LN00003", "amount": 300000})["plan"]  # B0003 holds 1,50,000
+    assert plan["no_prepayment"]["affordability"] is None and plan["reduce_tenure"]["affordability"] == "not affordable" == plan["reduce_emi"]["affordability"]
+    within = reg.call("replan_part_prepayment", {"loan_id": "LN00003", "amount": 100000})["plan"]
+    assert within["reduce_tenure"]["affordability"] is None
+
+
+def test_the_loan_order_says_whether_the_amount_is_within_the_savings(reg):
+    assert reg.call("prioritise_prepayment", {"borrower_id": "B0007", "amount": 300000})["within_savings"] is True
+    assert reg.call("prioritise_prepayment", {"borrower_id": "B0007", "amount": 900000})["within_savings"] is False  # B0007 holds 8,00,000

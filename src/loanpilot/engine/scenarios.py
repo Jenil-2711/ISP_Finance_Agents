@@ -12,6 +12,7 @@ from ..money import ZERO, ceil_paise
 from ..profile import BorrowerProfile
 from ..rates import RateSource
 from .affordability import FLAGGED, affordability
+from .errors import MustHandOver
 from .position import Position, run_off
 from .rate_paths import BenchmarkShift, PlanningRates
 
@@ -22,6 +23,7 @@ class Scenario:
     benchmark_shift_pct: Decimal = ZERO  # added to every benchmark from `from_date`
     from_date: date | None = None
     emi_change_pct: Decimal = ZERO
+    emi_change_inr: Decimal = ZERO  # rupees added to (or taken from) the EMI, after any percentage change
     income_change_pct: Decimal = ZERO
 
 
@@ -59,7 +61,7 @@ def run_scenarios(
     """Skill 30. Base case first, then each scenario. A failed scenario is recorded and the rest carry on."""
     results = [_run(Scenario("base case"), pos, base_rates, as_of, profile)]
     if results[0].error:
-        raise ValueError(f"the base case fails: {results[0].error}")
+        raise MustHandOver(f"the base case fails: {results[0].error}")
     for sc in scenarios:
         results.append(_run(sc, pos, base_rates, as_of, profile))
     return tuple(results)
@@ -70,6 +72,9 @@ def _run(sc: Scenario, pos: Position, base_rates: RateSource, as_of: date, profi
         shifts = [BenchmarkShift(sc.from_date or as_of, sc.benchmark_shift_pct)] if sc.benchmark_shift_pct else []
         rates = PlanningRates(base_rates, as_of, shifts)
         start_emi = ceil_paise(pos.emi * (1 + sc.emi_change_pct / Decimal(100))) if sc.emi_change_pct else pos.emi
+        start_emi += sc.emi_change_inr
+        if start_emi <= ZERO:
+            raise ValueError(f"the EMI would be {start_emi}: an EMI must be more than zero")
         ro = run_off(pos.with_(emi=start_emi), rates)
         status = None
         if profile is not None:

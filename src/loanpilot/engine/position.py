@@ -16,6 +16,7 @@ from ..money import ZERO
 from ..rates import RateSource, RateTerms
 from ..rules import AllowedTerms, allowed_terms, in_lock_in
 from ..simulation import MAX_TENURE_MONTHS, LoanContract, Prepayment
+from .errors import MustHandOver
 from .schedule import MONTH_LIMIT, schedule
 
 
@@ -95,7 +96,7 @@ def minimum_emi(balance: Decimal, annual_pct: Decimal, emis_paid: int, loan_type
     """
     allowed = MAX_TENURE_MONTHS[loan_type] - emis_paid
     if allowed <= 0:
-        raise ValueError(f"the loan has reached its {MAX_TENURE_MONTHS[loan_type]}-month maximum; hand over to a person")
+        raise MustHandOver(f"the loan has reached its {MAX_TENURE_MONTHS[loan_type]}-month maximum; hand over to a person")
     needed = emi(balance, annual_pct, allowed)
     return (needed, True) if current_emi < needed else (current_emi, False)
 
@@ -136,7 +137,7 @@ def run_off(pos: Position, rates: RateSource, emi_amount: Decimal | None = None)
         opening = balance
         interest, payment, balance = pay_one_month(balance, rate, current_emi)
         if balance >= opening:
-            raise ValueError(
+            raise MustHandOver(
                 f"the EMI of {current_emi} does not cover the interest of {interest} in month {k + 1}; "
                 "the balance would grow (negative amortisation, R3): hand over"
             )
@@ -144,7 +145,7 @@ def run_off(pos: Position, rates: RateSource, emi_amount: Decimal | None = None)
         payments.append(payment)
         k += 1
         if balance > ZERO and pos.emis_paid + k >= MAX_TENURE_MONTHS[pos.loan_type]:
-            raise ValueError(
+            raise MustHandOver(
                 f"with an EMI of {current_emi} the loan would run past the {MAX_TENURE_MONTHS[pos.loan_type]}-month "
                 f"maximum for a {pos.loan_type} loan (D-017): hand over"
             )
