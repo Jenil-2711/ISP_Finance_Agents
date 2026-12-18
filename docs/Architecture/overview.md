@@ -17,7 +17,7 @@ flowchart LR
     GRD[Guards: mask, screen, number check, cost cap]
     CS[Cases: state machine + routing]
     ST[Store: decisions, baselines, checkpoints]
-    TL[Tools: 25 read-only, gated<br/>tools.py, engine_tools.py, output_gates.py]
+    TL[Tools: 26 read-only, gated<br/>tools.py, engine_tools.py, output_gates.py]
   end
   subgraph Agents[Agents, AI]
     DR[Document Reader]
@@ -36,7 +36,7 @@ flowchart LR
   CS --> UI[Web app: 12 screens]
   UI --> P[(Person decides)]
   P --> CS --> ST
-  TL --> MCP[MCP server<br/>same 25 tools]
+  TL --> MCP[MCP server<br/>same 26 tools]
 ```
 
 ## Layers
@@ -48,7 +48,7 @@ flowchart LR
 | Calculation engine | `src/loanpilot/engine/`, `loan_math.py`, `simulation.py`, `money.py`, `rates.py` | Every number: EMI, schedule, total cost, offers, re-planning, scenarios, refinancing, watching, status, chart data | Built |
 | Rules | `rules.py`, `validation.py` | RBI rules R1 to R8, NBFC layers, loan checks; the engine uses only the charges the rules allow | Built |
 | Guards and reliability | `guards.py`, `privacy.py`, `untrusted.py`, `store.py`, `agent.py` | Number checker, hidden-instruction screen, personal-data masking, saved records, retry, hand-over, run log, cost cap | Built |
-| Tools | `tools.py`, `engine_tools.py`, `service.py`, `output_gates.py`, `role_cards.py` | 25 read-only tools with strict input schemas, output gates, least-power lists per agent | Built |
+| Tools | `tools.py`, `engine_tools.py`, `service.py`, `output_gates.py`, `role_cards.py` | 26 read-only tools with strict input schemas, output gates, least-power lists per agent | Built |
 | Agent runtime | `runtime.py`, `llm.py` | One safe loop for every agent; real client and a fake client for offline tests | Built |
 | Skills | `skills/`, `skills.py` | 49 repeated tasks, one `SKILL.md` each; headers first, full steps on demand | Built |
 | Workflow | `workflow/cases.py`, `workflow/routing.py` | Case state machine; agent-chosen route inside enforced limits | Built |

@@ -1,6 +1,6 @@
 # Testing
 
-The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 788 tests were collected and passed on 18 December 2026 (703 before the Scenario agent added 31 and the Planner added 54; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
+The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 851 tests were collected and passed on 18 December 2026 (703 before the Scenario agent and the Planner; the independent reviews, the custom what-ifs and the new tool brought the rest; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
 
 ## Test layers
 
@@ -8,7 +8,7 @@ The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE
 |---|---|---|
 | Unit tests | Engine, rules, guards, dataset | `tests/test_*.py` |
 | Per-skill runs | Each skill with code passes on its own, in a separate process | `scripts/test_each_skill.py`, `tests/skill_map.py`, report in [skill-test-report.md](../skill-test-report.md) |
-| Agent tests | Agents on the fake client (deterministic, offline) | `tests/agents/document_reader/`, `tests/test_runtime.py` |
+| Agent tests | Agents on the fake client (deterministic, offline) | `tests/agents/document_reader/`, `tests/agents/scenario/`, `tests/agents/planner/`, `tests/test_runtime.py` |
 | Safety tests | Tool gates, MCP, masking, hidden instructions | `tests/test_tool_safety.py`, `tests/mcp_server/` |
 | Independent reviews | A fresh reviewer tries to break each build; every finding gets a test | [docs/reviews/](../reviews/README.md) |
 | Sweeps | All tools on every loan and borrower | `scripts/sweep_tools.py` (14,959 calls, 0 false refusals) |
@@ -26,7 +26,7 @@ The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE
 | `test_engine_watching.py` | 69 | Loan checks, rule category, masking, benchmark changes, resets, life events, offer scan, switching cost, break-even, margin |
 | `test_rules.py` | 30 | R1 to R8, NBFC layers, charges, breaches, same-lender repricing |
 | `test_guards_and_reliability.py` | 81 | Number checker, hidden-instruction screen, saved records, retry, hand-over, log, cost cap |
-| `test_engine_tools.py` | 37 | The 25 tools: schemas, results, person-only values |
+| `test_engine_tools.py` | 48 | The 26 tools: schemas, results, person-only values |
 | `test_chartdata.py` | 13 | Chart series agree with the engine |
 | `test_runtime.py` | 19 | The agent loop: tools, masking, retries, cost cap, hand-over |
 | `test_tool_safety.py` | 98 | Read-only tools, output gates, least power, untrusted text, MCP screening |
@@ -35,6 +35,8 @@ The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE
 | `test_skills_and_tool_links.py`, `test_skill_map.py` | 8 + 6 | Skill headers 1 to 49; every skill with code is a tool or has a stated reason; every test maps to a skill |
 | `workflow/test_cases.py`, `workflow/test_routing.py` | 21 + 12 | Case state machine; route limits |
 | `agents/document_reader/` | 103 + 1 + 18 | Reader, confirmation, accuracy run, web screen |
+| `agents/scenario/` | 51 | Priced options equal the engine's, the person's own what-ifs, stops, guards, personal data |
+| `agents/planner/` | 85 | Only the engine's first choice, reasons in words only, flagged options, income, loan order, route, stops |
 | `test_secret_scan.py` | 31 | The secret scanner and a clean repository |
 | `test_repo_map.py`, `test_package.py` | 1 + 1 | The repository map lists every tracked file; the package has a version |
 
@@ -170,7 +172,8 @@ Checksums of v1 and v1.1 match; regeneration is byte-identical; every effective 
 | 16 Dec 2026 | Foundations: cases, routing, chart data | 10 findings, all fixed |
 | 16 Dec 2026 | MCP server and tool safety | Findings fixed; tests went from 596 to 702 |
 | 18 Dec 2026 | Scenario agent (own review, no outside reviewer yet) | Unused code removed; one test placeholder replaced by a real test; tests went from 703 to 734 |
-| 18 Dec 2026 | Planner (own review and a mutation check, no outside reviewer yet) | Income-drop tests only reached the hand-over branch: rewritten to pin each outcome; every enforcement rule has a test that fails without it; tests went from 734 to 788 |
+| 18 Dec 2026 | Planner (own review and a mutation check) | Income-drop tests only reached the hand-over branch: rewritten to pin each outcome; every enforcement rule has a test that fails without it; tests went from 734 to 788 |
+| 18 Dec 2026 | Scenario agent and Planner: independent reviews | 21 findings, all fixed with tests ([Scenario](../../Agents/scenario/reports/review.md), [Planner](../../Agents/planner/reports/review.md)); 14 of 14 enforcement rules broken on purpose are caught; tests went from 788 to 851 |
 
 ## Edge-case matrix for 23 December (planned)
 

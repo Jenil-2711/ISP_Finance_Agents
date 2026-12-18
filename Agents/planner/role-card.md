@@ -8,25 +8,28 @@
 
 Tools: `get_loan_overview`, `get_borrower_overview`, `check_rules`, `prioritise_prepayment`, `get_minimum_emi`, `record_recommendation`, `choose_next_step`
 
-**Recommends with `record_recommendation`:** one option of one decision, by its id, with short reasons. Code accepts only a priced option that the engine does not flag and ranks first under the person's goal (default: lowest total cost), and only reasons whose figures are the engine's (decision D-043).
+**Recommends with `record_recommendation`:** one option of one decision, by its id, with short reasons. Code accepts only a priced option that the engine does not flag and ranks first under the person's goal (default: lowest total cost), and only reasons written in words with no numbers at all: code shows the engine's figures for the chosen option beside them (decisions D-043, D-044).
 
 **Also chooses the route:** with `choose_next_step` it says which step comes next (more options from Scenario, or on to the Explainer). Code accepts only what `workflow/routing.py` allows (decision D-039).
 
-**Output:** One recommended option out of the options shown, the reasons (quoting the engine's figures), and what would change the recommendation.
+**Output:** One recommended option out of the options shown (one per decision), the engine's own figures for it (shown by code), the reasons in words, what would change the recommendation, the options left out and why, any option that is close, rule flags, and a note when the person gave no goal and the default was used.
 
 ## May
 - Weigh total cost, EMI, end date and affordability
 - Rank which loan to pay down first (skill 49)
 - Say two options are close
+- Choose the next step: more options from Scenario, on to the Explainer, or a hand-over
 
 ## Never
 - Invent an option that was not priced
-- Recommend an option the engine flagged (not affordable, rule breach)
+- Recommend an option the engine flagged (stretched or not affordable), or any option but the engine's first choice under the person's goal
+- Write a number, in any form, in its reasons: the figures come from the engine
+- Choose an amount: the loan-order question uses the amount the person named
 - Show confidence it does not have
 - Decide: it proposes
 
 ## Stops and hands over to a person when
-No option is affordable, the options disagree with the rules, the borrower's data is missing, the cost cap is reached.
+No option is affordable (including a prepayment bigger than the person's savings), the Scenario agent's options are for someone else or priced nothing, a decision is left unrecommended, the borrower's data or an amount is missing (it asks), the cost cap is reached. A contract term the rules may not allow is shown as a flag for the person, not a legal finding.
 
 ## How it is tested
 Fake-client scenarios: each of the eight demo cases (DC07 must put the 20.45% personal loan first); a case where no option is affordable. DC01, DC02 and DC06 (refinance) wait for the Refinance Monitor (4.4).
