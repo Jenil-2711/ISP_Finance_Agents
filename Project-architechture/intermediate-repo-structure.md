@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 348 tracked files in 103 folders.
+Totals: 363 tracked files in 107 folders.
 
 ## Top level
 
@@ -196,7 +196,26 @@ Step 4: the build tickets, in order.
 
 | File | What it is |
 |---|---|
+| [`README.md`](../Agents/scenario/README.md) | Agent 3: Scenario |
 | [`role-card.md`](../Agents/scenario/role-card.md) | Role card: Scenario (agent 3) |
+| [`spec.md`](../Agents/scenario/spec.md) | Spec: Scenario agent (agent 3), version 1 |
+
+### `Agents/scenario/reports/`
+
+| File | What it is |
+|---|---|
+| [`accuracy-report.md`](../Agents/scenario/reports/accuracy-report.md) | Scenario agent: accuracy report |
+| [`retro.md`](../Agents/scenario/reports/retro.md) | Look-back: building the Scenario agent (18 Dec 2026) |
+
+### `Agents/scenario/tickets/`
+
+| File | What it is |
+|---|---|
+| [`01-the-agents-tools.md`](../Agents/scenario/tickets/01-the-agents-tools.md) | 01: The agent's tools and the person's values |
+| [`02-price-an-event.md`](../Agents/scenario/tickets/02-price-an-event.md) | 02: Price an event and build the options table |
+| [`03-stop-ask-hand-over.md`](../Agents/scenario/tickets/03-stop-ask-hand-over.md) | 03: Stop and ask, record failures, hand over |
+| [`04-check-the-note.md`](../Agents/scenario/tickets/04-check-the-note.md) | 04: Check the agent's note |
+| [`05-accuracy-sweep.md`](../Agents/scenario/tickets/05-accuracy-sweep.md) | 05: Accuracy over every loan |
 
 ### `Project-architechture/`
 
@@ -207,6 +226,7 @@ The whole project described in two files: a mirror of every file, and everything
 | [`LoanPilot-Documentation.docx`](../Project-architechture/LoanPilot-Documentation.docx) | Word document |
 | [`intermediate-repo-structure.md`](../Project-architechture/intermediate-repo-structure.md) | Repository structure |
 | [`intermediate-wireframe-source.md`](../Project-architechture/intermediate-wireframe-source.md) | LoanPilot: the complete product description for designing wireframes |
+| [`loanpilot-infographic-numbered.webp`](../Project-architechture/loanpilot-infographic-numbered.webp) |  |
 | [`loanpilot-infographic.html`](../Project-architechture/loanpilot-infographic.html) | How LoanPilot works (infographic) |
 | [`loanpilot-infographic.png`](../Project-architechture/loanpilot-infographic.png) | Image |
 | [`screen-flow.html`](../Project-architechture/screen-flow.html) | LoanPilot: screen flow (intermediate wireframe) |
@@ -396,6 +416,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`008-mcp-and-tool-safety.md`](../project-evolution/008-mcp-and-tool-safety.md) | 008. MCP server and tool-safety layers |
 | [`009-evidence-and-records.md`](../project-evolution/009-evidence-and-records.md) | 009. Evidence and records added |
 | [`010-documentation-structure.md`](../project-evolution/010-documentation-structure.md) | 010. Documentation organised into six folders |
+| [`011-scenario-agent.md`](../project-evolution/011-scenario-agent.md) | 011. The Scenario agent |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -812,6 +833,14 @@ Agent 1 code: reader, confirmation state machine, offline reader, evaluation, we
 |---|---|
 | [`confirm.html`](../src/loanpilot/agents/document_reader/web/confirm.html) | LoanPilot · Document Reader · Confirm your loan details |
 
+### `src/loanpilot/agents/scenario/`
+
+| File | What it is |
+|---|---|
+| [`__init__.py`](../src/loanpilot/agents/scenario/__init__.py) | Agent 3, the Scenario agent: when something changes, set up the "what if" options and have the engine price each one. |
+| [`agent.py`](../src/loanpilot/agents/scenario/agent.py) | The Scenario agent (agent 3): an event comes in, priced "what if" options come out. |
+| [`scenario_eval.py`](../src/loanpilot/agents/scenario/scenario_eval.py) | Does the Scenario agent's options table equal the engine's, for every open loan? (role card: "Done when") |
+
 ### `src/loanpilot/dataset/`
 
 Dataset generator and loaders (builds v1 identically every time).
@@ -900,6 +929,12 @@ Tests, mirroring `src/`.
 | [`test_reader.py`](../tests/agents/document_reader/test_reader.py) | Document Reader ticket 02: read a clean letter end to end, offline. |
 | [`test_reader_accuracy.py`](../tests/agents/document_reader/test_reader_accuracy.py) | Document Reader ticket 07: accuracy over all 60 letters and the difficult set. |
 | [`test_webapp.py`](../tests/agents/document_reader/test_webapp.py) | Document Reader ticket 06: the confirmation screen's backend, end to end. |
+
+### `tests/agents/scenario/`
+
+| File | What it is |
+|---|---|
+| [`test_scenario.py`](../tests/agents/scenario/test_scenario.py) | The Scenario agent (plan item 4.2), tested on the fake client: no internet, no real AI. |
 
 ### `tests/mcp_server/`
 

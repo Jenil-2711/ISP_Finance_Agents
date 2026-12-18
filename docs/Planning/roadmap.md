@@ -26,7 +26,7 @@ The next level does not start until its gate passes, except where marked paralle
 | L1 | Engine gaps | 15 to 16 Dec | Remaining engine code exists and is tested; DC06 resolved | Done |
 | L2 | Agent runtime | 16 to 17 Dec | One safe way for an agent to call the engine | Done (except the first live-AI test) |
 | L3 | Document Reader | 16 to 18 Dec (parallel) | A letter becomes confirmed loan details | Done, ahead of plan (scripted demo reader) |
-| L4 | The other four agents | 17 to 19 Dec | Scenario, Planner, Refinance Monitor, Explainer work alone | Role cards done; agents not started |
+| L4 | The other four agents | 17 to 19 Dec | Scenario, Planner, Refinance Monitor, Explainer work alone | Role cards and Scenario agent done; Planner, Monitor, Explainer not started |
 | L5 | Orchestration and approval | 19 Dec | One event flows to a person's approval and can resume | Not started |
 | L6 | Backend and interface | 18 to 21 Dec (parallel) | The web app on top of L5 | Started (screen 9 only) |
 | L7 | Integration and 8 demo cases | 20 to 21 Dec | All 8 cases end to end in the app | Not started |
