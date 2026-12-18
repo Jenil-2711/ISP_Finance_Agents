@@ -9,12 +9,12 @@ Terms are as defined in [GLOSSARY.md](../../GLOSSARY.md).
 | # | Agent | Input | Tools (from its role card) | Output | Ends with | Status |
 |---|---|---|---|---|---|---|
 | 1 | Document Reader | One sanction-letter PDF | `record_loan_details` | 16 fields: value, citation, status | The borrower's confirmation | Built (demo reader) |
-| 2 | Refinance Monitor | An event or a borrower request, with borrower and loan IDs | `detect_benchmark_changes`, `get_next_reset`, `detect_life_events`, `get_loan_overview`, `get_borrower_overview`, `check_rules`, `scan_better_offers`, `compare_loan_offers`, `check_same_lender_repricing`, `should_raise_refinance_alert` | "What changed", loans affected, candidate switches; for a refinance question one verdict | Hands the event to Scenario or Planner | Role card only |
+| 2 | Refinance Monitor | An event or a borrower request, with borrower and loan IDs | `detect_benchmark_changes`, `get_next_reset`, `detect_life_events`, `get_loan_overview`, `get_borrower_overview`, `check_rules`, `scan_better_offers`, `compare_loan_offers`, `check_same_lender_repricing`, `should_raise_refinance_alert`, `record_verdict` | "What changed", loans affected, candidate switches; for a refinance question one verdict | Hands the event to Scenario or Planner | Built (scripted stand-in) |
 | 3 | Scenario | The event and the loan or borrower IDs | `run_standard_scenarios`, `run_custom_scenario`, `replan_rate_change`, `replan_part_prepayment`, `compare_prepay_vs_invest`, `replan_income_change`, `get_minimum_emi`, `get_loan_overview`, `check_rules`, `solve_tenure_for_emi` | Priced options side by side | Hands results to Planner | Built (scripted stand-in) |
 | 4 | Planner | The priced options, the borrower's profile, the loan's rule result | `get_loan_overview`, `get_borrower_overview`, `check_rules`, `prioritise_prepayment`, `get_minimum_emi`, `record_recommendation`, `choose_next_step` | One recommended option, the reasons, what would change it | Hands the proposal to Explainer | Built (scripted stand-in) |
 | 5 | Explainer | The proposal | none (it only writes) | A plain-language explanation | Number check, then the person | Role card only |
 
-"Role card only" means the card is written and tested against the tools and skills that exist; the agent itself is not yet built (plan items 4.4 and 4.5). The Scenario agent (4.2) and the Planner (4.3) are built: see sections 3 and 4.
+"Role card only" means the card is written and tested against the tools and skills that exist; the agent itself is not yet built (plan item 4.5, the Explainer). The Scenario agent (4.2), the Planner (4.3) and the Refinance Monitor (4.4) are built: see sections 2, 3 and 4.
 
 ## 1. Document Reader
 
@@ -50,7 +50,9 @@ Spec, tickets, prototype, reports and Roast Room: [Agents/document-reader/](../.
 **May:** choose which tools to call; say "stay" when no switch passes; flag a teaser when it is the cheapest; ask the person for a missing value.
 **Never:** calculate; call `check_same_lender_repricing` without a fee the person gave (the tool refuses; an agent cannot supply it); recommend a switch the engine rejected (lock-in, margin, rules); apply for or move a loan.
 **Stops when:** a tool refuses; a number is missing and the person does not know it; a lock-in blocks a switch (then the verdict is Wait); the cost cap is reached.
-**Planned tests (fake client):** DC01 (switch), DC02 (stay), DC06 (teaser cheapest), a rate change affecting 129 MCLR loans, a lock-in (Wait), a missing fee (asks).
+**Tests (51, fake client):** DC01 (switch), DC02 (stay), DC06 (teaser cheapest), a lock-in (Wait), a missing fee (asks), a rate change reaching 379 loans, a bonus; the engine's verdict enforced; guards and stops. Negotiate cannot be produced from dataset v1 and is tested on made-up engine results. Accuracy: every open loan's verdict equals an independent check.
+
+**How it works** (`src/loanpilot/agents/refinance_monitor/`): the AI fetches evidence with tools and asks to record a verdict; code derives the verdict from the engine's checks and accepts only that one (D-045). No AI words reach the outcome. Spec, tickets and reports: [Agents/refinance-monitor/](../../Agents/refinance-monitor/README.md).
 
 ## 3. Scenario
 
@@ -121,7 +123,7 @@ All read-only; each tool card names its skill and has an output line.
 | Offers and refinancing | `compare_loan_offers`, `scan_better_offers`, `check_same_lender_repricing` |
 | Skill loader | `list_skills`, `read_skill` |
 
-Two more tools exist only inside a run (effect `run_state`, not offered over MCP): `record_loan_details` (Document Reader), `record_recommendation` and `choose_next_step` (Planner).
+More tools exist only inside a run (effect `run_state`, not offered over MCP): `record_loan_details` (Document Reader), `record_verdict` (Refinance Monitor), `record_recommendation` and `choose_next_step` (Planner).
 
 Values only the person can give, the lender's conversion fee and the expected investment return, are **not tool inputs**. The tool reads them from what the person told us and refuses until they have given them (ADR 0001).
 

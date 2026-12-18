@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 404 tracked files in 115 folders.
+Totals: 432 tracked files in 121 folders.
 
 ## Top level
 
@@ -230,7 +230,47 @@ Step 4: the build tickets, in order.
 
 | File | What it is |
 |---|---|
+| [`README.md`](../Agents/refinance-monitor/README.md) | Agent 2: Refinance Monitor |
+| [`grilling-log.md`](../Agents/refinance-monitor/grilling-log.md) | Grilling log: how the Refinance Monitor's design was decided |
 | [`role-card.md`](../Agents/refinance-monitor/role-card.md) | Role card: Refinance Monitor (agent 2) |
+| [`spec.md`](../Agents/refinance-monitor/spec.md) | Spec: Refinance Monitor (agent 2), version 1 |
+
+### `Agents/refinance-monitor/prototype/`
+
+| File | What it is |
+|---|---|
+| [`PROTOTYPE-refinance-view-throwaway.html`](../Agents/refinance-monitor/prototype/PROTOTYPE-refinance-view-throwaway.html) | PROTOTYPE (throwaway): the refinance view |
+| [`a-verdict-first-teaser.png`](../Agents/refinance-monitor/prototype/a-verdict-first-teaser.png) | Image |
+| [`a-verdict-first.png`](../Agents/refinance-monitor/prototype/a-verdict-first.png) | Image |
+| [`b-side-by-side.png`](../Agents/refinance-monitor/prototype/b-side-by-side.png) | Image |
+| [`c-the-checks-in-order.png`](../Agents/refinance-monitor/prototype/c-the-checks-in-order.png) | Image |
+| [`c-the-checks-wait.png`](../Agents/refinance-monitor/prototype/c-the-checks-wait.png) | Image |
+
+### `Agents/refinance-monitor/reports/`
+
+| File | What it is |
+|---|---|
+| [`accuracy-report.md`](../Agents/refinance-monitor/reports/accuracy-report.md) | Refinance Monitor: accuracy report |
+| [`retro.md`](../Agents/refinance-monitor/reports/retro.md) | Look-back: building the Refinance Monitor (18 Dec 2026) |
+| [`review.md`](../Agents/refinance-monitor/reports/review.md) | Review of the Refinance Monitor (18 December 2026) |
+
+### `Agents/refinance-monitor/screenshots/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../Agents/refinance-monitor/screenshots/README.md) | Screenshots |
+
+### `Agents/refinance-monitor/tickets/`
+
+| File | What it is |
+|---|---|
+| [`01-the-verdict-from-the-engines-checks.md`](../Agents/refinance-monitor/tickets/01-the-verdict-from-the-engines-checks.md) | 01: The verdict from the engine's checks |
+| [`02-the-tools-and-the-guards.md`](../Agents/refinance-monitor/tickets/02-the-tools-and-the-guards.md) | 02: The tools and the guards |
+| [`03-record-only-the-engines-verdict.md`](../Agents/refinance-monitor/tickets/03-record-only-the-engines-verdict.md) | 03: Record only the engine's verdict |
+| [`04-the-fee-only-the-person-can-give.md`](../Agents/refinance-monitor/tickets/04-the-fee-only-the-person-can-give.md) | 04: The fee only the person can give |
+| [`05-what-changed.md`](../Agents/refinance-monitor/tickets/05-what-changed.md) | 05: What changed |
+| [`06-stops-words-and-personal-data.md`](../Agents/refinance-monitor/tickets/06-stops-words-and-personal-data.md) | 06: Stops, words and personal data |
+| [`07-accuracy-sweep.md`](../Agents/refinance-monitor/tickets/07-accuracy-sweep.md) | 07: Accuracy over every loan |
 
 ### `Agents/scenario/`
 
@@ -478,6 +518,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`011-scenario-agent.md`](../project-evolution/011-scenario-agent.md) | 011. The Scenario agent |
 | [`012-planner-agent.md`](../project-evolution/012-planner-agent.md) | 012. The Planner agent |
 | [`013-agent-structure-and-reviews.md`](../project-evolution/013-agent-structure-and-reviews.md) | 013. One structure for every agent, and independent reviews of Scenario and Planner |
+| [`014-refinance-monitor-agent.md`](../project-evolution/014-refinance-monitor-agent.md) | 014. The Refinance Monitor agent |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -904,6 +945,15 @@ Agent 1 code: reader, confirmation state machine, offline reader, evaluation, we
 | [`planner_eval.py`](../src/loanpilot/agents/planner/planner_eval.py) | Does the Planner always name a priced option, and always the engine's own first choice? (role card: "Done when") |
 | [`ranking.py`](../src/loanpilot/agents/planner/ranking.py) | The Planner's decisions and the engine's own ranking of them: pure code, no AI. |
 
+### `src/loanpilot/agents/refinance_monitor/`
+
+| File | What it is |
+|---|---|
+| [`__init__.py`](../src/loanpilot/agents/refinance_monitor/__init__.py) | Agent 2, the Refinance Monitor: watches for what changes a loan and says whether switching pays (Switch, Stay, Negotiate or Wait). |
+| [`monitor.py`](../src/loanpilot/agents/refinance_monitor/monitor.py) | The Refinance Monitor (agent 2): an event or a question in, what changed and the engine's verdict out. |
+| [`monitor_eval.py`](../src/loanpilot/agents/refinance_monitor/monitor_eval.py) | Does the Monitor give the right verdict for every open loan? (role card: "Done when") |
+| [`verdict.py`](../src/loanpilot/agents/refinance_monitor/verdict.py) | The Refinance Monitor's verdict: Switch, Stay, Negotiate or Wait, derived by code from the engine's own results (grilling M2). |
+
 ### `src/loanpilot/agents/scenario/`
 
 | File | What it is |
@@ -1009,6 +1059,14 @@ Tests, mirroring `src/`.
 | [`test_planner.py`](../tests/agents/planner/test_planner.py) | The Planner (plan item 4.3), tested on the fake client: the Scenario agent prices (scripted), the Planner recommends (scripted). |
 | [`test_planner_accuracy.py`](../tests/agents/planner/test_planner_accuracy.py) | Planner, "done when": only the engine's first choice can ever be recommended (role card; plan item 4.3). |
 | [`test_ranking.py`](../tests/agents/planner/test_ranking.py) | The Planner's ranking is pure code: given priced options and a goal, the engine's order, with flags and 'close' options. |
+
+### `tests/agents/refinance_monitor/`
+
+| File | What it is |
+|---|---|
+| [`test_monitor.py`](../tests/agents/refinance_monitor/test_monitor.py) | The Refinance Monitor (plan item 4.4), tested on the fake client: no internet, no real AI. |
+| [`test_monitor_accuracy.py`](../tests/agents/refinance_monitor/test_monitor_accuracy.py) | Refinance Monitor, "done when": every verdict equals an independent check, and DC01, DC02 and DC06 give what the role card says. |
+| [`test_verdict.py`](../tests/agents/refinance_monitor/test_verdict.py) | The Monitor's verdict is pure code: given the engine's results, the verdict. Negotiate cannot be produced from dataset v1 |
 
 ### `tests/agents/scenario/`
 
