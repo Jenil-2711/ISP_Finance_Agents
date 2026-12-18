@@ -16,7 +16,7 @@ SECTIONS = ("## May", "## Never", "## Stops and hands over to a person when", "#
 @pytest.fixture(scope="module")
 def tools():
     reg = build_registry()
-    return set(reg.names()) | {"record_loan_details", "record_recommendation", "choose_next_step"}  # the Document Reader's and the Planner's reporting tools and the route tool (registered per run)
+    return set(reg.names()) | {"record_loan_details", "record_recommendation", "record_verdict", "choose_next_step"}  # the Document Reader's and the Planner's reporting tools and the route tool (registered per run)
 
 
 def test_there_is_a_role_card_for_each_of_the_five_agents():

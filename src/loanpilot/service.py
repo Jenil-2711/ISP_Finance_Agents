@@ -18,6 +18,7 @@ from .engine import (
     prioritise_prepayment, replan_income_drop, replan_income_rise, replan_part_prepayment, replan_rate_change, run_scenarios,
     scan_offers, standard_scenarios,
 )
+from .engine import Scenario
 from .simulation import MAX_TENURE_MONTHS
 from .profile import BorrowerProfile, build_profile
 from .dates import add_months
@@ -109,7 +110,16 @@ class LoanPilotService:
         return {"loan_id": loan_id, "borrower_id": pos_borrower, "options": replan_rate_change(pos, self.rates, target_months, fixed_rate_pct, profile=prof)}
 
     def part_prepayment(self, loan_id: str, amount: Decimal) -> dict:
-        return {"loan_id": loan_id, "plan": replan_part_prepayment(self.position(loan_id), self.rates, amount)}
+        """What a part-prepayment does. If the amount is more than the borrower's liquid savings, the two prepayment options are
+        marked "not affordable": the money is not there. (Not prepaying is always possible, so it is never marked.)"""
+        plan = replan_part_prepayment(self.position(loan_id), self.rates, amount)
+        savings = Decimal(self.borrower_row(self.borrower_of(loan_id))["liquid_savings_inr"])
+        if amount > savings:
+            note = f"The amount is more than the liquid savings of ₹{savings}."
+            plan = replace(plan,
+                           reduce_tenure=replace(plan.reduce_tenure, affordability="not affordable", note=(plan.reduce_tenure.note + " " + note).strip()),
+                           reduce_emi=replace(plan.reduce_emi, affordability="not affordable", note=(plan.reduce_emi.note + " " + note).strip()))
+        return {"loan_id": loan_id, "plan": plan}
 
     # ---------------------------------------------------------------- values only the person can give (ADR 0001)
     def give_conversion_fee(self, loan_id: str, fee: Decimal) -> None:
@@ -144,6 +154,36 @@ class LoanPilotService:
         scenarios = standard_scenarios(self.loan_row(loan_id)["rate_type"], self.as_of)
         return {"loan_id": loan_id, "rows": compare_scenarios(run_scenarios(pos, self.base_rates, self.as_of, scenarios, prof))}
 
+    def custom_scenario(self, loan_id: str, benchmark_shift_pct: Decimal | None = None, from_date: date | None = None, emi_change_pct: Decimal | None = None,
+                        emi_change_inr: Decimal | None = None, income_change_pct: Decimal | None = None) -> dict:
+        """One what-if the person named, side by side with the base case: a benchmark move from a date, an EMI change (a percentage and/or rupees), an income change."""
+        given = {k: v for k, v in (("benchmark_shift_pct", benchmark_shift_pct), ("emi_change_pct", emi_change_pct), ("emi_change_inr", emi_change_inr),
+                                   ("income_change_pct", income_change_pct)) if v is not None}
+        if from_date is not None and benchmark_shift_pct is None:
+            raise ValueError("a date only goes with a benchmark move")
+        if not given:
+            raise ValueError("name at least one change: a benchmark move, an EMI change or an income change")
+        row = self.loan_row(loan_id)
+        if benchmark_shift_pct is not None and row["rate_type"] != "floating":
+            raise ValueError("a benchmark move does not change a fixed-rate loan")
+        if from_date is not None and from_date < self.as_of:
+            raise ValueError(f"the benchmark move must start on or after {self.as_of.isoformat()}")
+        parts = []
+        if benchmark_shift_pct is not None:
+            parts.append(f"benchmark {benchmark_shift_pct:+} points from {(from_date or self.as_of).isoformat()}")
+        if emi_change_pct is not None:
+            parts.append(f"EMI {emi_change_pct:+}%")
+        if emi_change_inr is not None:
+            parts.append(f"EMI {'+' if emi_change_inr >= 0 else '-'}₹{abs(emi_change_inr)}")
+        if income_change_pct is not None:
+            parts.append(f"income {income_change_pct:+}%")
+        sc = Scenario(" and ".join(parts), benchmark_shift_pct=benchmark_shift_pct or Decimal(0),
+                      from_date=(from_date or self.as_of) if benchmark_shift_pct is not None else None,
+                      emi_change_pct=emi_change_pct or Decimal(0), emi_change_inr=emi_change_inr or Decimal(0), income_change_pct=income_change_pct or Decimal(0))
+        pos = self.position(loan_id)
+        prof = self.profile(self.borrower_of(loan_id))
+        return {"loan_id": loan_id, "rows": compare_scenarios(run_scenarios(pos, self.base_rates, self.as_of, (sc,), prof))}
+
     def better_offers(self, loan_id: str, top: int = 3) -> dict:
         b = self.borrower_row(self.borrower_of(loan_id))
         scan = scan_offers(self.position(loan_id), self.base_rates, self.as_of, int(b["credit_score"]), self.t["loan_offers"], self.lender_type, self.premiums)
@@ -151,7 +191,8 @@ class LoanPilotService:
 
     def prepayment_priority(self, borrower_id: str, amount: Decimal) -> dict:
         choices, skipped = prioritise_prepayment(self.positions_of(borrower_id), self.rates, amount)
-        return {"borrower_id": borrower_id, "ranked": choices, "skipped": skipped}
+        savings = Decimal(self.borrower_row(borrower_id)["liquid_savings_inr"])
+        return {"borrower_id": borrower_id, "ranked": choices, "skipped": skipped, "liquid_savings": savings, "within_savings": amount <= savings}
 
     def income_change(self, borrower_id: str, new_monthly_income: Decimal) -> dict:
         old = self.profile(borrower_id)

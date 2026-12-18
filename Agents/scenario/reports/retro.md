@@ -13,4 +13,10 @@
 - D-042 in `project-evolution/decisions.md`.
 - Default model for the run is `MODEL_STRONG`; the choice should be revisited when real prices are entered (plan 0.6).
 
-**Next:** Planner (4.3), which picks from these options and chooses the route.
+**After the grilling and the independent review (18 Dec, later the same day)**
+- The grilling was done after the build, not before. Two answers changed the design (the person's own what-ifs, and no AI note) and the review found a real hole in the note's number check. Doing the grilling first, as for the Document Reader, would have saved that rework.
+- The review found that "stops and asks even if the AI forgets" was only true if the AI had tried the call. Code now checks that everything the person gave was priced, refused or handed over.
+- Matching the words "hand over" in an error was wrong in two directions; the engine now raises a typed error.
+- A "mutation check" (breaking each rule on purpose) caught one test that could never fail; it was strengthened.
+
+**Next:** the Refinance Monitor (4.4).

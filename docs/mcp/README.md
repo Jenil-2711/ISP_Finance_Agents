@@ -6,7 +6,7 @@ The principle does not change: **the AI reasons, code enforces, humans decide.**
 
 ## What it offers
 
-25 tools, all read-only, listed in [architecture.md](../architecture.md): loan overview, rules, rate changes, scenarios, refinance scan, prepay or invest, which loan to pay first, and more. Each has a card (name, description, inputs, what it returns). Source: `src/loanpilot/mcp_server/`.
+26 tools, all read-only, listed in [architecture.md](../architecture.md): loan overview, rules, rate changes, scenarios, refinance scan, prepay or invest, which loan to pay first, and more. Each has a card (name, description, inputs, what it returns). Source: `src/loanpilot/mcp_server/`.
 
 It does **not** offer: anything that changes data, approves, decides or moves money; values only the person can give (a lender's fee, an expected return). If a tool needs one of those, it refuses and says to ask the person.
 

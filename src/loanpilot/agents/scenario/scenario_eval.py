@@ -14,7 +14,7 @@ from ...agent import Budget, HandOverNeeded, RunLog
 from ...llm import FakeClient, LLMResponse, ToolCall, Usage
 from ...service import LoanPilotService
 from ...store import KnownPersonalData
-from .agent import ScenarioRequest, run_scenario_agent, scenario_runtime
+from .scenario import ScenarioRequest, run_scenario_agent, scenario_runtime
 
 REPORT = Path(__file__).resolve().parents[4] / "Agents" / "scenario" / "reports" / "accuracy-report.md"
 DEMO = {"DC01": "LN00001", "DC02": "LN00002", "DC03": "LN00003", "DC04": "LN00004", "DC05": "LN00005", "DC06": "LN00006", "DC07": "LN00007", "DC08": "LN00010"}
@@ -66,6 +66,7 @@ def write_report(r: dict) -> None:
         f"- Tables that differ from the engine's in any EMI, months, end date or total interest: **{len(r['problems'])}**",
         f"- Loans the engine refuses to price (the agent would hand over): **{len(r['handed_over'])}**",
         "- Result: **" + ("every option equals the engine's" if ok else "PROBLEMS FOUND") + "**", "",
+        "Scope, honestly: the expected figures come from the same engine calls the agent makes, so this proves that no option is lost, changed or invented on the way into the table (the tool layer and the table builder), not that the engine's maths is right; the engine has its own tests. The custom what-ifs, the guards and the stops are covered by the unit tests, not by this sweep.", "",
     ]
     for p in (r["problems"] + r["handed_over"])[:20]:
         lines.append(f"- {p}")

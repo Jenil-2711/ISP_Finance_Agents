@@ -2,7 +2,7 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Fri 18 Dec 2026. Tests: 788 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Fri 18 Dec 2026. Tests: 902 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
@@ -15,7 +15,7 @@ We are on Day 2 of the build plan, and ahead on the Document Reader: it was buil
 | L1 | Engine gaps | 15–16 Dec | **Done** |
 | L2 | Agent runtime | 16–17 Dec | **Done** (except the first live-AI test) |
 | L3 | Document Reader | 16–18 Dec | **Done** (ahead of plan; measured with the scripted demo reader) |
-| L4 | The other four agents | 17–19 Dec | Role cards done (4.1); Scenario (4.2) and Planner (4.3) done; Monitor, Explainer not started |
+| L4 | The other four agents | 17–19 Dec | Role cards done (4.1); Scenario (4.2), Planner (4.3) and Refinance Monitor (4.4) done; Explainer not started |
 | L5 | Orchestration and approval | 19 Dec | Not started |
 | L6 | Backend and interface | 18–21 Dec | Started (agent 1's screen only) |
 | L7 | Integration and 8 demo cases | 20–21 Dec | Not started |
@@ -52,14 +52,14 @@ We are on Day 2 of the build plan, and ahead on the Document Reader: it was buil
 
 ## L2 Agent runtime
 - [x] 2.1 to 2.5 Model interface, fake client, tool registry, safe run loop, offline tests
-- [x] 2.7 25 tools (23 engine tools and 2 skill tools); values only the person can give (the repricing fee, the expected investment return) are not tool inputs, so an agent cannot guess them
+- [x] 2.7 26 tools (24 engine tools and 2 skill tools; `run_custom_scenario` was added on 18 Dec, so it was 25 until then); values only the person can give (the repricing fee, the expected investment return) are not tool inputs, so an agent cannot guess them
 - [x] 2.8 Skill loader (`skills.py`): headers first, full steps on demand
 - [x] 2.9 Test that every tool names real skills and every coded skill has a tool or a stated reason
 - [x] 2.11 Dependencies declared
 - [x] Routing (`workflow/routing.py`, D-039): the agents choose the next step, code enforces what is allowed (no skipping the Explainer or the number check, no approval without a passed check, repeat and step limits, three refusals hand over)
 
 ## MCP and tool safety (from the workshop notes, all done)
-- [x] MCP server (`mcp_server/`) with 25 read-only tools and a demo client; five-question server card, connect guide and before-and-after table in `docs/mcp/`
+- [x] MCP server (`mcp_server/`) with 26 read-only tools and a demo client; five-question server card, connect guide and before-and-after table in `docs/mcp/`
 - [x] Read-only tools declared and enforced; an output line on every tool card
 - [x] Output gates (impossible or oversized results refused), checked on 14,959 calls across every loan and borrower with no false refusals
 - [x] Each agent's tool list built from its role card; text inside tool results and reported values screened for hidden instructions
@@ -67,8 +67,9 @@ We are on Day 2 of the build plan, and ahead on the Document Reader: it was buil
 
 ## L4 The other four agents (started)
 - [x] 4.1 Role cards for all five agents (`Agents/*/role-card.md`), tested against the tools and skills that exist
-- [x] 4.2 Scenario agent (`src/loanpilot/agents/scenario/`, 31 tests, `Agents/scenario/`): options table built by code from the engine's results (D-042), the person's values enforced, stops in code, note number-checked; all 1,483 loans and 11,188 options equal the engine's (scripted stand-in for the AI)
-- [x] 4.3 Planner agent (`src/loanpilot/agents/planner/`, 54 tests, `Agents/planner/`): only the engine's first choice among unflagged options can be recommended (D-043), reasons number-checked, route chosen through `choose_next_step`; on all 1,483 loans nothing else is ever accepted (scripted stand-in for the AI); DC03, DC04, DC05, DC07, DC08 covered, DC01, DC02, DC06 wait for the Monitor
+- [x] 4.2 Scenario agent (`src/loanpilot/agents/scenario/`, 51 tests, `Agents/scenario/`): options table built by code from the engine's results (D-042), the person's values and own what-ifs enforced, stops in code, no AI text in the outcome (D-044); grilled, prototyped (version A), independently reviewed (all findings fixed); all 1,483 loans and 11,188 options equal the engine's (scripted stand-in for the AI)
+- [x] 4.3 Planner agent (`src/loanpilot/agents/planner/`, 85 tests, `Agents/planner/`): only the engine's first choice among unflagged options can be recommended (D-043), reasons in words only with the engine's figures shown by code (D-044), route chosen once through `choose_next_step`; grilled, prototyped (version A), independently reviewed (all findings fixed); on all 1,483 loans nothing else is ever accepted (scripted stand-in for the AI); DC03, DC04, DC05, DC07, DC08 covered, DC01, DC02, DC06 wait for the Monitor
+- [x] 4.4 Refinance Monitor (`src/loanpilot/agents/refinance_monitor/`, 51 tests, `Agents/refinance-monitor/`): the verdict (Switch, Stay, Negotiate, Wait) is derived by code from the engine's checks and the AI can only record it (D-045); the lender's fee is asked for, never assumed; DC01 Switch, DC02 Stay, DC06 Stay naming the teaser; grilled first, prototyped (version A), independently reviewed (all findings fixed); all 1,483 loans: 22 Switch, 1,183 Stay, 278 Wait, none differing from the independent check. Negotiate cannot be shown on dataset v1.
 
 ## L3 Document Reader (agent 1)
 - [x] 3.1 Dataset v1.1: 60 sample sanction letters (not 58: the data has 60), with checksums and tests
@@ -99,7 +100,7 @@ We are on Day 2 of the build plan, and ahead on the Document Reader: it was buil
 - [x] 4.3 Planner agent: done 18 Dec (see Completed); DC01, DC02 and DC06 wait for the Monitor (4.4)
 
 ## Fri 18 Dec: L4 and backend
-- [ ] 4.4 Refinance Monitor agent (skills 15 to 20, 32 to 36) and tests
+- [x] 4.4 Refinance Monitor agent: done 18 Dec (see Completed)
 - [ ] 4.5 Explainer agent with the number-check loop (skills 39, 40)
 - [ ] 6.1 to 6.3 Backend for all agents: endpoints (including where the person gives the fee and the expected return), live stream of agent steps, SQLite storage
 - [ ] Roast Room condition: 5 real, redacted sanction letters read at 90% of fields or better, every figure with a quoted line

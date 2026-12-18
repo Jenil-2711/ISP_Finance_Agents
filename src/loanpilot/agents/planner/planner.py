@@ -4,7 +4,8 @@ The AI reasons, code enforces (role card: Agents/planner/role-card.md):
   * the AI names an option by its id, so it can only name an option that was really priced;
   * code ranks the options under the person's goal (ranking.py) and accepts only the engine's first choice among
     the options the engine does not flag (not affordable, stretched); anything else is refused and the agent is told why;
-  * the AI's reasons are number-checked when they are recorded: a figure that is in no engine result is refused;
+  * the AI's reasons are in words only: any digit, number word, fraction or percent sign is refused when they are recorded, and code
+    shows the engine's figures for the chosen option beside them, so nothing numeric can come from the AI;
   * "close" options (within Rs 1,000 on total cost) are worked out by code and shown as equal, never by the AI;
   * a value only the person can give is never chosen by the AI (the prepayment amount): the tool refuses and the agent asks;
   * if no option can be recommended, or anything fails, it hands over to a person with a saved checkpoint;
@@ -13,6 +14,8 @@ The Planner never calculates a figure of its own and never decides: it proposes.
 """
 
 import json
+import re
+import unicodedata
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
@@ -26,17 +29,26 @@ from ...service import LoanPilotService
 from ...store import KnownPersonalData, Store, _plain
 from ...tools import Tool, ToolError, ToolRegistry
 from ...workflow.routing import EXPLAINER, HANDOVER, PLANNER, SCENARIO, Route, route_tool
-from ..common import EventTap, given_amount, guarded, own_borrower, own_loan, unmatched_numbers
-from ..scenario.agent import SCENARIO_EVENTS, ScenarioOutcome
+from ..common import EventTap, given_amount, guarded, own_borrower, own_loan
+from ..scenario.scenario import SCENARIO_EVENTS, ScenarioOutcome
 from .ranking import CHOICE_TOOLS, DEFAULT_GOAL, GOALS, Candidate, Decision, DecisionBook, close_with, engine_order
 
 MAX_REASONS, MAX_REASON_CHARS = 5, 400
+_NUMBER_WORDS = re.compile(
+    r"\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|"
+    r"sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|lakhs?|crores?|half|halves|quarters?|double[ds]?|twice|thrice|triple[ds]?|dozens?|percent|per\s*cent)\b", re.I)
+
+
+def numbers_in(text: str) -> list[str]:
+    """Anything in the text that is a number: a digit (in any script), a fraction, a percent sign, a number word, or an invisible character that could hide one."""
+    found = [c for c in text if c.isnumeric() or c == "%" or unicodedata.category(c) == "Cf"]
+    return found + [m.group(0) for m in _NUMBER_WORDS.finditer(text)]
 
 SYSTEM = """You are the Planner of LoanPilot. You are given decisions the borrower can make, each with options that the calculation engine has already priced. For each decision you recommend exactly one option and say why. You never calculate, never invent an option and never decide for the person: you propose, and the person decides.
 How to work:
-- For each decision, call record_recommendation with the decision id, the option id, 1 to 5 short reasons and, if useful, what would change the recommendation. Name an option only by its id.
+- For each decision, call record_recommendation with the decision id, the option id, 1 to 5 short reasons and, if useful, up to 5 things that would change the recommendation. Name an option only by its id.
 - The engine has ranked each decision's options under the person's goal. Code accepts only the engine's first choice among options the engine does not flag. If you cannot stand behind it, do not recommend: choose the handover step with choose_next_step and say why.
-- Use only figures that appear in the options or in your tool results, copied exactly. No rounding, no new figures, no numbers written as words. Say plainly if two options are close, and never show more confidence than the figures support.
+- Write reasons and "what would change it" in words only: no digits, no number words, no fractions or percent signs, no amounts. Code shows the engine's exact figures for the chosen option beside your words. Say plainly if two options are close, and never show more confidence than the figures support.
 - If a tool says it needs something from the person, stop and say what is needed. Never pick an amount yourself.
 - When every decision is recorded, call choose_next_step: explainer to go on, scenario if you need more options priced, handover if a person must take over."""
 
@@ -75,6 +87,12 @@ class Recommendation:
     def option(self) -> Candidate:
         return next(c for c in self.decision.candidates if c.id == self.recommended)
 
+    @property
+    def figures(self) -> dict:
+        """The engine's figures for the recommended option, shown beside the AI's reasons (the AI's words carry none)."""
+        o = self.option
+        return {"option": o.label, **o.figures, "affordability": o.affordability, "note": o.note}
+
 
 @dataclass
 class PlannerOutcome:
@@ -106,12 +124,16 @@ class PlannerSession:
     route: Route
     book: DecisionBook = field(default_factory=DecisionBook)
     recorded: dict[str, dict] = field(default_factory=dict)
-    pool: list[dict] = field(default_factory=list)  # every engine result so far, for the number check
+    pool: list[dict] = field(default_factory=list)  # every engine result of the run, handed on to the Explainer
+    _ran: bool = False
 
     # ------------------------------------------------------------ the run
     def run(self, run_id: str) -> PlannerOutcome:
         """Run the Planner. Raises HandOverNeeded when it must stop; use `run_or_hand_over` to save a checkpoint too."""
         req = self.request
+        if self._ran:
+            raise ValueError("a Planner session runs once; start a new one")
+        self._ran = True
         if self.route.current != PLANNER:
             raise ValueError("the Planner runs only when the route is at the Planner step")
         sc = req.scenario
@@ -129,6 +151,7 @@ class PlannerSession:
         with EventTap(self.runtime) as tap:
             result = self.runtime.run(run_id, SYSTEM, self._prompt(), agent="planner")
         needs, failed = tap.sort_errors()
+        failed = [f for f in failed if f[0] not in ("record_recommendation", "choose_next_step")]  # the AI's own refused attempts are not the person's business
         self.pool.extend(r for r in result.tool_results if r["tool"] not in ("record_recommendation", "choose_next_step"))
 
         if self.route.current == HANDOVER:
@@ -141,24 +164,26 @@ class PlannerSession:
             if not d.eligible:
                 raise HandOverNeeded("no option is affordable: " + "; ".join(f"{w}: {why}" for w, why in d.blocked), "planner", "a person must look at this case")
         missing = [d.title for d in self.book.decisions if d.id not in self.recorded]
-        if missing:
+        if missing and self.route.current != SCENARIO:  # asking for more options first is allowed: the case goes back to Scenario
             raise HandOverNeeded("the Planner did not recommend an option for: " + "; ".join(missing), "planner", "a person must choose")
 
         goal = req.effective_goal
         recs = tuple(Recommendation(d, r["option_id"], engine_order(d, goal), close_with(d, goal), tuple(r["reasons"]), tuple(r["would_change_if"]))
-                     for d in self.book.decisions for r in [self.recorded[d.id]])
+                     for d in self.book.decisions if d.id in self.recorded for r in [self.recorded[d.id]])
         step = self.route.current if self.route.current != PLANNER else None
         status = "wants_more_options" if step == SCENARIO else "ready"
         return PlannerOutcome(
             status, recs, goal, "" if req.goal else f"You did not tell me a goal, so I used the {DEFAULT_GOAL}.", self._rule_notes(), (), tuple(failed),
             sc.assumptions if sc else (), step, tuple(self.pool), None, result.cost)
 
-    def run_or_hand_over(self, run_id: str, store: Store, log: RunLog, known: KnownPersonalData = KnownPersonalData()) -> PlannerOutcome:
-        """Run; on any stop condition save a checkpoint and return a hand-over with a plain reason (skill 45)."""
+    def run_or_hand_over(self, run_id: str, store: Store, log: RunLog, known: KnownPersonalData | None = None) -> PlannerOutcome:
+        """Run; on any stop condition save a checkpoint (with what was decided so far) and return a hand-over with a plain reason (skill 45).
+        The personal data masked is the runtime's own, unless the caller gives another."""
         try:
             return self.run(run_id)
         except HandOverNeeded as err:
-            h = hand_over(store, log, run_id, self.request.question or f"plan the response to a {self.request.event_type}", {"done": [], "skill": "14 recommend-loan-plan"}, err, known=known)
+            state = {"done": sorted(self.recorded), "recorded": self.recorded, "decisions": [f"{d.id}: {d.title}" for d in self.book.decisions], "skill": "14 recommend-loan-plan"}
+            h = hand_over(store, log, run_id, self.request.question or f"plan the response to a {self.request.event_type}", state, err, known=known or self.runtime.known)
             return PlannerOutcome("handed_over", handover=h, goal=self.request.effective_goal)
 
     # ------------------------------------------------------------ decisions
@@ -167,6 +192,9 @@ class PlannerSession:
             tool, res = r["tool"], r["result"]
             if tool not in CHOICE_TOOLS:
                 continue
+            owner = res.get("borrower_id") or self.svc.borrower_of(res["loan_id"])
+            if owner != self.request.borrower_id:  # priced for someone else: never plan on it
+                raise HandOverNeeded(f"the Scenario agent's options are for borrower {owner}, not {self.request.borrower_id}", "planner", "a person must look at this case")
             if tool == "replan_rate_change":
                 self.book.add_options(f"Options after the rate change on {res['loan_id']}", res["options"], res["loan_id"])
             elif tool == "replan_part_prepayment":
@@ -192,12 +220,15 @@ class PlannerSession:
         return "\n".join(lines)
 
     def _show(self, d: Decision) -> dict:
-        return {"decision_id": d.id, "title": d.title, "engine_ranking_best_first": list(engine_order(d, self.request.effective_goal)),
+        basis = {"ranking_basis": "yearly return after charges, whatever the goal"} if d.kind == "prepayment_order" else {}
+        return {"decision_id": d.id, "title": d.title, **basis, "engine_ranking_best_first": list(engine_order(d, self.request.effective_goal)),
                 "options": [{"option_id": c.id, "label": c.label, **c.figures, "affordability": c.affordability, "note": c.note} for c in d.candidates],
                 "left_out": [list(x) for x in d.blocked]}
 
     def _rule_notes(self) -> tuple[str, ...]:
-        loans = sorted({d.loan_id for d in self.book.decisions if d.loan_id} | {c.loan_id for d in self.book.decisions for c in d.candidates if c.loan_id} | ({self.request.loan_id} if self.request.loan_id else set()))
+        in_plans = {x["loan_id"] for d in self.book.decisions for c in d.candidates for x in c.figures.get("loans", [])}  # an income-drop plan covers every loan
+        loans = sorted({d.loan_id for d in self.book.decisions if d.loan_id} | {c.loan_id for d in self.book.decisions for c in d.candidates if c.loan_id} | in_plans
+                       | ({self.request.loan_id} if self.request.loan_id else set()))
         notes = []
         for loan_id in loans:
             row = self.svc.loan_row(loan_id)
@@ -228,14 +259,14 @@ class PlannerSession:
         if option_id != order[0]:
             first = next(c for c in d.candidates if c.id == order[0])
             raise ToolError(f"the engine ranks {first.label} ({first.id}) first under the goal '{goal}', so only that can be recommended. Recommend it, or choose the handover step if you cannot")
-        texts = [*reasons, *(would_change_if or [])]
-        if not 1 <= len(reasons) <= MAX_REASONS or any(not isinstance(t, str) or not t.strip() or len(t) > MAX_REASON_CHARS for t in texts):
-            raise ToolError(f"give 1 to {MAX_REASONS} reasons, each a short sentence of at most {MAX_REASON_CHARS} characters")
-        shown = [{"result": c.figures, "arguments": {}} for x in self.book.decisions for c in x.candidates]
-        given = tuple(self.request.amounts)
-        bad = unmatched_numbers(" ".join(texts), [*self.pool, *shown], given)
-        if bad:
-            raise ToolError("these figures are not from the engine's results: " + ", ".join(repr(b) for b in bad) + ". Copy the engine's figures exactly, or leave them out")
+        changes = would_change_if or []
+        texts = [*reasons, *changes]
+        if not 1 <= len(reasons) <= MAX_REASONS or len(changes) > MAX_REASONS or any(not isinstance(t, str) or not t.strip() or len(t) > MAX_REASON_CHARS for t in texts):
+            raise ToolError(f"give 1 to {MAX_REASONS} reasons and at most {MAX_REASONS} things that would change it, each a short sentence of at most {MAX_REASON_CHARS} characters")
+        nums = numbers_in(" ".join(texts))
+        if nums:
+            raise ToolError("write the reasons in words only: no digits, number words, fractions or percent signs (found: " + ", ".join(repr(n) for n in dict.fromkeys(nums)) +
+                            "). The engine's figures for this option are shown beside your reasons by code")
         self.recorded[decision_id] = {"option_id": option_id, "reasons": [t.strip() for t in reasons], "would_change_if": [t.strip() for t in (would_change_if or [])]}
         return {"recorded": decision_id, "recommended": option_id, "close_with": list(close_with(d, goal))}
 
@@ -244,10 +275,10 @@ class PlannerSession:
         seen: dict[str, dict] = {}
 
         def run(borrower_id, amount):
-            key = f"{borrower_id}:{amount}"
+            key = f"{borrower_id}:{Decimal(str(amount)).normalize()}"  # 300000 and 300000.0 are the same question
             if key not in seen:
                 result = _plain(fn(borrower_id=borrower_id, amount=amount))
-                d = self.book.add_prepayment_order(borrower_id, result)
+                d = self.book.add_prepayment_order(borrower_id, result, Decimal(str(amount)))
                 seen[key] = {**result, "decision_id": d.id if d else None, "options": [{"option_id": c.id, "label": c.label} for c in d.candidates] if d else []}
             return seen[key]
         return run
@@ -279,7 +310,14 @@ def planner_registry(svc: LoanPilotService, request: PlannerRequest, session: Pl
         "required": ["decision_id", "option_id", "reasons"], "additionalProperties": False}
     reg.register(Tool("record_recommendation", "Recommend one option of one decision, with short reasons. Only the engine's first choice among unflagged options is accepted.", schema,
                       session._record, "14 recommend-loan-plan", returns="whether the recommendation was recorded, and which options are close in total cost.", effect="run_state"))
-    reg.register(route_tool(session.route))
+    rt = route_tool(session.route)
+
+    def choose_once(next_step: str, reason: str) -> dict:
+        if session.route.current != PLANNER:  # the Planner picks the next step once; it cannot walk the route past its own step
+            return {"accepted": False, "why": f"the next step is already {session.route.current}; it cannot be chosen again", "allowed": []}
+        return rt.fn(next_step=next_step, reason=reason)
+
+    reg.register(replace(rt, fn=choose_once))
     reg.service = svc
     return reg
 

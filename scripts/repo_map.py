@@ -47,7 +47,7 @@ FOLDERS = {
     "src/loanpilot/agents/document_reader": "Agent 1 code: reader, confirmation state machine, offline reader, evaluation, web screen.",
     "src/loanpilot/dataset": "Dataset generator and loaders (builds v1 identically every time).",
     "src/loanpilot/engine": "The calculation engine: every number a person sees comes from here, in decimal arithmetic.",
-    "src/loanpilot/mcp_server": "The MCP server offering the 25 read-only tools.",
+    "src/loanpilot/mcp_server": "The MCP server offering the 26 read-only tools.",
     "src/loanpilot/workflow": "Case state machine (only a person decides) and routing limits.",
     "tests": "Tests, mirroring `src/`.",
 }

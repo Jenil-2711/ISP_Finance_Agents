@@ -9,12 +9,12 @@ Terms are as defined in [GLOSSARY.md](../../GLOSSARY.md).
 | # | Agent | Input | Tools (from its role card) | Output | Ends with | Status |
 |---|---|---|---|---|---|---|
 | 1 | Document Reader | One sanction-letter PDF | `record_loan_details` | 16 fields: value, citation, status | The borrower's confirmation | Built (demo reader) |
-| 2 | Refinance Monitor | An event or a borrower request, with borrower and loan IDs | `detect_benchmark_changes`, `get_next_reset`, `detect_life_events`, `get_loan_overview`, `get_borrower_overview`, `check_rules`, `scan_better_offers`, `compare_loan_offers`, `check_same_lender_repricing`, `should_raise_refinance_alert` | "What changed", loans affected, candidate switches; for a refinance question one verdict | Hands the event to Scenario or Planner | Role card only |
-| 3 | Scenario | The event and the loan or borrower IDs | `run_standard_scenarios`, `replan_rate_change`, `replan_part_prepayment`, `compare_prepay_vs_invest`, `replan_income_change`, `get_minimum_emi`, `get_loan_overview`, `check_rules`, `solve_tenure_for_emi` | Priced options side by side | Hands results to Planner | Built (scripted stand-in) |
+| 2 | Refinance Monitor | An event or a borrower request, with borrower and loan IDs | `detect_benchmark_changes`, `get_next_reset`, `detect_life_events`, `get_loan_overview`, `get_borrower_overview`, `check_rules`, `scan_better_offers`, `compare_loan_offers`, `check_same_lender_repricing`, `should_raise_refinance_alert`, `record_verdict` | "What changed", loans affected, candidate switches; for a refinance question one verdict | Hands the event to Scenario or Planner | Built (scripted stand-in) |
+| 3 | Scenario | The event and the loan or borrower IDs | `run_standard_scenarios`, `run_custom_scenario`, `replan_rate_change`, `replan_part_prepayment`, `compare_prepay_vs_invest`, `replan_income_change`, `get_minimum_emi`, `get_loan_overview`, `check_rules`, `solve_tenure_for_emi` | Priced options side by side | Hands results to Planner | Built (scripted stand-in) |
 | 4 | Planner | The priced options, the borrower's profile, the loan's rule result | `get_loan_overview`, `get_borrower_overview`, `check_rules`, `prioritise_prepayment`, `get_minimum_emi`, `record_recommendation`, `choose_next_step` | One recommended option, the reasons, what would change it | Hands the proposal to Explainer | Built (scripted stand-in) |
 | 5 | Explainer | The proposal | none (it only writes) | A plain-language explanation | Number check, then the person | Role card only |
 
-"Role card only" means the card is written and tested against the tools and skills that exist; the agent itself is not yet built (plan items 4.4 and 4.5). The Scenario agent (4.2) and the Planner (4.3) are built: see sections 3 and 4.
+"Role card only" means the card is written and tested against the tools and skills that exist; the agent itself is not yet built (plan item 4.5, the Explainer). The Scenario agent (4.2), the Planner (4.3) and the Refinance Monitor (4.4) are built: see sections 2, 3 and 4.
 
 ## 1. Document Reader
 
@@ -50,7 +50,9 @@ Spec, tickets, prototype, reports and Roast Room: [Agents/document-reader/](../.
 **May:** choose which tools to call; say "stay" when no switch passes; flag a teaser when it is the cheapest; ask the person for a missing value.
 **Never:** calculate; call `check_same_lender_repricing` without a fee the person gave (the tool refuses; an agent cannot supply it); recommend a switch the engine rejected (lock-in, margin, rules); apply for or move a loan.
 **Stops when:** a tool refuses; a number is missing and the person does not know it; a lock-in blocks a switch (then the verdict is Wait); the cost cap is reached.
-**Planned tests (fake client):** DC01 (switch), DC02 (stay), DC06 (teaser cheapest), a rate change affecting 129 MCLR loans, a lock-in (Wait), a missing fee (asks).
+**Tests (51, fake client):** DC01 (switch), DC02 (stay), DC06 (teaser cheapest), a lock-in (Wait), a missing fee (asks), a rate change reaching 379 loans, a bonus; the engine's verdict enforced; guards and stops. Negotiate cannot be produced from dataset v1 and is tested on made-up engine results. Accuracy: every open loan's verdict equals an independent check.
+
+**How it works** (`src/loanpilot/agents/refinance_monitor/`): the AI fetches evidence with tools and asks to record a verdict; code derives the verdict from the engine's checks and accepts only that one (D-045). No AI words reach the outcome. Spec, tickets and reports: [Agents/refinance-monitor/](../../Agents/refinance-monitor/README.md).
 
 ## 3. Scenario
 
@@ -61,9 +63,9 @@ Spec, tickets, prototype, reports and Roast Room: [Agents/document-reader/](../.
 **May:** pick which scenarios the event needs; add the person's own what-if; state the assumption each option rests on.
 **Never:** produce a number that is not in a tool result; choose the best option (that is the Planner's job); choose the investment return (it must come from the person).
 **Stops when:** a scenario fails (it is recorded and the rest carry on), the base case fails, the EMI is too low to repay the loan, the cost cap is reached.
-**Tests (31, fake client):** a rate rise on DC05; a bonus on DC04 with and without the return; an income drop; a failing scenario recorded, not hidden; base case failure, negative amortisation and the cost cap hand over; another borrower's loan and an amount the person did not give are refused; the note's numbers are checked. Accuracy: all 1,483 loans, 11,188 options, none differ from the engine's.
+**Tests (51, fake client):** a rate rise on DC05; a bonus on DC04 with and without the return (and with the AI never trying the comparison); an income drop; the person's own what-ifs in four forms; a failing scenario recorded, not hidden; base case failure and negative amortisation (real engine failures) and the cost cap hand over; anything the person gave that was not priced hands over; another borrower's loan, an amount, an end date or a change the person did not give are refused; a name never reaches the model or a hand-over. Accuracy: all 1,483 loans, 11,188 options, none differ from the engine's. Review: [Agents/scenario/reports/review.md](../../Agents/scenario/reports/review.md).
 
-**How it works** (`src/loanpilot/agents/scenario/agent.py`): the AI picks tools; code builds the options table from their results, enforces the person's values, and decides `ready`, `needs_information` or `handed_over` (D-042). Spec, tickets and reports: [Agents/scenario/](../../Agents/scenario/README.md).
+**How it works** (`src/loanpilot/agents/scenario/scenario.py`): the AI picks tools; code builds the options table from their results, enforces the person's values, and decides `ready`, `needs_information` or `handed_over` (D-042, D-044). The AI writes no text into the outcome. Spec, tickets and reports: [Agents/scenario/](../../Agents/scenario/README.md).
 
 ## 4. Planner
 
@@ -74,9 +76,9 @@ Spec, tickets, prototype, reports and Roast Room: [Agents/document-reader/](../.
 **May:** weigh total cost, EMI, end date and affordability; rank which loan to pay down first; say two options are close.
 **Never:** invent an option that was not priced; recommend an option the engine flagged (not affordable, rule breach); show confidence it does not have; decide.
 **Stops when:** no option is affordable, options disagree with the rules, borrower data is missing, the cost cap is reached.
-**Tests (54, fake client):** DC03, DC04, DC05, DC07 (the 20.45% personal loan first) and DC08 end to end; the engine's first choice enforced (an unpriced, flagged or lower-ranked option is refused); reasons number-checked; goals; income drop (keep, stretch, hand over) and rise; the route (approval refused, more options, handover); no option affordable, a missing amount, an unrecommended decision and the cost cap hand over or stop. DC01, DC02 and DC06 wait for the Refinance Monitor. Accuracy: on all 1,483 loans only the engine's first choice can be recommended.
+**Tests (85, fake client):** DC03, DC04, DC05, DC07 (the 20.45% personal loan first) and DC08 end to end; the engine's first choice enforced (an unpriced, flagged or lower-ranked option is refused); reasons in words only (18 ways round the old check are refused); goals; a prepayment bigger than the savings; income drop (keep, stretch, hand over) and rise; the route (approval refused, one choice only, more options, handover); no option affordable, a missing amount, another borrower's options, an unrecommended decision and the cost cap hand over or stop. DC01, DC02 and DC06 wait for the Refinance Monitor. Accuracy: on every loan the engine prices only the engine's first choice can be recommended. Review: [Agents/planner/reports/review.md](../../Agents/planner/reports/review.md).
 
-**How it works** (`src/loanpilot/agents/planner/`): code turns the priced options into decisions and ranks them under the person's goal (default: lowest total cost); the AI recommends by option id with reasons; code accepts only the engine's first choice among the options the engine does not flag (D-043). Spec, tickets and reports: [Agents/planner/](../../Agents/planner/README.md).
+**How it works** (`src/loanpilot/agents/planner/planner.py`): code turns the priced options into decisions and ranks them under the person's goal (default: lowest total cost); the AI recommends by option id with reasons in words only; code accepts only the engine's first choice among the options the engine does not flag (D-043, D-044) and shows the engine's figures beside the words. Spec, tickets and reports: [Agents/planner/](../../Agents/planner/README.md).
 
 ## 5. Explainer
 
@@ -108,7 +110,7 @@ Given `agent="<name>"`, a run receives exactly the tools on that agent's role ca
 | Role cards | `role_cards.py` | Reads the `Tools:` line of each card; tested against real tools and skills |
 | Retry, hand-over, log, cost cap | `agent.py` | Three tries with waits of 2, 4, 8 seconds; masked JSON-lines run log; `Budget` per run and per day |
 
-## The 25 tools
+## The 26 tools
 
 All read-only; each tool card names its skill and has an output line.
 
@@ -117,11 +119,11 @@ All read-only; each tool card names its skill and has an output line.
 | Loan and borrower | `get_loan_overview`, `get_borrower_overview`, `get_linked_rate`, `get_loan_total_cost`, `get_minimum_emi`, `get_moratorium_interest`, `check_rules` |
 | Calculators | `calculate_emi`, `solve_tenure_for_emi`, `solve_amount_for_emi` |
 | Watching | `detect_benchmark_changes`, `get_next_reset`, `detect_life_events`, `should_raise_refinance_alert` |
-| Re-planning and scenarios | `replan_rate_change`, `replan_part_prepayment`, `replan_income_change`, `compare_prepay_vs_invest`, `run_standard_scenarios`, `prioritise_prepayment` |
+| Re-planning and scenarios | `replan_rate_change`, `replan_part_prepayment`, `replan_income_change`, `compare_prepay_vs_invest`, `run_standard_scenarios`, `run_custom_scenario`, `prioritise_prepayment` |
 | Offers and refinancing | `compare_loan_offers`, `scan_better_offers`, `check_same_lender_repricing` |
 | Skill loader | `list_skills`, `read_skill` |
 
-Two more tools exist only inside a run (effect `run_state`, not offered over MCP): `record_loan_details` (Document Reader), `record_recommendation` and `choose_next_step` (Planner).
+More tools exist only inside a run (effect `run_state`, not offered over MCP): `record_loan_details` (Document Reader), `record_verdict` (Refinance Monitor), `record_recommendation` and `choose_next_step` (Planner).
 
 Values only the person can give, the lender's conversion fee and the expected investment return, are **not tool inputs**. The tool reads them from what the person told us and refuses until they have given them (ADR 0001).
 
@@ -131,4 +133,4 @@ The 49 repeated tasks are in [skills/README.md](../../skills/README.md): 39 done
 
 ## MCP
 
-`src/loanpilot/mcp_server/` offers the 25 read-only tools to any MCP client. Safety layers and the five-question server card: [docs/mcp/](../mcp/README.md). Run: `python3 -m loanpilot.mcp_server`; demo: `python3 -m loanpilot.mcp_server.demo_client`.
+`src/loanpilot/mcp_server/` offers the 26 read-only tools to any MCP client. Safety layers and the five-question server card: [docs/mcp/](../mcp/README.md). Run: `python3 -m loanpilot.mcp_server`; demo: `python3 -m loanpilot.mcp_server.demo_client`.

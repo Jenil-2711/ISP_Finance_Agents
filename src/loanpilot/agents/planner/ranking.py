@@ -31,7 +31,7 @@ class Candidate:
     @property
     def flagged(self) -> str | None:
         """Why the engine flags this option, or None. A flagged option is never recommended."""
-        return f"the engine marks it {self.affordability}" if self.affordability in FLAGGED else None
+        return f"the engine marks it {self.affordability}" + (f" ({self.note})" if self.note else "") if self.affordability in FLAGGED else None
 
 
 @dataclass(frozen=True)
@@ -113,16 +113,19 @@ class DecisionBook:
         self.decisions.append(d)
         return d
 
-    def add_prepayment_order(self, borrower_id: str, result: dict) -> Decision | None:
-        """Which loan to pay down first, from `prioritise_prepayment`: the engine's order is the ranking."""
+    def add_prepayment_order(self, borrower_id: str, result: dict, amount: Decimal) -> Decision | None:
+        """Which loan to pay down first, from `prioritise_prepayment`: the engine's order is the ranking.
+        If the amount is more than the borrower's liquid savings, every choice is marked not affordable: the money is not there."""
         ranked = result.get("ranked", [])
         skipped = tuple((l, why) for l, why in result.get("skipped", []))
         if not ranked:
             return None
         did = self._id()
-        cands = tuple(Candidate(f"{did}.{n}", f"put the money into {r['loan_id']}", {k: v for k, v in r.items() if k != "loan_id"}, loan_id=r["loan_id"])
-                      for n, r in enumerate(ranked, 1))
-        d = Decision(did, f"Which loan to pay down first, for {borrower_id}", "prepayment_order", cands, skipped, tuple(c.id for c in cands))
+        short = not result.get("within_savings", True)
+        note = f"the amount is more than the liquid savings of ₹{result['liquid_savings']}" if short else ""
+        cands = tuple(Candidate(f"{did}.{n}", f"put the money into {r['loan_id']}", {k: v for k, v in r.items() if k != "loan_id"},
+                                "not affordable" if short else None, note, r["loan_id"]) for n, r in enumerate(ranked, 1))
+        d = Decision(did, f"Which loan to pay down first, for {borrower_id}, with ₹{amount}", "prepayment_order", cands, skipped, tuple(c.id for c in cands))
         self.decisions.append(d)
         return d
 
