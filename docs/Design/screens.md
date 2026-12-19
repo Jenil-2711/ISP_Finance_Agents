@@ -10,9 +10,9 @@ Twelve screens, drawn as low-fidelity wireframes in [`docs/wireframes/index.html
 
 | # | Screen | Purpose | Key content | Status |
 |---|---|---|---|---|
-| 1 | Portfolio home | Pick a borrower; see loans, balances, EMI burden, warnings | Borrower picker, loans table, EMI share of income, spare money, affordability, next-reset warnings | To build |
-| 2 | Loan detail | Where one loan stands and how it runs | Rate as benchmark plus spread, EMI, balance, months left, total cost, three charts | To build |
-| 3 | Event simulator | Start a case with one click | Repo rate buttons (±0.25, ±0.50), income input, bonus with expected return, new offer picker, letter upload | To build |
+| 1 | Portfolio home | Pick a borrower; see loans, balances, EMI burden, warnings | Borrower picker, loans table, EMI share of income, spare money, affordability, next-reset warnings | **Built** (19 Dec) |
+| 2 | Loan detail | Where one loan stands and how it runs | Rate as benchmark plus spread, EMI, balance, months left, total cost, three charts | **Built** (19 Dec) |
+| 3 | Event simulator | Start a case with one click | The real benchmark changes the engine found (each with an Analyse button), income input, bonus with expected return, switch-or-stay for a loan, which loan first, letter upload | **Built** (19 Dec) |
 | 4 | Live agent trace | Watch the agents work, with cost | Step, agent, tool and result, time and cost, "blocked" marker, case state, cost so far against the cap | To build |
 | 5 | Scenario comparison | "What if" options side by side | Base case first, then each scenario: EMI, months left, total interest, change, affordability | To build |
 | 6 | Refinance view | Is switching worth it? | Verdict, switching cost lines, break-even month, margin check, break-even curve, teaser tag, estimate wording | To build |
@@ -22,6 +22,17 @@ Twelve screens, drawn as low-fidelity wireframes in [`docs/wireframes/index.html
 | 10 | Rules panel | Which RBI rule applied and how sure we are | Rules R1 to R8 with status, allowed charges for the loan, contract breaches | To build |
 | 11 | Hand-over and error states | Never a blank screen | "I stopped and need you to take over", what stopped it, what is needed, checkpoint, Resume or Take over | Document Reader part built |
 | 12 | Disclaimer and privacy note | Footer on every page | Educational, not financial advice, all data made up, personal data hidden, mode (demo reader or live AI) | To build |
+
+## Screens 1 to 3 as built (19 December, decision D-050)
+
+The website is one page served by the backend at `/`. All the screens' code, screen 9's page included, lives in one folder, `src/loanpilot/screens/` (see its README): plain JavaScript, no build step, nothing loaded from the internet, charts drawn as plain SVG at the real width of their box. The top bar shows Portfolio, Loan, Events and Upload a letter; Trace and Rules appear when screens 4 and 10 exist. The footer says the data is made up, that this is not financial advice, and whether the agents run on the demo model or the live AI. Every figure is the engine's own text (₹ with Indian grouping, dates like "18 Feb 2027"); the page does no arithmetic on money.
+
+Differences from the wireframes, all chosen on 19 December:
+- **Rate buttons.** The data is frozen and already holds real benchmark changes (repo 5.25 to 5.50 on 7 Oct, 5.50 to 6.00 on 4 Dec 2026), so the simulator lists the changes that reach the chosen loan, each with an "Analyse this change" button, instead of hypothetical ±0.25 and ±0.50 buttons.
+- **New offer.** The Monitor scans every current offer for a loan and gives one verdict, so the screen asks for a loan ("Check offers for this loan") instead of one offer.
+- **Added to the simulator:** "Which loan should I pay down first?" (the question with topic `loan_order`, DC07) and a short "Cases you started" list. The full trace, comparison and approval are screens 4 to 8.
+- **Months left** shows the engine's projected figure (171 for DC05, not 162).
+- **Screen 9** moved from `/` to `/upload` and its page file moved into the `screens/` folder; the home page is now the portfolio.
 
 ## How the screens connect
 

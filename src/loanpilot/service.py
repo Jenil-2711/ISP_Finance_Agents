@@ -280,6 +280,19 @@ class LoanPilotService:
                              "new_pct": c.new_pct, "change_pct": c.change_pct, "loans_affected": len(c.affected_loans), "example_loans": c.affected_loans[:5]}
                             for c in ch]}
 
+    def rate_story(self, loan_id: str) -> dict:
+        """Where the loan's rate comes from, for the loan screen: the benchmark and the spread behind today's rate, and what the next reset brings.
+        Every value is read from the engine's rate history; nothing is calculated here. A fixed loan has one rate and no resets."""
+        row = self.loan_row(loan_id)
+        if row["rate_type"] == "fixed":
+            return {"loan_id": loan_id, "rate_type": "fixed", "rate_pct": row["fixed_rate_pct"]}
+        terms = contract_from_row(row).terms
+        reset = next_reset(terms, self.as_of, self.base_rates, self.as_of)
+        on = lambda day: self.base_rates.benchmark_on(terms.benchmark_type, terms.lender_id, day)  # noqa: E731
+        return {"loan_id": loan_id, "rate_type": "floating", "benchmark_type": terms.benchmark_type, "spread_pct": terms.spread_pct, "rate_pct": reset.current_rate_pct,
+                "last_reset": reset.last_reset, "benchmark_at_last_reset": on(reset.last_reset), "benchmark_now": on(self.as_of),
+                "next_reset": reset.next_reset, "next_rate_pct": reset.next_rate_pct, "next_change_pct": reset.change_pct}
+
     def reset_info(self, loan_id: str) -> dict:
         """Skill 16: the loan's last reset, its next reset, and the rate it will get (benchmarks held at today's value)."""
         return {"loan_id": loan_id, "reset": next_reset(contract_from_row(self.loan_row(loan_id)).terms, self.as_of, self.base_rates, self.as_of)}

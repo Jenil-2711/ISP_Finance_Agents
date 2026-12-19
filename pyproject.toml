@@ -27,7 +27,7 @@ loanpilot-mcp = "loanpilot.mcp_server.server:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"loanpilot.agents.document_reader" = ["web/*.html"]
+"loanpilot.screens" = ["*.html", "*.js", "*.css", "*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

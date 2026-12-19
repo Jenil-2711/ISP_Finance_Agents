@@ -2,11 +2,11 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Sat 19 Dec 2026. Tests: 1,123 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Sat 19 Dec 2026. Tests: 1,150 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
-We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents are built, and on 19 Dec the orchestrator (L5) and the backend (6.1 to 6.3) were built and tested as one piece. Everything is tested on scripted stand-ins for the AI. Still to do: the live AI connection, screens 1 to 8 and 10 to 12, the 8 demo cases end to end in the app, and everything from hardening on. Gates G0, G2, G3, G4 and G5 each need a live-AI check and have not formally passed.
+We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents are built, and on 19 Dec the orchestrator (L5), the backend (6.1 to 6.3) and screens 1 to 3 (portfolio, loan detail, event simulator) were built and tested. Everything is tested on scripted stand-ins for the AI. Still to do: the live AI connection, screens 4 to 8 and 10 to 12, the 8 demo cases end to end in the app, and everything from hardening on. Gates G0, G2, G3, G4 and G5 each need a live-AI check and have not formally passed.
 
 | Level | Name | Plan days | Status |
 |---|---|---|---|
@@ -17,7 +17,7 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 | L3 | Document Reader | 16–18 Dec | **Done** (ahead of plan; measured with the scripted demo reader) |
 | L4 | The other four agents | 17–19 Dec | Role cards done (4.1); Scenario (4.2), Planner (4.3), Refinance Monitor (4.4) and Explainer (4.5) done: all five agents are built |
 | L5 | Orchestration and approval | 19 Dec | **Built and tested offline** (scripted stand-ins; the live check is still to do) |
-| L6 | Backend and interface | 18–21 Dec | Backend built (6.1 to 6.3); screen 9 built; the other screens to do |
+| L6 | Backend and interface | 18–21 Dec | Backend built (6.1 to 6.3); screens 1 to 3 and 9 built; screens 4 to 8 and 10 to 12 to do |
 | L7 | Integration and 8 demo cases | 20–21 Dec | Not started |
 | L8 | Hardening and freeze | 22 Dec | Not started |
 | L9 | Exhaustive testing and Expo | 23–24 Dec | Not started |
@@ -92,6 +92,14 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 - [x] New tests: a store hammered by nine threads, id allocation, recovery of a case that never ran; the concurrency test prints each case's state if it fails
 - [ ] Open: one intermittent test failure in a full run (a concurrency test) was not reproduced and its cause is unknown; the store was hardened and the test now explains itself if it fails again
 
+## L6 Screens 1 to 3 (19 Dec)
+- [x] Screen 1, portfolio home: pick a borrower, income, EMI burden, spare money, savings, the engine's affordability check, rate-reset warnings, the loans table
+- [x] Screen 2, loan detail: rate as benchmark plus spread and the next reset, EMI, balance, months left (171 for DC05), interest paid, the approved plan, three charts
+- [x] Screen 3, event simulator: the real benchmark changes (each with an Analyse button), income change, bonus (the return is asked for), switch or stay, which loan first, a list of cases started (D-050)
+- [x] One page served by the backend at `/` (plain JavaScript, no build step, nothing from the internet); the Document Reader's screen is now at `/upload`; every screen's code, screen 9's page included, is in one folder, `src/loanpilot/screens/`
+- [x] `rate_story` in the engine service (proved coherent on all 1,483 loans), `GET /api/benchmark-changes`, an allow-list for `/static`
+- [x] 27 new tests, and a browser check (`scripts/check_screens.js`, 50 checks at a laptop and a phone size); repo map regenerated
+- [x] Moved after the build: every screen's code, screen 9's page included, now lives in one folder, `src/loanpilot/screens/` (with a README); re-tested end to end on a real server and in a real browser (screens 1 to 3: 50 checks; screen 9 at `/upload` and in the standalone reader: 18 checks)
 
 ## L3 Document Reader (agent 1)
 - [x] 3.1 Dataset v1.1: 60 sample sanction letters (not 58: the data has 60), with checksums and tests
@@ -129,10 +137,10 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 
 ## Sat 19 Dec: L5
 - [x] 5.1 to 5.5 Orchestrator, approval flow, checkpoint and resume, hand-over, tests: done 19 Dec (see Completed)
-- [ ] Screens 1 to 3 (portfolio, loan detail, event simulator)
+- [x] Screens 1 to 3 (portfolio, loan detail, event simulator): done 19 Dec (see Completed)
 
 ## Sun 20 Dec: L6 and L7
-- [ ] Screens 4 to 8 (live agent trace, scenarios, refinance view, explanation panel, approval bar)
+- [ ] Screens 4 to 8 (live agent trace, scenarios, refinance view, explanation panel, approval bar); a case started on screen 3 can for now be seen only as a state and a recommendation
 - [ ] 7.1 to 7.4 Demo cases DC01 to DC04 end to end
 
 ## Mon 21 Dec: finish the build (code complete 23:00)

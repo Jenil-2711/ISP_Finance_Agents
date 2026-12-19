@@ -14,4 +14,4 @@
 
 ## Comments
 
-Done 15 Dec 2026. `src/loanpilot/agents/document_reader/webapp.py` + `web/confirm.html` (run: `uvicorn loanpilot.agents.document_reader.webapp:app`). Screenshots of every state in `Agents/document-reader/screenshots/`. 8 tests in `tests/agents/document_reader/test_webapp.py`. The screen says "demo reader" whenever the scripted reader is in use.
+Done 15 Dec 2026. `src/loanpilot/agents/document_reader/webapp.py` + `confirm.html` (the page file now lives in `src/loanpilot/screens/`, moved there on 19 Dec) (run: `uvicorn loanpilot.agents.document_reader.webapp:app`). Screenshots of every state in `Agents/document-reader/screenshots/`. 8 tests in `tests/agents/document_reader/test_webapp.py`. The screen says "demo reader" whenever the scripted reader is in use.

@@ -23,7 +23,9 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from datetime import date
+
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from ..agent import RunLog
@@ -40,6 +42,8 @@ DEMO_NOTE = "Demo mode: no AI key is set, so the agents run on a scripted stand-
 LIVE_NOTE = "Live mode: the agents use the Claude API. Every figure still comes from the calculation engine, and every check still runs."
 ACTIVE = ("new", "analysing")
 DOCS_PATHS = {"/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}
+WEB = Path(__file__).resolve().parents[1] / "screens"  # every page of the website, screen 9 (confirm.html) included
+STATIC = {"app.js": "text/javascript", "style.css": "text/css", "charts.js": "text/javascript", "format.js": "text/javascript"}  # the only files served under /static
 
 
 class EventIn(BaseModel):
@@ -174,14 +178,14 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     def borrower(borrower_id: str):
         borrower_or_404(borrower_id)
         overview = svc.borrower_overview(borrower_id)
-        loans = [svc.loan_overview(loan_id) for loan_id in svc.positions_of(borrower_id)]
+        loans = [{**svc.loan_overview(loan_id), "rate_story": svc.rate_story(loan_id)} for loan_id in svc.positions_of(borrower_id)]
         cases = [{"case_id": c, "state": store.load_case(c).state, "event_type": store.load_case(c).event_type} for c in store.case_ids(borrower_id=borrower_id)]
         return json_response({"borrower": overview, "loans": loans, "cases": cases})
 
     @app.get("/api/loans/{loan_id}")
     def loan(loan_id: str):
         loan_or_404(loan_id)
-        return json_response({"loan": svc.loan_overview(loan_id), "baseline": store.current_baseline(loan_id)})
+        return json_response({"loan": svc.loan_overview(loan_id), "rate_story": svc.rate_story(loan_id), "baseline": store.current_baseline(loan_id)})
 
     @app.get("/api/loans/{loan_id}/charts")
     def loan_charts(loan_id: str):
@@ -200,6 +204,19 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
             return json_response(svc.refinance_chart(loan_id, offer_id))
         except NotFound as exc:
             raise HTTPException(404, str(exc)) from None
+
+    @app.get("/api/benchmark-changes")
+    def benchmark_changes(since: str | None = None, until: str | None = None, limit: int = 20):
+        """The benchmark changes the engine found in its rate history (newest first), and how many open loans each reaches."""
+        try:
+            first = date.fromisoformat(since) if since else date(svc.as_of.year, 1, 1)
+            last = date.fromisoformat(until) if until else None
+        except ValueError:
+            raise HTTPException(422, "dates must look like 2026-12-04") from None
+        try:
+            return json_response(svc.benchmark_moves(first, last, max(1, min(limit, 50))))
+        except ValueError as exc:  # for example a start date later than the end date
+            raise HTTPException(422, str(exc)) from None
 
     @app.get("/api/rules/{loan_id}")
     def rules(loan_id: str):
@@ -307,8 +324,24 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         store.save_fact("investment_return", body.borrower_id, {"annual_return_pct": str(pct), "return_basis": body.return_basis})
         return json_response({"saved": True, "borrower_id": body.borrower_id, "annual_return_pct": pct, "return_basis": body.return_basis})
 
+    # ================================================================ the pages (one page, plain JavaScript, no build step, nothing from the internet)
+    @app.get("/", response_class=HTMLResponse)
+    def home() -> str:
+        return (WEB / "index.html").read_text(encoding="utf-8")
+
+    @app.get("/static/{name}")
+    def static(name: str):
+        if name not in STATIC:  # an allow-list, so no path can reach any other file
+            raise HTTPException(404, "not found")
+        return FileResponse(WEB / name, media_type=STATIC[name], headers={"Cache-Control": "no-cache"})
+
     # ================================================================ the Document Reader's routes, part of the same app and unchanged
     from ..agents.document_reader.webapp import app as reader
+
+    @app.get("/upload", response_class=HTMLResponse)
+    def upload_page() -> str:
+        """Screen 9, the Document Reader's page, now at /upload (the home page is the portfolio)."""
+        return (WEB / "confirm.html").read_text(encoding="utf-8")
 
     for route in reader.router.routes:
         if getattr(route, "path", None) not in DOCS_PATHS:

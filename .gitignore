@@ -28,3 +28,6 @@ Thumbs.db
 
 # The backend's local database and logs (created when the app runs)
 .loanpilot/
+
+# Screenshots written by scripts/check_screens.js
+screenshots-check/
