@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 480 tracked files in 129 folders.
+Totals: 482 tracked files in 129 folders.
 
 ## Top level
 
@@ -1077,6 +1077,8 @@ Every page of the website (screens 1 to 3 and 9 so far): plain HTML, CSS and Jav
 | [`confirm.html`](../src/loanpilot/screens/confirm.html) | LoanPilot · Document Reader · Confirm your loan details |
 | [`format.js`](../src/loanpilot/screens/format.js) |  |
 | [`index.html`](../src/loanpilot/screens/index.html) | LoanPilot |
+| [`shell.css`](../src/loanpilot/screens/shell.css) |  |
+| [`shell.js`](../src/loanpilot/screens/shell.js) |  |
 | [`style.css`](../src/loanpilot/screens/style.css) |  |
 
 ### `src/loanpilot/workflow/`

@@ -22,6 +22,10 @@ h2{margin:0 0 4px;font-size:22px}.sub{color:#6b7280;font-size:14px;margin-bottom
 .btn[disabled]{background:#b6bcc7;cursor:not-allowed}.btn.sec{background:#fff;color:#111;border:1px solid #cbd5e1}.btn.sm{padding:5px 11px;font-size:13px}
 .act{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}.foot{color:#6b7280;font-size:13px}
 a.lk{color:#2563eb;cursor:pointer;font-size:13px}
+.in-site .top{background:#fff;color:#111827;border-bottom:1px solid #e5e7eb}
+.bar0 select{max-width:100%;min-width:0;text-overflow:ellipsis}
+.bar0>span:last-child{display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:100%}
+@media(max-width:640px){.bar0{padding:12px 14px}.top{padding:12px 14px}main{padding:0 12px}.bar0>span:last-child{margin-left:0!important;width:100%}.bar0>span:last-child select{flex:1 1 100%;width:100%}.bar0>select#sample{max-width:48%}}
 </style></head><body>
 <div class="top"><b>LoanPilot · Document Reader · Confirm your loan details</b><span class="mode" id="mode">no letter read yet</span></div>
 <div class="bar0">
@@ -33,6 +37,14 @@ a.lk{color:#2563eb;cursor:pointer;font-size:13px}
 </div>
 <main id="app"><div class="banner">Choose a sample letter or upload a text-based sanction-letter PDF. The Document Reader reads out the details; you check them. Nothing is calculated until you confirm.</div></main>
 <script>
+/* Website mode: served by the backend at /upload, this screen gets the bar and footer every screen shares (shell.js). Run on its own (the Document Reader's
+   small app, at /) it is exactly the page it always was, and asks for nothing else. */
+if(location.pathname==='/upload'){
+ document.body.classList.add('in-site');
+ const css=document.createElement('link');css.rel='stylesheet';css.href='/static/shell.css';document.head.appendChild(css);
+ const load=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.body.appendChild(e)});
+ load('/static/format.js').then(()=>load('/static/shell.js')).then(()=>Shell.mount({active:'upload'}));
+}
 let S=null;
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

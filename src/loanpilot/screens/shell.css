@@ -1,0 +1,25 @@
+/* The bar and footer every screen shares. Every class starts with lp- so it cannot clash with a screen's own styles. */
+.lp-top, .lp-foot { --lp-ink: #16202e; --lp-muted: #5a6577; --lp-line: #d9dee7; --lp-brand: #1e3a8a; --lp-ok: #15803d; --lp-warn: #b45309; font-family: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; line-height: 1.45; box-sizing: border-box; }
+.lp-top *, .lp-foot * { box-sizing: border-box; }
+.lp-top { background: var(--lp-brand); color: #fff; padding: .6rem 1.2rem; display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; align-items: center; font-size: 18px; }
+.lp-top .lp-brand { font-weight: 800; font-size: 1.25rem; letter-spacing: .02em; color: #fff; text-decoration: none; }
+.lp-top nav { display: flex; flex-wrap: wrap; gap: .3rem; flex: 1; }
+.lp-top nav a { color: #dbe6ff; text-decoration: none; padding: .25rem .8rem; border-radius: 999px; border: 1px solid transparent; }
+.lp-top nav a.on { background: #fff; color: var(--lp-brand); font-weight: 700; }
+.lp-top nav a.off { opacity: .45; pointer-events: none; }
+.lp-top nav a:hover:not(.on):not(.off) { border-color: #9db8ff; }
+.lp-picker { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin: 0; }
+.lp-picker label { font-size: .85rem; color: #dbe6ff; }
+.lp-picker select, .lp-picker input { font: inherit; padding: .25rem .5rem; border-radius: 6px; border: 1px solid #9db8ff; background: #fff; color: var(--lp-ink); max-width: 17rem; }
+.lp-picker input { width: 7.5rem; }
+.lp-picker button { font: inherit; padding: .25rem .8rem; border-radius: 6px; border: 0; background: #dbe6ff; color: var(--lp-brand); font-weight: 700; cursor: pointer; }
+.lp-err { color: #ffd2d2; font-size: .85rem; flex-basis: 100%; }
+.lp-foot { border-top: 1px solid var(--lp-line); background: #fff; padding: .8rem 1.2rem; font-size: 14.4px; color: var(--lp-muted); text-align: center; }
+.lp-foot .lp-mode { font-weight: 700; color: var(--lp-warn); }
+.lp-foot .lp-mode.live { color: var(--lp-ok); }
+@media (max-width: 640px) {
+  .lp-top { font-size: 16px; }
+  .lp-picker { width: 100%; }
+  .lp-picker select { flex: 1 1 100%; width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+  .lp-picker input { flex: 1 1 6rem; min-width: 0; width: auto; }
+}

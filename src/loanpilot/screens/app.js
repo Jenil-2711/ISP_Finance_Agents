@@ -2,22 +2,18 @@
    Nothing is calculated here: every figure is the engine's own text, shown through Fmt (₹, Indian grouping, dates). Text from the server is always escaped. */
 (function () {
   'use strict';
-  const F = window.Fmt, C = window.Charts;
+  const F = window.Fmt, C = window.Charts, Shell = window.Shell;
   const $ = (id) => document.getElementById(id);
   const main = () => $('main');
 
-  const DEMO = {
-    DC01: 'A switch that pays', DC02: 'A switch that does not pay', DC03: 'Expensive prepayment on a fixed loan', DC04: 'A bonus: prepay or invest',
-    DC05: 'Tenure stretched after a rate hike', DC06: 'A low headline rate (a teaser)', DC07: 'Several loans: which first', DC08: 'A business loan with charges',
-  };
+  const DEMO = Shell.DEMO;
   const STATE_TEXT = {
     new: 'Starting', analysing: 'The agents are working', waiting_for_approval: 'Waiting for your approval', approved: 'Approved', changed: 'Changed by you',
     rejected: 'Rejected', handed_over: 'Stopped: needs you', failed: 'Failed',
   };
   const STATE_CLASS = { waiting_for_approval: 'warn', handed_over: 'warn', approved: 'ok', changed: 'ok', rejected: 'bad', failed: 'bad' };
 
-  const state = { borrower: null, loan: null, demo: [], health: null, cases: [], view: 'home', token: 0 };
-  try { state.borrower = localStorage.getItem('lp.borrower'); } catch (e) { /* storage may be off: the page still works */ }
+  const state = { cases: [], view: 'home', token: 0 };  /* the borrower, the loan and the demo list belong to the shared shell: Shell.state */
 
   // ---------------------------------------------------------------- talking to the backend
   async function api(path, body) {
@@ -42,52 +38,20 @@
     if (b) b.onclick = retry;
   }
 
-  // ---------------------------------------------------------------- the bar and footer on every screen
-  function renderNav() {
-    const b = state.borrower, v = state.view;
-    const items = [
-      ['Portfolio', b ? `#/portfolio/${b}` : '#/', v === 'home' || v === 'portfolio'],
-      ['Loan', state.loan ? `#/loan/${state.loan}` : null, v === 'loan'],
-      ['Events', b ? `#/events/${b}` : null, v === 'events'],
-      ['Upload a letter', '/upload', false],
-    ];
-    $('nav').innerHTML = items.map(([name, href, on]) => href
-      ? `<a href="${F.esc(href)}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${name}</a>`
-      : `<a class="off" aria-disabled="true">${name}</a>`).join('');
-  }
-
-  function renderPicker() {
-    const sel = $('borrower-select');
-    sel.innerHTML = '<option value="">Pick a demo borrower…</option>' + state.demo.map((d) =>
-      `<option value="${F.esc(d.borrower_id)}">${F.esc(d.borrower_id)} · ${F.esc(d.demo_case_id)} · ${F.esc(DEMO[d.demo_case_id] || '')}</option>`).join('');
-    if (state.borrower && state.demo.some((d) => d.borrower_id === state.borrower)) sel.value = state.borrower;
-  }
-
-  function renderFoot() {
-    const h = state.health;
-    const mode = h ? `<span class="mode ${h.mode === 'live' ? 'live' : ''}">${h.mode === 'live' ? 'Live AI' : 'Demo mode'}</span>: ${F.esc(h.mode_note.replace(/^(Demo|Live) mode: /, ''))} Rates and balances are as of ${F.esc(F.date(h.as_of))}.` : '';
-    $('foot').innerHTML = `Educational project, not financial advice. All data is made up. Names, addresses and numbers are hidden before any AI reads anything. ${mode}`;
-  }
-
-  function setBorrower(id) {
-    state.borrower = id;
-    try { localStorage.setItem('lp.borrower', id); } catch (e) { /* ignore */ }
-  }
-
   // ---------------------------------------------------------------- screen 1: the home page and the portfolio
   function home() {
-    if (state.borrower) { location.hash = `#/portfolio/${state.borrower}`; return; }
+    if (Shell.state.borrower) { location.hash = `#/portfolio/${Shell.state.borrower}`; return; }
     show(`<h1>Pick a borrower</h1><p class="muted">Each card is one of the eight demo cases. Or type any borrower id (B0001 to B1000) in the bar above.</p>
-      <div class="cards">${state.demo.map((d) => `<button class="pick" data-b="${F.esc(d.borrower_id)}"><span class="dc">${F.esc(d.demo_case_id)}</span>
+      <div class="cards">${Shell.state.demo.map((d) => `<button class="pick" data-b="${F.esc(d.borrower_id)}"><span class="dc">${F.esc(d.demo_case_id)}</span>
         <div class="story">${F.esc(DEMO[d.demo_case_id] || '')}</div><div class="muted small">${F.esc(d.borrower_id)} · ${F.esc(F.words(d.employment_type))} · ${d.open_loans} open ${d.open_loans === 1 ? 'loan' : 'loans'}</div></button>`).join('')}</div>`);
     main().querySelectorAll('.pick').forEach((b) => { b.onclick = () => { location.hash = `#/portfolio/${b.dataset.b}`; }; });
   }
 
   async function portfolio(id) {
-    setBorrower(id);
+    Shell.setBorrower(id);
     loading(`borrower ${id}`);
     const d = await api(`/api/borrowers/${encodeURIComponent(id)}`);
-    const b = d.borrower, a = b.affordability, demo = state.demo.find((x) => x.borrower_id === id);
+    const b = d.borrower, a = b.affordability, demo = Shell.state.demo.find((x) => x.borrower_id === id);
     const tone = a.status === 'ok' ? 'ok' : a.status === 'stretched' ? 'warn' : 'bad';
     const warnings = [];
     if (a.status !== 'ok') warnings.push(`Your EMIs are ${F.pct(a.emi_share_pct)} of your income, which the engine marks as <strong>${F.esc(a.status)}</strong>.`);
@@ -127,12 +91,12 @@
   }
 
   async function loanView(id) {
-    state.loan = id;
+    Shell.setLoan(id);
     loading(`loan ${id}`);
     const [d, ch] = await Promise.all([api(`/api/loans/${encodeURIComponent(id)}`), api(`/api/loans/${encodeURIComponent(id)}/charts`)]);
     const l = d.loan, s = l.status, owner = l.borrower_id;
-    if (state.borrower !== owner) setBorrower(owner);
-    renderNav(); renderPicker();
+    if (Shell.state.borrower !== owner) Shell.setBorrower(owner);
+    Shell.update({ active: 'loan', borrower: owner, loan: id });
     const base = d.baseline;
     show(`<p><a href="#/portfolio/${F.esc(owner)}">← Borrower ${F.esc(owner)}</a></p>
       <h1>${F.esc(l.loan_id)} · ${F.esc(F.words(l.loan_type))} loan</h1>
@@ -170,7 +134,7 @@
 
   // ---------------------------------------------------------------- screen 3: the event simulator
   async function events(id) {
-    setBorrower(id);
+    Shell.setBorrower(id);
     loading('the event simulator');
     const token = state.token;
     const [d, moves] = await Promise.all([api(`/api/borrowers/${encodeURIComponent(id)}`), api('/api/benchmark-changes?limit=20')]);
@@ -183,16 +147,16 @@
       ${noLoans ? '<div class="notice warn">This borrower has no open loans, so there is nothing to simulate.</div>' : ''}
       <div class="sim">
         <div class="panel wide"><h2>A rate change the engine found</h2>
-          <label class="small muted">For which loan? <select id="rate-loan">${options(state.loan)}</select></label>
+          <label class="small muted">For which loan? <select id="rate-loan">${options(Shell.state.loan)}</select></label>
           <div id="moves" class="table-wrap"></div><div class="err" id="err-rate"></div></div>
         <div class="panel"><h2>Income changed</h2><p class="muted small">Tell me the new monthly income.</p>
           <div class="row"><label>New monthly income (₹)<input id="income" inputmode="decimal" placeholder="e.g. 120000"></label><button class="go" id="go-income"${noLoans ? ' disabled' : ''}>Start</button></div><div class="err" id="err-income"></div></div>
         <div class="panel"><h2>A bonus: prepay or invest?</h2><p class="muted small">The expected return is yours to give. It is never assumed, not even zero.</p>
-          <div class="row"><label>Loan<select id="bonus-loan">${options(state.loan)}</select></label><label>Bonus amount (₹)<input id="bonus" inputmode="decimal" placeholder="e.g. 200000"></label>
+          <div class="row"><label>Loan<select id="bonus-loan">${options(Shell.state.loan)}</select></label><label>Bonus amount (₹)<input id="bonus" inputmode="decimal" placeholder="e.g. 200000"></label>
             <label>Expected return (% a year)<input id="ret" inputmode="decimal" placeholder="e.g. 8"></label>
             <label>Return is<select id="basis"><option>before tax</option><option>after tax</option></select></label><button class="go" id="go-bonus"${noLoans ? ' disabled' : ''}>Start</button></div><div class="err" id="err-bonus"></div></div>
         <div class="panel"><h2>Should I switch lenders?</h2><p class="muted small">The engine checks every current offer for the loan and answers Switch, Stay, Negotiate or Wait.</p>
-          <div class="row"><label>Loan<select id="offer-loan">${options(state.loan)}</select></label><button class="go" id="go-offer"${noLoans ? ' disabled' : ''}>Check offers for this loan</button></div><div class="err" id="err-offer"></div></div>
+          <div class="row"><label>Loan<select id="offer-loan">${options(Shell.state.loan)}</select></label><button class="go" id="go-offer"${noLoans ? ' disabled' : ''}>Check offers for this loan</button></div><div class="err" id="err-offer"></div></div>
         <div class="panel"><h2>Which loan should I pay down first?</h2><p class="muted small">${loans.length > 1 ? 'Give the amount you could put towards your loans.' : 'This needs at least two loans to compare.'}</p>
           <div class="row"><label>Amount (₹)<input id="order" inputmode="decimal" placeholder="e.g. 300000"></label><button class="go" id="go-order"${loans.length > 1 ? '' : ' disabled'}>Start</button></div><div class="err" id="err-order"></div></div>
         <div class="panel"><h2>Upload a sanction letter</h2><p class="muted small">Read a PDF letter, check each detail, and confirm it.</p><p><a href="/upload">Open the upload screen →</a></p></div>
@@ -282,35 +246,19 @@
     const id = rawId ? decodeURIComponent(rawId) : null;
     state.view = routes[view] ? view : 'home';
     if (state.view !== 'home' && !id) state.view = 'home';
-    if (state.view === 'portfolio' || state.view === 'events') { state.borrower = id; }
-    renderNav();
-    const go = () => routes[state.view](id);
-    try { await go(); } catch (err) {
+    if (state.view === 'portfolio' || state.view === 'events') Shell.state.borrower = id;
+    Shell.update({ active: state.view });
+    try { await routes[state.view](id); } catch (err) {
       if (err.status === 404 && (state.view === 'portfolio' || state.view === 'events')) {  // an unknown borrower: forget it, so "back to the start" does not loop
-        state.borrower = null;
-        try { localStorage.removeItem('lp.borrower'); } catch (e) { /* ignore */ }
+        Shell.clearBorrower();
       }
       failure(err, route);
     }
-    renderNav(); renderPicker();
+    Shell.update({ active: state.view });
   }
 
   async function boot() {
-    $('picker').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const typed = $('borrower-id').value.trim().toUpperCase();
-      const id = typed || $('borrower-select').value;
-      if (!id) return;
-      if (!/^B\d{4}$/.test(id)) { failure(new Error('A borrower id looks like B0005.'), route); return; }
-      $('borrower-id').value = '';
-      location.hash = `#/portfolio/${id}`;
-    });
-    $('borrower-select').addEventListener('change', (e) => { if (e.target.value) location.hash = `#/portfolio/${e.target.value}`; });
-    try {
-      const [demo, health] = await Promise.all([api('/api/borrowers?demo_only=true'), api('/api/health')]);
-      state.demo = demo.borrowers; state.health = health;
-    } catch (err) { /* the screens show their own errors */ }
-    renderPicker(); renderFoot();
+    await Shell.mount({ active: 'home' });  // the bar and footer, shared with every screen; resolves when the demo borrowers are known
     window.addEventListener('hashchange', route);
     route();
   }
