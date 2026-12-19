@@ -283,6 +283,32 @@ def test_a_case_still_running_in_this_process_is_not_taken_over(rig, svc):
     assert o.recover() == [case.case_id]
 
 
+def test_a_case_cut_off_before_its_analysis_began_is_not_left_waiting_forever(svc, tmp_path):
+    """Killed between opening a case and running it: the case is still 'new' and nothing would ever run it. Recovery hands it over; resume runs it."""
+    rig = Rig(svc, tmp_path)
+    case = rig.orchestrator(StandIn(svc)).create(rate_change(svc))  # opened, never run: the process died here
+    assert rig.store.load_case(case.case_id).state == "new"
+    restarted = rig.orchestrator(StandIn(svc))
+    assert restarted.recover() == [case.case_id] and restarted.recover() == []
+    cut = rig.store.load_case(case.case_id)
+    assert cut.state == "handed_over" and "before this case was analysed" in cut.history[-1].note and rig.store.checkpoint(cut.checkpoint_id)
+    done = restarted.resume(case.case_id)
+    assert done.state == "waiting_for_approval" and [t.to_state for t in done.history] == ["handed_over", "analysing", "waiting_for_approval"]
+
+
+def test_recovery_takes_both_kinds_of_cut_off_case_and_leaves_finished_ones_alone(svc, tmp_path):
+    rig = Rig(svc, tmp_path)
+    o = rig.orchestrator(StandIn(svc))
+    finished = o.submit(rate_change(svc))
+    never_run = o.create(offer(svc, "LN00001"))
+    mid_run = o.create(offer(svc, "LN00002"))
+    cut = rig.store.load_case(mid_run.case_id)
+    cut.start("system")
+    rig.store.save_case(cut)
+    assert sorted(rig.orchestrator(StandIn(svc)).recover()) == sorted([never_run.case_id, mid_run.case_id])
+    assert rig.store.load_case(finished.case_id).state == "waiting_for_approval"  # a finished case is never touched
+
+
 def test_only_a_handed_over_case_can_be_resumed_and_only_a_new_one_run(rig, svc):
     o = rig.orchestrator(StandIn(svc))
     waiting = o.submit(rate_change(svc))

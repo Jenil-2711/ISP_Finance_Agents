@@ -58,7 +58,7 @@ def settle(client, case_id, timeout=90):
         if not body["running"] and body["case"]["state"] not in ("new", "analysing"):
             return body
         time.sleep(0.05)
-    raise AssertionError(f"{case_id} did not settle")
+    raise AssertionError(f"{case_id} did not settle; last seen: {body['case']['state']}, running={body['running']}")
 
 
 def start(client, event):
@@ -315,6 +315,18 @@ def test_a_case_cut_off_by_a_restart_is_handed_over_and_can_be_resumed(svc, tmp_
     assert settle(second, case.case_id)["case"]["state"] == "waiting_for_approval"
 
 
+def test_a_case_cut_off_before_it_ever_ran_is_also_handed_over_after_a_restart(svc, tmp_path):
+    first = create_app(data_dir=tmp_path / "d", svc=svc)
+    from loanpilot.workflow.orchestrator import Event
+
+    case = first.state.orchestrator.create(Event("new_offer", "B0001", "LN00001", {}))  # opened, then the process died before running it
+    second = TestClient(create_app(data_dir=tmp_path / "d", svc=svc))
+    c = second.get(f"/api/cases/{case.case_id}").json()["case"]
+    assert c["state"] == "handed_over" and "before this case was analysed" in c["history"][-1]["note"] and c["checkpoint_id"]
+    assert second.post(f"/api/cases/{case.case_id}/resume").status_code == 202
+    assert settle(second, case.case_id)["case"]["state"] == "waiting_for_approval"
+
+
 def test_decisions_and_baselines_are_in_the_sqlite_file_and_survive_a_restart(svc, tmp_path):
     first = TestClient(create_app(data_dir=tmp_path / "d", svc=svc))
     case_id = start(first, RATE)
@@ -374,10 +386,11 @@ def test_several_cases_at_once_all_finish_and_stay_apart(client):
     threads = [threading.Thread(target=post, args=(e,)) for e in events]
     [t.start() for t in threads]
     [t.join() for t in threads]
-    assert len(set(ids)) == 5
+    assert len(set(ids)) == 5, f"the five posts gave these case ids: {ids}"
     states = {i: settle(client, i)["case"] for i in ids}
-    assert all(c["state"] == "waiting_for_approval" for c in states.values())
-    assert sorted(c["borrower_id"] for c in states.values()) == ["B0001", "B0002", "B0005", "B0006", "B0007"]
+    where = {i: (c["borrower_id"], c["state"], c["history"][-1]["note"][:160]) for i, c in states.items()}  # shown if an assertion fails
+    assert all(c["state"] == "waiting_for_approval" for c in states.values()), where
+    assert sorted(c["borrower_id"] for c in states.values()) == ["B0001", "B0002", "B0005", "B0006", "B0007"], where
 
 
 # ================================================================ one app for all the agents

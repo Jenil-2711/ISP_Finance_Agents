@@ -41,7 +41,7 @@ from ..privacy import mask
 from ..service import LoanPilotService
 from ..store import Decision, KnownPersonalData, _plain
 from . import routing as R
-from .cases import ANALYSING, HANDED_OVER, WAITING, Case, CaseError, Proposal
+from .cases import ANALYSING, HANDED_OVER, NEW, WAITING, Case, CaseError, Proposal
 from .sqlite_store import SqliteStore
 
 ENGINE_VERSION = "0.1.0"
@@ -105,13 +105,13 @@ class Orchestrator:
             detail = dict(event.detail)
             if "text" in detail:  # free text may hold a name or an address: it is hidden before it is saved, as it is before any model call
                 detail["text"] = mask(str(detail["text"]), self.known.names, self.known.addresses).text
-            case = Case(self.store.next_case_id(), event.borrower_id, event.event_type, event.loan_id, detail)  # raises CaseError for an unknown type
+            case = Case("(new)", event.borrower_id, event.event_type, event.loan_id, detail)  # raises CaseError for an unknown type; the store gives the id
             self.svc.borrower_row(event.borrower_id)  # an unknown borrower or loan is refused here, before any case exists
             if event.loan_id:
                 self.svc.loan_row(event.loan_id)
                 if self.svc.borrower_of(event.loan_id) != event.borrower_id:
                     raise CaseError(f"{event.loan_id} is not a loan of borrower {event.borrower_id}")
-            self.store.save_case(case)
+            self.store.add_case(case)
         self._announce(case, None)
         return case
 
@@ -142,21 +142,24 @@ class Orchestrator:
             self._release(case_id)
 
     def recover(self) -> list[str]:
-        """After a restart: a case left 'analysing' was cut off. Hand it over with a checkpoint; a person can then resume it."""
+        """Call once, after a restart, before any new case is opened. A case cut off in the middle ('analysing'), or before its analysis had even begun
+        ('new', so nothing would ever run it), is handed over with a checkpoint; a person can then resume it."""
         handed = []
-        for case_id in self.store.case_ids(state=ANALYSING):
-            with self._lock:
-                if case_id in self._running:
-                    continue  # still running in this process
-            case = self.store.load_case(case_id)
-            before = len(case.history)
-            run_id = self._run_id(case)
-            reason = "the process stopped while this case was being analysed; nothing was decided"
-            checkpoint = hand_over(self.store, self.log, run_id, self._asked(case), {"done": [], "skill": "orchestrator", "event": self._event_state(case)},
-                                   HandOverNeeded(reason, "orchestrator", "resume the case to run the analysis again"), known=self.known)
-            case.hand_over(reason, checkpoint.checkpoint_id, "system")
-            self._save(case, before)
-            handed.append(case_id)
+        for was in (ANALYSING, NEW):
+            for case_id in self.store.case_ids(state=was):
+                with self._lock:
+                    if case_id in self._running:
+                        continue  # still running in this process
+                case = self.store.load_case(case_id)
+                before = len(case.history)
+                run_id = self._run_id(case)
+                reason = ("the process stopped while this case was being analysed; nothing was decided" if was == ANALYSING
+                          else "the process stopped before this case was analysed; nothing was decided")
+                checkpoint = hand_over(self.store, self.log, run_id, self._asked(case), {"done": [], "skill": "orchestrator", "event": self._event_state(case)},
+                                       HandOverNeeded(reason, "orchestrator", "resume the case to run the analysis again"), known=self.known)
+                case.hand_over(reason, checkpoint.checkpoint_id, "system")
+                self._save(case, before)
+                handed.append(case_id)
         return handed
 
     def decide(self, case_id: str, outcome: str, *, chosen: str | None = None, reason: str = "") -> Case:

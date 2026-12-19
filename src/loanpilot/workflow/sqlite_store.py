@@ -57,6 +57,12 @@ class SqliteStore:
             self._db.close()
 
     # ---------------------------------------------------------------- helpers
+    def _read(self, sql: str, args: tuple = ()) -> list:
+        """Every read goes through the same lock as the writes: the connection is shared by all the threads, and a read must never see (or sit inside)
+        another thread's half-finished transaction."""
+        with self._lock:
+            return self._db.execute(sql, args).fetchall()
+
     def _insert(self, sql_count: str, count_args: tuple, insert_sql: str, make_args) -> str:
         """Count, then insert, inside one transaction so two writers cannot take the same number."""
         with self._lock:
@@ -93,7 +99,8 @@ class SqliteStore:
         return self._insert("SELECT COUNT(*) FROM decisions", (), "INSERT INTO decisions (id, n, saved_at, record) VALUES (?, ?, ?, ?)", make)
 
     def decision(self, decision_id: str) -> dict:
-        row = self._db.execute("SELECT record FROM decisions WHERE id = ?", (decision_id,)).fetchone()
+        rows = self._read("SELECT record FROM decisions WHERE id = ?", (decision_id,))
+        row = rows[0] if rows else None
         if row is None:
             raise FileNotFoundError(f"there is no decision {decision_id}")
         return json.loads(row["record"])
@@ -113,11 +120,11 @@ class SqliteStore:
         return self._insert("SELECT COUNT(*) FROM baselines", (), "INSERT INTO baselines (id, n, loan_id, saved_at, record) VALUES (?, ?, ?, ?, ?)", make)
 
     def current_baseline(self, loan_id: str) -> dict | None:
-        row = self._db.execute("SELECT record FROM baselines WHERE loan_id = ? ORDER BY n DESC LIMIT 1", (loan_id,)).fetchone()
-        return json.loads(row["record"]) if row else None  # older ones are kept; the newer one's "replaces" names the one it replaced
+        rows = self._read("SELECT record FROM baselines WHERE loan_id = ? ORDER BY n DESC LIMIT 1", (loan_id,))
+        return json.loads(rows[0]["record"]) if rows else None  # older ones are kept; the newer one's "replaces" names the one it replaced
 
     def baselines_of(self, loan_id: str) -> list[dict]:
-        return [json.loads(r["record"]) for r in self._db.execute("SELECT record FROM baselines WHERE loan_id = ? ORDER BY n", (loan_id,))]
+        return [json.loads(r["record"]) for r in self._read("SELECT record FROM baselines WHERE loan_id = ? ORDER BY n", (loan_id,))]
 
     # ---------------------------------------------------------------- 47 save-checkpoint
     def save_checkpoint(self, run_id: str, state: dict, *, known: KnownPersonalData) -> str:
@@ -132,12 +139,12 @@ class SqliteStore:
                             "INSERT INTO checkpoints (id, run_id, n, saved_at, record) VALUES (?, ?, ?, ?, ?)", make)
 
     def last_checkpoint(self, run_id: str) -> dict | None:
-        row = self._db.execute("SELECT record FROM checkpoints WHERE run_id = ? ORDER BY n DESC LIMIT 1", (run_id,)).fetchone()
-        return json.loads(row["record"]) if row else None
+        rows = self._read("SELECT record FROM checkpoints WHERE run_id = ? ORDER BY n DESC LIMIT 1", (run_id,))
+        return json.loads(rows[0]["record"]) if rows else None
 
     def checkpoint(self, checkpoint_id: str) -> dict | None:
-        row = self._db.execute("SELECT record FROM checkpoints WHERE id = ?", (checkpoint_id,)).fetchone()
-        return json.loads(row["record"]) if row else None
+        rows = self._read("SELECT record FROM checkpoints WHERE id = ?", (checkpoint_id,))
+        return json.loads(rows[0]["record"]) if rows else None
 
     # ---------------------------------------------------------------- cases
     def save_case(self, case: Case) -> None:
@@ -159,16 +166,33 @@ class SqliteStore:
                 self._db.execute("ROLLBACK")
                 raise
 
+    def add_case(self, case: Case) -> str:
+        """Give a new case its id and save it, in one step, so two cases can never take the same id. Returns the id (also set on the case)."""
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                seq = self._db.execute("SELECT COALESCE(MAX(seq), 0) + 1 FROM cases").fetchone()[0]
+                case.case_id = f"CASE-{seq:04d}"
+                record = json.dumps(case.to_dict(), sort_keys=True)
+                Case.from_dict(json.loads(record))  # the case must follow its own rules to be saved
+                self._db.execute("INSERT INTO cases (case_id, seq, borrower_id, state, updated_at, record) VALUES (?, ?, ?, ?, ?, ?)",
+                                 (case.case_id, seq, case.borrower_id, case.state, _now(), record))
+                self._db.execute("COMMIT")
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
+        return case.case_id
+
     def next_case_id(self) -> str:
         with self._lock:
             n = self._db.execute("SELECT COALESCE(MAX(seq), 0) + 1 FROM cases").fetchone()[0]
         return f"CASE-{n:04d}"
 
     def load_case(self, case_id: str) -> Case:
-        row = self._db.execute("SELECT record FROM cases WHERE case_id = ?", (case_id,)).fetchone()
-        if row is None:
+        rows = self._read("SELECT record FROM cases WHERE case_id = ?", (case_id,))
+        if not rows:
             raise CaseError(f"there is no case {case_id}")
-        return Case.from_dict(json.loads(row["record"]))
+        return Case.from_dict(json.loads(rows[0]["record"]))
 
     def case_ids(self, state: str | None = None, borrower_id: str | None = None) -> list[str]:
         sql, args = "SELECT case_id FROM cases", []
@@ -176,7 +200,7 @@ class SqliteStore:
         args = [v for v in (state, borrower_id) if v is not None]
         if where:
             sql += " WHERE " + " AND ".join(where)
-        return [r["case_id"] for r in self._db.execute(sql + " ORDER BY seq", args)]
+        return [r["case_id"] for r in self._read(sql + " ORDER BY seq", tuple(args))]
 
     # ---------------------------------------------------------------- what stands behind a proposal
     def save_extra(self, case_id: str, extra: dict, known: KnownPersonalData = KnownPersonalData()) -> None:
@@ -185,8 +209,8 @@ class SqliteStore:
             self._db.execute("INSERT OR REPLACE INTO case_extras (case_id, record) VALUES (?, ?)", (case_id, json.dumps(safe, sort_keys=True)))
 
     def extra(self, case_id: str) -> dict:
-        row = self._db.execute("SELECT record FROM case_extras WHERE case_id = ?", (case_id,)).fetchone()
-        return json.loads(row["record"]) if row else {}
+        rows = self._read("SELECT record FROM case_extras WHERE case_id = ?", (case_id,))
+        return json.loads(rows[0]["record"]) if rows else {}
 
     # ---------------------------------------------------------------- the live trace
     def add_trace(self, case_id: str, event: dict, known: KnownPersonalData = KnownPersonalData()) -> int:
@@ -204,7 +228,7 @@ class SqliteStore:
         return seq
 
     def trace(self, case_id: str, after: int = 0) -> list[dict]:
-        rows = self._db.execute("SELECT seq, at, event FROM trace WHERE case_id = ? AND seq > ? ORDER BY seq", (case_id, after))
+        rows = self._read("SELECT seq, at, event FROM trace WHERE case_id = ? AND seq > ? ORDER BY seq", (case_id, after))
         return [{"seq": r["seq"], "at": r["at"], **json.loads(r["event"])} for r in rows]
 
     # ---------------------------------------------------------------- values only the person can give (ADR 0001)
@@ -214,13 +238,13 @@ class SqliteStore:
                              (kind, subject, _now(), json.dumps(_plain(value), sort_keys=True)))
 
     def facts(self, kind: str | None = None) -> list[dict]:
-        rows = self._db.execute("SELECT kind, subject, value FROM person_facts" + (" WHERE kind = ?" if kind else "") + " ORDER BY kind, subject", (kind,) if kind else ())
+        rows = self._read("SELECT kind, subject, value FROM person_facts" + (" WHERE kind = ?" if kind else "") + " ORDER BY kind, subject", (kind,) if kind else ())
         return [{"kind": r["kind"], "subject": r["subject"], "value": json.loads(r["value"])} for r in rows]
 
     # ---------------------------------------------------------------- the day's spending (the cost cap per day)
     def spent_today(self, today: date | None = None) -> Decimal:
-        row = self._db.execute("SELECT amount FROM spend WHERE day = ?", ((today or date.today()).isoformat(),)).fetchone()
-        return Decimal(row["amount"]) if row else Decimal(0)
+        rows = self._read("SELECT amount FROM spend WHERE day = ?", ((today or date.today()).isoformat(),))
+        return Decimal(rows[0]["amount"]) if rows else Decimal(0)
 
     def set_spent_today(self, amount: Decimal, today: date | None = None) -> None:
         with self._lock:
