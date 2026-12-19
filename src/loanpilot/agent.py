@@ -48,7 +48,7 @@ class RunLog:
 
 @dataclass
 class Budget:
-    """Running cost of one run and one day. The caps are an open decision (they depend on the AI model)."""
+    """Running cost of one run and one day, in rupees (the system uses rupees only, D-051). The caps are an open decision (they depend on the AI model)."""
 
     cap_per_run: Decimal
     cap_per_day: Decimal

@@ -26,7 +26,8 @@ class LLMError(RuntimeError):
 
 @dataclass(frozen=True)
 class Pricing:
-    """US dollars per million tokens. Set from the model provider's price list on Day 1 (L0)."""
+    """Rupees per million tokens: the system uses rupees only, everywhere (D-051). The provider lists prices in dollars, so for now the person converts them
+    when setting the prices; a mechanism that checks the current rupee-dollar rate and converts them automatically is planned for later."""
 
     input_per_mtok: Decimal
     output_per_mtok: Decimal
@@ -35,8 +36,9 @@ class Pricing:
         return (Decimal(usage.input_tokens) * self.input_per_mtok + Decimal(usage.output_tokens) * self.output_per_mtok) / Decimal(1_000_000)
 
 
-# PLACEHOLDER prices, used only so the cost cap has something to count with until the real
-# price list is entered. Replace through the environment or the constructor; do not rely on these.
+# PLACEHOLDER prices, in rupees per million tokens, used only so the cost cap has something to count with until the real
+# prices are entered. These numbers are NOT the real price list and are NOT converted from dollars, so every cost shown while they
+# stand is only a placeholder and understates what the live AI would cost. Replace through the environment or the constructor.
 PLACEHOLDER_PRICING = Pricing(Decimal("3"), Decimal("15"))
 
 

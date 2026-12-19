@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 482 tracked files in 129 folders.
+Totals: 483 tracked files in 129 folders.
 
 ## Top level
 
@@ -563,6 +563,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`016-orchestrator-and-backend.md`](../project-evolution/016-orchestrator-and-backend.md) | 016. The orchestrator and the backend |
 | [`017-hardening-and-recovery.md`](../project-evolution/017-hardening-and-recovery.md) | 017. Hardening and recovery: the store, case ids and cut-off cases |
 | [`018-screens-1-to-3.md`](../project-evolution/018-screens-1-to-3.md) | 018. Screens 1 to 3: portfolio, loan detail, event simulator |
+| [`019-rupees-only.md`](../project-evolution/019-rupees-only.md) | 019. Rupees only, everywhere |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 

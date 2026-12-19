@@ -47,7 +47,7 @@ def make_runtime_factory(blur=()):
         client = FakeClient([letter_model(blur=blur), LLMResponse(text="done", usage=Usage(1, 1))])
 
     def make(known: KnownPersonalData) -> AgentRuntime:
-        budget = Budget(Decimal("2"), Decimal("20"), spent_day=DAY["spent"])
+        budget = Budget(Decimal("2"), Decimal("20"), spent_day=DAY["spent"])  # rupees (placeholder caps)
         rt = AgentRuntime(client, ToolRegistry(), RunLog(WORK / "run.jsonl", known), budget, known, model=MODEL_STRONG)
         rt.on_done = lambda: DAY.update(spent=budget.spent_day)
         return rt

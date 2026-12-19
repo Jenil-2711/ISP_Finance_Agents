@@ -160,7 +160,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     @app.get("/api/health")
     def health():
         return json_response({"status": "ok", "mode": mode, "mode_note": LIVE_NOTE if mode == "live" else DEMO_NOTE, "cost_today": store.spent_today(),
-                              "cap_per_run": cap_run, "cap_per_day": cap_day, "prices": "set" if pricing else "placeholder (not the real price list)",
+                              "currency": "rupees", "cap_per_run": cap_run, "cap_per_day": cap_day, "prices": "set" if pricing else "placeholder (not the real price list)",
                               "dataset_version": DATASET_VERSION, "engine_version": ENGINE_VERSION, "as_of": svc.as_of,
                               "cases": {state: len(store.case_ids(state=state)) for state in ("new", "analysing", "waiting_for_approval", "approved", "changed", "rejected", "handed_over", "failed")}})
 

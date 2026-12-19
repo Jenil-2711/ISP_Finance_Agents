@@ -101,7 +101,7 @@ Each runtime event is one JSON object `{ run_id, case_id, kind, … }` with `kin
 
 ## Configuration
 
-`.env` (never committed; `.env.example` lists names only): `ANTHROPIC_API_KEY`, `LOANPILOT_PRICE_INPUT_PER_MTOK`, `LOANPILOT_PRICE_OUTPUT_PER_MTOK`, `LOANPILOT_COST_CAP_PER_RUN` (example value 2), `LOANPILOT_COST_CAP_PER_DAY` (example value 20), in US dollars. With no key the Document Reader runs on its scripted demo reader and says so on screen; every other agent is tested on the fake client until the live AI is connected. `.claude/settings.json` blocks the file tools from editing the frozen data or reading `.env` files, and blocks force-push, hard reset and `rm -rf`.
+`.env` (never committed; `.env.example` lists names only): `ANTHROPIC_API_KEY`, `LOANPILOT_PRICE_INPUT_PER_MTOK`, `LOANPILOT_PRICE_OUTPUT_PER_MTOK`, `LOANPILOT_COST_CAP_PER_RUN` (example value 2), `LOANPILOT_COST_CAP_PER_DAY` (example value 20), in rupees (the system uses rupees only). With no key the Document Reader runs on its scripted demo reader and says so on screen; every other agent is tested on the fake client until the live AI is connected. `.claude/settings.json` blocks the file tools from editing the frozen data or reading `.env` files, and blocks force-push, hard reset and `rm -rf`.
 
 ## Architecture decisions
 
