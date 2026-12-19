@@ -57,10 +57,11 @@ flowchart LR
 | Output gates, least-power tool lists from the role cards, screening of untrusted text | `output_gates.py`, `role_cards.py`, `untrusted.py` | Built |
 | Case state machine | `workflow/cases.py` | Built |
 | **Agent 1: Document Reader** and its screen | `agents/document_reader/` | Built (scripted demo reader; live AI not yet measured) |
-| Agents 2 to 5: Refinance Monitor, Scenario, Planner, Explainer | `agents/<name>/` | To build (role cards written) |
+| Agents 2 to 5: Refinance Monitor, Scenario, Planner, Explainer | `agents/<name>/` | Built (tested on scripted stand-ins; the live AI is not yet measured) |
 | Routing rules (what the agents may choose next) | `workflow/routing.py` | Built |
-| Orchestrator (runs the route, approval flow, checkpoint and resume) | `workflow/orchestrator.py` | To build |
-| Backend for all agents, live trace, storage | `webapp` (one app) | To build |
+| Orchestrator (runs the route, approval flow, checkpoint and resume) | `workflow/orchestrator.py` | Built (D-048, D-049) |
+| One SQLite file for cases, trace, decisions, baselines, checkpoints, the person's values and spending | `workflow/sqlite_store.py` | Built |
+| Backend for all agents, live trace, storage, and the labelled demo model for when no AI key is set | `backend/` (one app, with the Document Reader's routes) | Built |
 | Screens 1 to 8, 10 to 12 | `web/` | To build |
 
 ## Parts and their contracts
@@ -89,7 +90,7 @@ The Planner also chooses the route (section 5). Each agent has a role card (`Age
   "borrower_id": "B0005", "loan_id": "LN00005",
   "detail": { "benchmark": "repo", "old_pct": "5.50", "new_pct": "6.00", "effective_date": "2026-12-04" } }
 ```
-`detail` per type: `rate_change` (benchmark, old, new, date); `income_change` (new monthly income); `bonus` (amount, available savings); `new_offer` (offer_id); `letter_uploaded` (letter reference); `borrower_question` (text, masked).
+`detail` per type: `rate_change` (benchmark, old_pct, new_pct, `effective_date`); `income_change` (`new_monthly_income`); `bonus` (`amount`, available savings); `new_offer` (offer_id; the loan is `loan_id`); `letter_uploaded` (letter reference; read on the upload screen, not by the orchestrator); `borrower_question` (**`topic`**: `refinance` or `loan_order`, set by the screen; optional `text`, masked; `amount` for `loan_order`). A missing or unknown topic ends in a hand-over asking which (D-048).
 
 ### 5. Routing: the agents choose, code enforces (decision D-039)
 
@@ -106,7 +107,7 @@ The Planner's routing step (skill 28) chooses which step comes next, through one
 
 What the agent can never do, whatever it chooses: skip the Explainer and the number check; reach the person's approval without a passed number check; repeat a step past its limit (Explainer and number check three times, then hand-over); run past 14 steps; start with a step that does not fit the event. A refused choice is not a crash: the agent is told what is allowed; three refusals hand the case to a person.
 
-Typical routes: `rate_change` is Monitor, Scenario, Planner, Explainer, number check, person; `bonus` is Scenario (prepay or invest, with the person's assumed return), Planner, Explainer, number check, person; a refinance question is Monitor, Planner (Switch, Stay, Negotiate or Wait), Explainer, number check, person; a letter is Document Reader, then the person's confirmation.
+Typical routes, fixed per event in the orchestrator (D-049): `rate_change` is Monitor, Scenario, Planner, Explainer, number check, person; `bonus` is Scenario (prepay or invest, with the person's assumed return), Planner, Explainer, number check, person; `income_change` is Scenario, Planner, Explainer, number check, person; a refinance case (`new_offer`, or a question with topic `refinance`) is Monitor, Explainer, number check, person, because the Monitor's verdict (Switch, Stay, Negotiate or Wait) is what gets explained (D-048); a question with topic `loan_order` is Planner, Explainer, number check, person; a letter is Document Reader, then the person's confirmation, on its own screen.
 
 ### 6. The case (state machine, `workflow/cases.py`)
 `new → analysing → waiting_for_approval → approved | changed | rejected`; any step can become `handed_over` (and resume), or `failed`. Rules enforced in code: only a person can decide; a proposal whose numbers did not verify cannot be approved; a change needs a shown option or a reason; a rejection needs a reason; a decision is final.
@@ -119,8 +120,10 @@ Each runtime event is one JSON object: `{ "run_id", "case_id", "kind", ... }` wi
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/borrowers`, `GET /api/borrowers/{id}` | Portfolio: borrower, loans, EMI burden, warnings |
-| `GET /api/loans/{id}`, `GET /api/loans/{id}/charts` | Loan detail and chart data |
-| `POST /api/events` | Start a case from an event |
+| `GET /api/loans/{id}`, `GET /api/loans/{id}/charts` | Loan detail (with the current baseline) and chart data |
+| `GET /api/loans/{id}/charts/scenarios`, `GET /api/loans/{id}/charts/refinance/{offer_id}` | The scenario rows and the break-even curve for screens 5 and 6 (added with the backend) |
+| `GET /api/cases` | The cases, filtered by borrower or state (added with the backend) |
+| `POST /api/events` | Start a case from an event; it runs in the background and the reply says where to stream it |
 | `GET /api/cases/{id}`, `GET /api/cases/{id}/stream` | Case state, and the live trace |
 | `POST /api/cases/{id}/decision` | Approve, change or reject (person only) |
 | `POST /api/cases/{id}/resume` | Resume a handed-over case |
@@ -140,7 +143,7 @@ Personal data masked before any model call · uploads, tool results and reported
 The 26 tools are offered through MCP by `mcp_server/` (see [docs/mcp](mcp/README.md)): read-only, announced as such, behind the same gates as our own agents. Each tool has a card with an output line. Gates: inputs are checked against a strict schema; results are checked by `output_gates.py` (an impossible or oversized result is refused); each agent gets only the tools on its role card (`role_cards.py`); text inside tool results and reported values is screened for hidden instructions (`untrusted.py`). `.claude/settings.json` protects the frozen data and `.env`.
 
 ### 12. Configuration
-`.env` (never committed; `.env.example` lists the names): the API key, model prices and cost caps. With no key the Document Reader runs on its scripted demo reader and says so on screen; every other agent is tested on the fake client until the live AI is connected.
+`.env` (never committed; `.env.example` lists the names): the API key, model prices and cost caps. With no key the Document Reader runs on its scripted demo reader and the case agents run on the labelled demo model (`backend/demo_model.py`), and `/api/health` and every case say so (D-049). Run the backend with `uvicorn loanpilot.backend.app:app`; the data folder is `LOANPILOT_DATA_DIR` (default `.loanpilot/`, git-ignored).
 
 ### 13. Testing
 Unit and per-skill tests; agent tests on the fake client (deterministic, offline); end-to-end tests of the eight demo cases; recorded live-model checks (when the live AI is connected); adversarial and failure-drill tests; a clean-install test.
@@ -150,8 +153,8 @@ Unit and per-skill tests; agent tests on the fake client (deterministic, offline
 | Decision | Choice |
 |---|---|
 | Orchestration | **Agents choose the route inside a route that code enforces** (D-039, 16 Dec). This replaced the default of a fixed pipeline. |
-| Live trace transport | Server-sent events (default, not yet questioned) |
-| Case storage | A local SQLite file (default, not yet questioned) |
+| Live trace transport | Server-sent events (built; a reconnecting browser sends Last-Event-ID and gets only what it missed) |
+| Case storage | One local SQLite file for everything (built, D-049) |
 | Interface | One page served by the backend, plain JavaScript, no build step (default, not yet questioned) |
 | DC06 (teaser comes out cheapest) | Keep dataset v1 frozen; change the story (D-038, 16 Dec) |
 | Who builds | Jenil owns all items; Claude builds and tests alongside (D-040, 16 Dec) |

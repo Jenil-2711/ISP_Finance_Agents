@@ -138,3 +138,48 @@ def test_the_route_tool_reports_refusals_to_the_agent_instead_of_crashing():
     from loanpilot.tools import ToolError
     with pytest.raises(ToolError):
         reg.call("choose_next_step", {"next_step": "nonsense", "reason": "x"})  # not in the schema's enum
+
+
+# ---------------------------------------------------------------- D-048: a refinance case goes from the Monitor straight to the Explainer
+def test_a_refinance_case_goes_from_the_monitor_to_the_explainer_and_still_needs_the_number_check():
+    for r in (Route("new_offer"), Route("borrower_question", topic="refinance")):
+        r.choose(MONITOR)
+        assert r.allowed_next() == (EXPLAINER, HANDOVER)
+        with pytest.raises(RouteError):
+            r.choose(PLANNER)
+    r = Route("new_offer")
+    r.choose(MONITOR)
+    r.choose(EXPLAINER)
+    assert not r.can_propose()
+    r.choose(NUMBER_CHECK)
+    r.record_number_check(True)
+    r.choose(APPROVAL)
+    assert r.can_propose()
+
+
+def test_a_refinance_case_cannot_skip_the_explainer_or_the_number_check():
+    r = Route("new_offer")
+    r.choose(MONITOR)
+    with pytest.raises(RouteError):
+        r.choose(APPROVAL)
+    r.choose(EXPLAINER)
+    with pytest.raises(RouteError):
+        r.choose(APPROVAL)  # not before a passed number check
+
+
+def test_other_events_still_cannot_go_from_the_monitor_to_the_explainer():
+    for event in ("rate_change", "income_change", "bonus"):
+        r = Route(event)
+        r.choose(MONITOR)
+        assert EXPLAINER not in r.allowed_next()
+
+
+def test_a_loan_order_question_starts_at_the_planner_only():
+    r = Route("borrower_question", topic="loan_order")
+    assert r.allowed_next() == (PLANNER,)
+    assert Route("borrower_question").allowed_next() == (MONITOR, SCENARIO, PLANNER)  # no topic: the old behaviour is unchanged
+
+
+def test_an_unknown_topic_is_refused():
+    with pytest.raises(RouteError):
+        Route("borrower_question", topic="weather")

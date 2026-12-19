@@ -122,6 +122,14 @@ pip install -e ".[dev,web,mcp]"
 pytest
 ```
 
+To run the backend (one app for all the agents; with no `ANTHROPIC_API_KEY` it runs on a clearly labelled demo model):
+
+```bash
+uvicorn loanpilot.backend.app:app
+```
+
+Then open `http://127.0.0.1:8000/` for the Document Reader screen and `http://127.0.0.1:8000/docs` for the API. Local data goes in `.loanpilot/` (git-ignored); set `LOANPILOT_DATA_DIR` to change it.
+
 To rebuild the dataset (it comes out identical every time):
 
 ```bash

@@ -8,6 +8,9 @@ is allowed. The agent can pick any next step the table below permits; it can nev
   * loop forever (every step has a repeat limit, and the whole route has a step limit);
   * start with a step that does not fit the event.
 
+A refinance case (a new offer, or a question whose topic is "refinance") has no Scenario or Planner step: the Monitor's verdict goes
+straight to the Explainer, and the Explainer and the number check stay mandatory (decision D-048).
+
 A refused step is not a crash: the route stays where it was, the agent is told why, and after
 `MAX_REFUSALS` refusals the case is handed to a person.
 """
@@ -37,6 +40,7 @@ ALLOWED_NEXT = {
     APPROVAL: (),
     HANDOVER: (),
 }
+TOPICS = ("refinance", "loan_order")  # what a borrower_question is about, set by the screen the person used (D-048)
 REPEAT_LIMIT = {MONITOR: 2, SCENARIO: 3, PLANNER: 3, EXPLAINER: 3, NUMBER_CHECK: 3}  # 3 tries then hand over (skill 40)
 MAX_STEPS = 14
 MAX_REFUSALS = 3
@@ -53,10 +57,18 @@ class Route:
     steps: list[str] = field(default_factory=list)
     number_check_passed: bool = False
     refusals: int = 0
+    topic: str | None = None  # for a borrower_question: "refinance" or "loan_order"
 
     def __post_init__(self):
         if self.event_type not in START:
             raise RouteError(f"unknown event type {self.event_type}")
+        if self.topic is not None and self.topic not in TOPICS:
+            raise RouteError(f"unknown topic {self.topic!r}; it must be one of {', '.join(TOPICS)}")
+
+    @property
+    def is_refinance(self) -> bool:
+        """A switch-or-stay case: the Monitor's verdict is what gets explained (D-048)."""
+        return self.event_type == "new_offer" or (self.event_type == "borrower_question" and self.topic == "refinance")
 
     @property
     def current(self) -> str | None:
@@ -71,6 +83,10 @@ class Route:
         if self.is_over:
             return ()
         options = START[self.event_type] if not self.steps else ALLOWED_NEXT[self.current]
+        if self.event_type == "borrower_question" and self.topic == "loan_order" and not self.steps:
+            options = (PLANNER,)  # which loan first: the Planner's prepayment order, nothing to monitor or price
+        if self.is_refinance and self.current == MONITOR:
+            options = (EXPLAINER, HANDOVER)  # no Scenario or Planner step for a verdict (D-048)
         out = []
         for s in options:
             if s == HANDOVER:

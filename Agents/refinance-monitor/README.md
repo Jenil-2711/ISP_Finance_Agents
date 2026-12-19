@@ -40,7 +40,7 @@ The second command rebuilds the accuracy report (about 40 seconds). With no live
 - Tested with a scripted stand-in for the AI. Whether the live AI gathers the right evidence on its own is plan item 4.6.
 - **Negotiate cannot be shown on dataset v1**: for all 129 open MCLR loans, asking the current lender to reprice never passes the margin check, even with a fee of zero. The rule is tested on made-up engine results. Only 22 of 1,483 open loans have a transfer that passes, and 278 are in a lock-in.
 - The 90% Negotiate threshold is a proposed value (grilling M3), like the engine's other proposed thresholds, and can be changed in one place.
-- Not yet wired into the orchestrator (L5) or the interface (L6).
+- Wired into the orchestrator (`workflow/orchestrator.py`) and the backend (19 Dec, on scripted stand-ins); no screen of its own yet (L6).
 
 ## Next
 

@@ -1,0 +1,146 @@
+"""The SQLite store: the same promises as the JSON store (never edited, no personal data), plus cases, trace, facts and spend."""
+
+import json
+import sqlite3
+from decimal import Decimal
+
+import pytest
+
+from loanpilot.store import Decision, KnownPersonalData, PersonalDataError
+from loanpilot.workflow.cases import Case, CaseError, Proposal
+from loanpilot.workflow.sqlite_store import SqliteStore
+
+KNOWN = KnownPersonalData(names=("Ananya Rao",), addresses=("12 Lake Road",))
+
+
+def decision(**over):
+    base = dict(borrower_id="B0001", loan_id="LN00001", event="rate_change", options_shown=("a", "b"), recommended="a", chosen="a", reason="",
+                engine_version="0.1.0", dataset_version="1.0", numbers_shown={"emi": Decimal("31361.24")})
+    return Decision(**{**base, **over})
+
+
+@pytest.fixture
+def store(tmp_path):
+    return SqliteStore(tmp_path / "lp.db")
+
+
+def test_records_get_numbered_ids_and_are_read_back_exactly(store):
+    assert store.record_decision(decision(), known=KNOWN) == "DEC-0001"
+    assert store.record_decision(decision(), known=KNOWN) == "DEC-0002"
+    d = store.decision("DEC-0001")
+    assert d["chosen"] == "a" and d["numbers_shown"] == {"emi": "31361.24"} and d["decision_id"] == "DEC-0001"
+
+
+def test_everything_survives_closing_and_reopening_the_file(tmp_path):
+    first = SqliteStore(tmp_path / "x.db")
+    first.record_decision(decision(), known=KNOWN)
+    first.save_checkpoint("RUN1", {"done": ["monitor"]}, known=KNOWN)
+    first.close()
+    again = SqliteStore(tmp_path / "x.db")
+    assert again.decision("DEC-0001")["borrower_id"] == "B0001"
+    assert again.last_checkpoint("RUN1")["state"] == {"done": ["monitor"]}
+    assert again.record_decision(decision(), known=KNOWN) == "DEC-0002"  # numbering carries on
+
+
+def test_a_decision_that_differs_from_the_recommendation_needs_a_reason(store):
+    with pytest.raises(ValueError):
+        store.record_decision(decision(chosen="b"), known=KNOWN)
+    assert store.record_decision(decision(chosen="b", reason="I prefer a shorter loan"), known=KNOWN)
+
+
+def test_personal_data_is_refused_and_nothing_is_saved(store):
+    with pytest.raises(PersonalDataError):
+        store.record_decision(decision(chosen="b", reason="Ananya Rao asked me to"), known=KNOWN)
+    with pytest.raises(PersonalDataError):
+        store.save_checkpoint("RUN1", {"note": "lives at 12 Lake Road"}, known=KNOWN)
+    with pytest.raises(PersonalDataError):
+        store.record_decision(decision(chosen="b", reason="call me on 9876543210"), known=KNOWN)
+    assert store._db.execute("SELECT COUNT(*) FROM decisions").fetchone()[0] == 0
+    assert store.last_checkpoint("RUN1") is None
+
+
+def test_a_record_cannot_be_overwritten_by_the_same_id(store):
+    store.record_decision(decision(), known=KNOWN)
+    with pytest.raises(sqlite3.IntegrityError):  # the table has no update path: a second row with the same id is refused by the database itself
+        store._db.execute("INSERT INTO decisions (id, n, saved_at, record) VALUES ('DEC-0001', 9, 'x', '{}')")
+
+
+def test_checkpoints_are_numbered_per_run_and_one_run_does_not_pick_up_another(store):
+    assert store.save_checkpoint("RUN1", {"n": 1}, known=KNOWN) == "RUN1-001"
+    assert store.save_checkpoint("RUN1-A", {"n": 9}, known=KNOWN) == "RUN1-A-001"
+    assert store.save_checkpoint("RUN1", {"n": 2}, known=KNOWN) == "RUN1-002"
+    assert store.last_checkpoint("RUN1")["state"] == {"n": 2}
+    assert store.last_checkpoint("RUN1-A")["state"] == {"n": 9}
+    assert store.last_checkpoint("NOPE") is None
+
+
+def test_a_new_baseline_replaces_the_old_one_and_the_old_one_is_kept(store):
+    d = store.record_decision(decision(), known=KNOWN)
+    first = store.save_baseline("LN00001", {"emi": "1"}, d, known=KNOWN)
+    second = store.save_baseline("LN00001", {"emi": "2"}, d, known=KNOWN)
+    assert store.current_baseline("LN00001")["baseline_id"] == second
+    assert store.current_baseline("LN00001")["replaces"] == first
+    assert [b["baseline_id"] for b in store.baselines_of("LN00001")] == [first, second]
+    assert store.current_baseline("LN00002") is None
+    with pytest.raises(FileNotFoundError):
+        store.save_baseline("LN00001", {}, "DEC-9999", known=KNOWN)  # a baseline must come from a recorded decision
+
+
+def waiting_case(case_id="CASE-0001"):
+    c = Case(case_id, "B0001", "rate_change", "LN00001", {"effective_date": "2026-12-04"})
+    c.start()
+    c.propose(Proposal(("a", "b"), "a", "text", True))
+    return c
+
+
+def test_a_case_round_trips_and_ids_count_up(store):
+    assert store.next_case_id() == "CASE-0001"
+    store.save_case(waiting_case())
+    assert store.next_case_id() == "CASE-0002"
+    c = store.load_case("CASE-0001")
+    assert c.state == "waiting_for_approval" and c.proposal.recommended == "a" and c.detail == {"effective_date": "2026-12-04"}
+    c.decide("approve", "person")
+    store.save_case(c)
+    assert store.load_case("CASE-0001").decision["chosen"] == "a"
+    assert store.case_ids() == ["CASE-0001"] and store.case_ids(state="approved") == ["CASE-0001"] and store.case_ids(state="new") == []
+    assert store.case_ids(borrower_id="B0002") == []
+
+
+def test_a_forged_case_is_refused_when_loaded_and_when_saved(store):
+    store.save_case(waiting_case())
+    forged = json.loads(store._db.execute("SELECT record FROM cases").fetchone()[0])
+    forged["state"] = "approved"  # approved with no decision, by nobody
+    store._db.execute("UPDATE cases SET record = ?", (json.dumps(forged),))
+    with pytest.raises(CaseError):
+        store.load_case("CASE-0001")
+    broken = waiting_case("CASE-0002")
+    broken.state = "approved"
+    with pytest.raises(CaseError):
+        store.save_case(broken)
+    with pytest.raises(CaseError):
+        store.load_case("CASE-0404")
+
+
+def test_the_trace_is_numbered_masked_and_can_be_read_from_any_point(store):
+    assert store.add_trace("CASE-0001", {"kind": "tool_call", "note": "Ananya Rao"}, KNOWN) == 1
+    assert store.add_trace("CASE-0001", {"kind": "answer"}, KNOWN) == 2
+    assert store.add_trace("CASE-0002", {"kind": "answer"}, KNOWN) == 1
+    rows = store.trace("CASE-0001")
+    assert [r["seq"] for r in rows] == [1, 2] and "Ananya Rao" not in json.dumps(rows)
+    assert [r["seq"] for r in store.trace("CASE-0001", after=1)] == [2]
+
+
+def test_the_persons_own_values_and_the_days_spending_are_kept(store):
+    store.save_fact("conversion_fee", "LN00001", {"fee": "5000"})
+    store.save_fact("conversion_fee", "LN00001", {"fee": "6000"})  # a person may correct a value they gave
+    store.save_fact("investment_return", "B0001", {"pct": "8", "basis": "before tax"})
+    assert store.facts("conversion_fee") == [{"kind": "conversion_fee", "subject": "LN00001", "value": {"fee": "6000"}}]
+    assert len(store.facts()) == 2
+    assert store.spent_today() == Decimal(0)
+    store.set_spent_today(Decimal("0.25"))
+    assert store.spent_today() == Decimal("0.25")
+
+
+def test_extras_are_masked(store):
+    store.save_extra("CASE-0001", {"note": "Ananya Rao"}, KNOWN)
+    assert "Ananya Rao" not in json.dumps(store.extra("CASE-0001")) and store.extra("CASE-0009") == {}

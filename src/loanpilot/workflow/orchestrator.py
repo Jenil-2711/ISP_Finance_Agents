@@ -1,0 +1,457 @@
+"""The orchestrator: one event goes in, one proposal comes out for a person to decide (plan items 5.1 to 5.4).
+
+It runs the agents as one case along a route that code enforces (D-039, D-048):
+
+    rate_change        Monitor, Scenario, Planner, Explainer, number check, the person
+    income_change      Scenario, Planner, Explainer, number check, the person
+    bonus              Scenario, Planner, Explainer, number check, the person
+    new_offer          Monitor, Explainer, number check, the person
+    borrower_question  topic "refinance": Monitor, Explainer, number check, the person
+                       topic "loan_order": Planner, Explainer, number check, the person
+
+The route is fixed per event; the only choice an agent makes is the Planner's own (explain, ask for more options, hand over).
+The orchestrator never calculates and never writes a figure: every number comes from an agent's outcome, which comes from the engine.
+
+What it guarantees, in code:
+  * the case moves only through the state machine in `cases.py`; only a person can approve, change or reject (`decide`);
+  * a proposal reaches the person only after the Explainer and an independent number check have passed;
+  * every failure ends in a hand-over with a saved checkpoint, never a guess and never a crash; a value only the person can
+    give (the repricing fee, the expected return, an amount) is asked for in the hand-over, never assumed (ADR 0001);
+  * if the process is killed in the middle, `recover` hands the case over and `resume` runs the analysis again from the start
+    (the engine's figures are the same every time; what an AI writes may differ, and passes the same checks again);
+  * the person's decision is recorded (skill 42) and an approved plan is saved as the new baseline (skill 43);
+  * nothing here can move money, apply for, sign or switch a loan.
+"""
+
+import threading
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from typing import Callable
+
+from ..agent import Budget, HandOverNeeded, RunLog, hand_over
+from ..agents.explainer.explainer import ExplainerSession, number_check, start_explainer
+from ..agents.planner.planner import PlannerOutcome, PlannerRequest, start_planner
+from ..agents.refinance_monitor.monitor import MonitorOutcome, MonitorRequest, start_monitor
+from ..agents.refinance_monitor.verdict import STAY
+from ..agents.scenario.scenario import ScenarioOutcome, ScenarioRequest, run_or_hand_over as run_scenario, scenario_runtime
+from ..dataset.config import DATASET_VERSION
+from ..llm import LLMClient, Pricing
+from ..privacy import mask
+from ..service import LoanPilotService
+from ..store import Decision, KnownPersonalData, _plain
+from . import routing as R
+from .cases import ANALYSING, HANDED_OVER, WAITING, Case, CaseError, Proposal
+from .sqlite_store import SqliteStore
+
+ENGINE_VERSION = "0.1.0"
+TOPIC_ASK = "what the question is about: 'refinance' (should I switch?) or 'loan_order' (which loan first?)"
+
+
+class UnsupportedEvent(CaseError):
+    """The event cannot be run by the orchestrator (an unknown type, or a letter, which has its own confirmation flow)."""
+
+
+@dataclass(frozen=True)
+class Event:
+    event_type: str
+    borrower_id: str
+    loan_id: str | None = None
+    detail: dict = field(default_factory=dict)
+
+
+class _Stop(Exception):
+    """A step cannot go on: the case is handed to a person (never a guess)."""
+
+    def __init__(self, reason: str, failed: str = "", needed: str = "", checkpoint_id: str | None = None, extra: dict | None = None):
+        super().__init__(reason)
+        self.reason, self.failed, self.needed, self.checkpoint_id, self.extra = reason, failed, needed, checkpoint_id, extra or {}
+
+
+@dataclass
+class _Run:
+    """Everything one analysis needs, so each step is a small function."""
+
+    case: Case
+    run_id: str
+    route: R.Route
+    client: LLMClient
+    budget: Budget
+    log: RunLog
+    observer_for: Callable[[str], Callable[[dict], None]]
+    done: list[str] = field(default_factory=list)
+    monitor: MonitorOutcome | None = None
+    scenario: ScenarioOutcome | None = None
+    planner: PlannerOutcome | None = None
+    extra: dict = field(default_factory=dict)
+
+
+class Orchestrator:
+    def __init__(self, svc: LoanPilotService, store: SqliteStore, client_factory: Callable[[], LLMClient], log: RunLog, *,
+                 cap_per_run: Decimal = Decimal(2), cap_per_day: Decimal = Decimal(20), known: KnownPersonalData = KnownPersonalData(),
+                 observer: Callable[[dict], None] | None = None, model: str | None = None, pricing: Pricing | None = None):
+        self.svc, self.store, self.client_factory, self.log, self.known = svc, store, client_factory, log, known
+        self.cap_per_run, self.cap_per_day, self.observer = cap_per_run, cap_per_day, observer
+        self.model_kw = ({"model": model} if model else {}) | ({"pricing": pricing} if pricing else {})
+        self._lock = threading.RLock()
+        self._running: set[str] = set()
+
+    # ================================================================ the public flow
+    def create(self, event: Event) -> Case:
+        """Open a case for the event. Nothing runs yet."""
+        if event.event_type == "letter_uploaded":
+            raise UnsupportedEvent("a letter is read and confirmed on the upload screen (the Document Reader), not by the orchestrator")
+        with self._lock:
+            detail = dict(event.detail)
+            if "text" in detail:  # free text may hold a name or an address: it is hidden before it is saved, as it is before any model call
+                detail["text"] = mask(str(detail["text"]), self.known.names, self.known.addresses).text
+            case = Case(self.store.next_case_id(), event.borrower_id, event.event_type, event.loan_id, detail)  # raises CaseError for an unknown type
+            self.svc.borrower_row(event.borrower_id)  # an unknown borrower or loan is refused here, before any case exists
+            if event.loan_id:
+                self.svc.loan_row(event.loan_id)
+                if self.svc.borrower_of(event.loan_id) != event.borrower_id:
+                    raise CaseError(f"{event.loan_id} is not a loan of borrower {event.borrower_id}")
+            self.store.save_case(case)
+        self._announce(case, None)
+        return case
+
+    def submit(self, event: Event) -> Case:
+        """Open a case and run it until it is waiting for the person or handed over."""
+        case = self.create(event)
+        return self.run(case.case_id)
+
+    def run(self, case_id: str) -> Case:
+        case = self._claim(case_id, NEW_ONLY)
+        try:
+            before = len(case.history)
+            case.start("system")
+            self._save(case, before)
+            return self._analyse(case)
+        finally:
+            self._release(case_id)
+
+    def resume(self, case_id: str, by: str = "person") -> Case:
+        """A person resumes a handed-over case. The analysis runs again from the start (see the module note)."""
+        case = self._claim(case_id, HANDED_OVER)
+        try:
+            before = len(case.history)
+            case.resume(by)
+            self._save(case, before)
+            return self._analyse(case)
+        finally:
+            self._release(case_id)
+
+    def recover(self) -> list[str]:
+        """After a restart: a case left 'analysing' was cut off. Hand it over with a checkpoint; a person can then resume it."""
+        handed = []
+        for case_id in self.store.case_ids(state=ANALYSING):
+            with self._lock:
+                if case_id in self._running:
+                    continue  # still running in this process
+            case = self.store.load_case(case_id)
+            before = len(case.history)
+            run_id = self._run_id(case)
+            reason = "the process stopped while this case was being analysed; nothing was decided"
+            checkpoint = hand_over(self.store, self.log, run_id, self._asked(case), {"done": [], "skill": "orchestrator", "event": self._event_state(case)},
+                                   HandOverNeeded(reason, "orchestrator", "resume the case to run the analysis again"), known=self.known)
+            case.hand_over(reason, checkpoint.checkpoint_id, "system")
+            self._save(case, before)
+            handed.append(case_id)
+        return handed
+
+    def decide(self, case_id: str, outcome: str, *, chosen: str | None = None, reason: str = "") -> Case:
+        """The person approves, changes or rejects. The decision is recorded (skill 42); an approved or changed plan becomes the baseline (skill 43)."""
+        with self._lock:
+            case = self.store.load_case(case_id)
+            before = len(case.history)
+            decision = case.decide(outcome, "person", chosen, reason)  # raises CaseError: not a person, not waiting, unverified, no reason, already decided
+            proposal = case.proposal
+            extra = self.store.extra(case_id)
+            record = Decision(case.borrower_id, case.loan_id or "-", case.event_type, tuple(proposal.options), proposal.recommended, decision["chosen"], reason.strip(),
+                              ENGINE_VERSION, DATASET_VERSION, extra.get("numbers_shown", {}))
+            decision_id = self.store.record_decision(record, known=self.known)  # refused if the person's words contain personal data; the case stays waiting
+            baselines = self._save_baselines(case, decision, decision_id, extra) if outcome != "reject" else []
+            decision["decision_id"] = decision_id
+            decision["baselines"] = baselines
+            self._save(case, before)
+            return case
+
+    # ================================================================ the analysis
+    def _analyse(self, case: Case) -> Case:
+        budget = Budget(self.cap_per_run, self.cap_per_day, spent_day=self.store.spent_today())
+        run = _Run(case, self._run_id(case), R.Route(case.event_type), self.client_factory(), budget, self.log, lambda agent: self._observer(case.case_id, agent))
+        try:
+            self._check_event(case, run)
+            self._route_and_run(run)
+            return self._propose(run)
+        except _Stop as stop:
+            return self._hand_over(case, run, stop)
+        except HandOverNeeded as err:  # an agent step that raised instead of returning a hand-over
+            return self._hand_over(case, run, _Stop(err.reason, err.failed, err.needed))
+        except Exception as exc:  # never a crash, never silent: anything unexpected is a hand-over too
+            return self._hand_over(case, run, _Stop(f"an unexpected problem stopped the analysis: {type(exc).__name__}: {exc}", "orchestrator", "a person must look at this case"))
+        finally:
+            self.store.set_spent_today(budget.spent_day)  # a KeyboardInterrupt skips the handlers above on purpose: the case stays 'analysing' for `recover`
+
+    # ---------------------------------------------------------------- what the event needs
+    def _check_event(self, case: Case, run: _Run) -> None:
+        d, t = case.detail, case.event_type
+        if t == "rate_change":
+            self._need(self._date(d.get("effective_date")) is not None, "the date the rate change took effect (detail.effective_date, as YYYY-MM-DD)")
+        elif t == "income_change":
+            self._need(self._money(d.get("new_monthly_income")) is not None, "the new monthly income (detail.new_monthly_income)")
+        elif t == "bonus":
+            amount = self._money(d.get("amount"))
+            self._need(amount is not None and amount > 0, "the bonus amount (detail.amount)")
+        elif t == "new_offer":
+            self._need(bool(case.loan_id), "which loan the offer is for")
+        elif t == "borrower_question":
+            topic = d.get("topic")
+            self._need(topic in R.TOPICS, TOPIC_ASK)
+            if topic == "refinance":
+                self._need(bool(case.loan_id), "which loan the question is about")
+            run.route = R.Route(t, topic=topic)
+
+    @staticmethod
+    def _need(ok: bool, what: str) -> None:
+        if not ok:
+            raise _Stop(f"I need from you: {what}", "orchestrator", what)
+
+    @staticmethod
+    def _date(value) -> date | None:
+        try:
+            return date.fromisoformat(str(value))
+        except ValueError:
+            return None
+
+    @staticmethod
+    def _money(value) -> Decimal | None:
+        try:
+            d = Decimal(str(value))
+        except InvalidOperation:
+            return None
+        return d if d.is_finite() and d >= 0 else None
+
+    # ---------------------------------------------------------------- the route
+    def _route_and_run(self, run: _Run) -> None:
+        case, route = run.case, run.route
+        first = {"rate_change": (R.MONITOR, R.SCENARIO, R.PLANNER), "income_change": (R.SCENARIO, R.PLANNER), "bonus": (R.SCENARIO, R.PLANNER),
+                 "new_offer": (R.MONITOR,), "borrower_question": (R.MONITOR,) if route.topic == "refinance" else (R.PLANNER,)}[case.event_type]
+        for step in first:
+            self._step(run, step)
+        # The Planner chooses the Explainer itself (its one choice); after the Monitor of a refinance case, code does.
+        self._step(run, R.EXPLAINER, choose=route.current != R.EXPLAINER)
+        self._step(run, R.NUMBER_CHECK)
+
+    def _step(self, run: _Run, step: str, choose: bool = True) -> None:
+        if choose:
+            try:
+                run.route.choose(step)
+            except R.RouteError as exc:
+                raise _Stop(f"the route refused the step {step}: {exc}", "routing", "a person must decide how to continue") from exc
+        self._emit(run, {"kind": "step", "step": step, "status": "started"})
+        {R.MONITOR: self._monitor, R.SCENARIO: self._scenario, R.PLANNER: self._planner, R.EXPLAINER: self._explainer, R.NUMBER_CHECK: self._number_check}[step](run)
+        run.done.append(step)
+        self._emit(run, {"kind": "step", "step": step, "status": "done"})
+
+    # ---------------------------------------------------------------- the agents
+    def _monitor(self, run: _Run) -> None:
+        case, d = run.case, run.case.detail
+        since = self._date(d.get("effective_date")) if case.event_type == "rate_change" else None
+        req = MonitorRequest(case.event_type, case.borrower_id, case.loan_id, since=since, question=str(d.get("text") or ""))
+        session = start_monitor(run.client, self.svc, req, run.log, run.budget, self.known, observer=run.observer_for("monitor"), **self.model_kw)
+        out = session.run_or_hand_over(f"{run.run_id}-monitor", self.store, run.log, self.known)
+        self._after("the Refinance Monitor", out, run)
+        run.monitor = out
+
+    def _scenario(self, run: _Run) -> None:
+        case, d = run.case, run.case.detail
+        req = ScenarioRequest(case.event_type, case.borrower_id, case.loan_id, question=str(d.get("text") or ""),
+                              amounts=(self._money(d["amount"]),) if case.event_type == "bonus" else (),
+                              new_monthly_income=self._money(d["new_monthly_income"]) if case.event_type == "income_change" else None)
+        rt = scenario_runtime(run.client, self.svc, req, run.log, run.budget, self.known, observer=run.observer_for("scenario"), **self.model_kw)
+        out = run_scenario(req, self.svc, rt, f"{run.run_id}-scenario", self.store, run.log, self.known)
+        self._after("the Scenario agent", out, run)
+        run.scenario = out
+
+    def _planner(self, run: _Run) -> None:
+        case, d = run.case, run.case.detail
+        amount = self._money(d.get("amount"))
+        req = PlannerRequest(case.event_type, case.borrower_id, case.loan_id, goal=d.get("goal"), question=str(d.get("text") or ""),
+                             amounts=(amount,) if amount else (), scenario=run.scenario)
+        session = start_planner(run.client, self.svc, req, run.route, run.log, run.budget, self.known, observer=run.observer_for("planner"), **self.model_kw)
+        out = session.run_or_hand_over(f"{run.run_id}-planner", self.store, run.log, self.known)
+        self._after("the Planner", out, run)
+        if out.status == "wants_more_options":
+            raise _Stop("the Planner asked for more options to be priced; a person must decide how to continue", "planner", "decide whether to ask for other options")
+        if not out.ready_for_explainer:
+            raise _Stop("the Planner did not hand a recommendation on to the Explainer", "planner", "a person must decide how to continue")
+        run.planner = out
+
+    def _explainer(self, run: _Run) -> None:
+        monitor = run.monitor if run.monitor is not None and run.monitor.verdicts else None
+        session = start_explainer(run.client, run.planner, monitor, run.log, run.budget, self.known, observer=run.observer_for("explainer"), **self.model_kw)
+        out = session.run_or_hand_over(f"{run.run_id}-explainer", self.store, run.log, self.known)
+        if out.status == "handed_over":
+            run.extra["engine_figures"] = [dict(row) for row in out.fallback]  # the engine's own figures, for the person to read instead
+            self._after("the Explainer", out, run)
+        run.extra["explainer"], run.extra["session"] = out, session
+
+    def _number_check(self, run: _Run) -> None:
+        """The check the route requires before approval: every figure in the text is compared with the engine's, again, by code."""
+        out, session = run.extra["explainer"], run.extra["session"]
+        problems = number_check(out.paragraphs, out.figures, session.catalog)
+        passed = out.number_check_passed and not problems
+        run.route.record_number_check(passed)
+        self._emit(run, {"kind": "number_check", "passed": passed, "problems": list(problems)})
+        if not passed:
+            raise _Stop("the explanation did not pass the number check: " + "; ".join(problems or ["the Explainer did not mark it as checked"]), "number check", "a person must read the engine's figures",
+                        extra={"engine_figures": [dict(row) for row in session._fallback()]})
+        run.route.choose(R.APPROVAL)
+
+    def _after(self, who: str, out, run: _Run) -> None:
+        """Stop the case if an agent handed over or needs something only the person can give."""
+        if out.status == "handed_over":
+            h = out.handover
+            raise _Stop(h.reason, h.failed, h.needed, h.checkpoint_id, run.extra)
+        if out.status == "needs_information":
+            needs = "; ".join(f"{what} ({why})" for what, why in out.needs)
+            raise _Stop(f"{who} needs something only you can give: {needs}", who, "; ".join(what for what, _ in out.needs))
+
+    # ================================================================ the proposal
+    def _propose(self, run: _Run) -> Case:
+        case = run.case
+        if not run.route.can_propose():
+            raise _Stop("the route did not reach the person's approval through a passed number check", "routing", "a person must decide how to continue")
+        out = run.extra["explainer"]
+        options, recommended, figures_by_option = self._options(run)
+        explanation = "\n\n".join([out.text(), *out.notes, *out.assumptions, out.estimate])
+        check = type("Check", (), {"passed": run.route.number_check_passed})()
+        proposal = Proposal.from_number_check(options, recommended, explanation, check)
+        self.store.save_extra(case.case_id, {
+            "options": figures_by_option, "recommended": recommended, "numbers_shown": {f"{f.n}": f.display for f in out.figures},
+            "paragraphs": [p.plain({f.n: f.display for f in out.figures}) for p in out.paragraphs], "figures": _plain(out.figures),
+            "notes": list(out.notes), "assumptions": list(out.assumptions), "estimate": out.estimate,
+            "route": list(run.route.steps), "cost": str(out.cost)}, self.known)
+        before = len(case.history)
+        case.propose(proposal, "agent")
+        self._save(case, before)
+        return case
+
+    def _options(self, run: _Run) -> tuple[tuple[str, ...], str, dict]:
+        """One combined plan (decided with the person): the recommended plan lists every decision's engine-first choice; the other options swap one
+        decision's choice for another option the engine did not flag. With one decision the options are simply its options."""
+        if run.planner is not None:
+            recs = run.planner.recommendations
+            parts = []  # per decision: [(label, candidate, is_recommended)]
+            for rec in recs:
+                d = rec.decision
+                ordered = [next(c for c in d.candidates if c.id == i) for i in rec.engine_order]  # the engine's order, flagged options left out
+                rows = [(self._label(c), c, c.id == rec.recommended) for c in ordered]
+                parts.append((d, rows))
+            plans: dict[str, list] = {}
+            single = len(parts) == 1
+            base = [next(r for r in rows if r[2]) for _, rows in parts]
+            name = lambda picks: picks[0][0] if single else "; ".join(f"{d.title}: {p[0]}" for (d, _), p in zip(parts, picks))  # noqa: E731
+            plans[name(base)] = base
+            for i, (d, rows) in enumerate(parts):
+                for r in rows:
+                    if r[2]:
+                        continue
+                    picks = list(base)
+                    picks[i] = r
+                    plans.setdefault(name(picks), picks)
+            recommended = name(base)
+            figures = {n: {"decisions": [{"decision": d.title, "kind": d.kind, "loan_id": p[1].loan_id or d.loan_id, "choice": p[0], "figures": _plain(p[1].figures)}
+                                         for (d, _), p in zip(parts, picks)]} for n, picks in plans.items()}
+            return tuple(plans), recommended, figures
+        verdicts = run.monitor.verdicts
+        plan = "; ".join(f"{v.loan_id}: {v.verdict}" for v in verdicts)
+        stay = "; ".join(f"{v.loan_id}: {STAY}" for v in verdicts)
+        options = (plan,) if plan == stay else (plan, stay)  # doing nothing is always possible
+        figures = {n: {"decisions": [{"decision": "Switch or stay", "kind": "verdict", "loan_id": v.loan_id, "choice": v.verdict if n == plan else STAY, "figures": {}} for v in verdicts]} for n in options}
+        return options, plan, figures
+
+    @staticmethod
+    def _label(c) -> str:
+        return c.label
+
+    # ================================================================ hand-over, saving, tracing
+    def _hand_over(self, case: Case, run: _Run, stop: _Stop) -> Case:
+        before = len(case.history)
+        checkpoint_id = stop.checkpoint_id
+        if checkpoint_id is None:  # the agent's own hand-over already saved one; otherwise save one here
+            state = {"done": list(run.done), "route": list(run.route.steps), "skill": "orchestrator", "event": self._event_state(case)}
+            checkpoint_id = hand_over(self.store, run.log, run.run_id, self._asked(case), state, HandOverNeeded(stop.reason, stop.failed, stop.needed), known=self.known).checkpoint_id
+        if stop.extra.get("engine_figures"):
+            self.store.save_extra(case.case_id, {"engine_figures": stop.extra["engine_figures"]}, self.known)
+        if case.state == ANALYSING:
+            case.hand_over(stop.reason, checkpoint_id, "system")
+        self._save(case, before)
+        return case
+
+    def _event_state(self, case: Case) -> dict:
+        return {"event_type": case.event_type, "loan_id": case.loan_id, "detail": case.detail}
+
+    @staticmethod
+    def _asked(case: Case) -> str:
+        return f"look into a {case.event_type.replace('_', ' ')}"
+
+    def _run_id(self, case: Case) -> str:
+        return f"{case.case_id}-a{sum(1 for t in case.history if t.to_state == ANALYSING) or 1}"
+
+    def _save(self, case: Case, before: int) -> None:
+        self.store.save_case(case)
+        self._announce(case, before)
+
+    def _announce(self, case: Case, before: int | None) -> None:
+        for t in case.history[before or 0:]:
+            self._emit_case(case.case_id, {"kind": "case_state", "from": t.from_state, "to": t.to_state, "by": t.by, "note": t.note})
+        if before is None:
+            self._emit_case(case.case_id, {"kind": "case_state", "from": None, "to": case.state, "by": "system", "note": "case opened"})
+
+    def _emit(self, run: _Run, event: dict) -> None:
+        self._emit_case(run.case.case_id, event)
+
+    def _emit_case(self, case_id: str, event: dict) -> None:
+        event = {"case_id": case_id, **event}
+        self.store.add_trace(case_id, event, self.known)
+        if self.observer:
+            self.observer(event)
+
+    def _observer(self, case_id: str, agent: str) -> Callable[[dict], None]:
+        return lambda event: self._emit_case(case_id, {**event, "agent": agent})
+
+    def _claim(self, case_id: str, wanted: str) -> Case:
+        """Load the case and stop a second run of the same case at once."""
+        with self._lock:
+            if case_id in self._running:
+                raise CaseError(f"case {case_id} is already running")
+            case = self.store.load_case(case_id)
+            if (wanted == NEW_ONLY and case.state != "new") or (wanted == HANDED_OVER and case.state != HANDED_OVER):
+                raise CaseError(f"case {case_id} is {case.state}; " + ("only a new case can be run" if wanted == NEW_ONLY else "only a handed-over case can be resumed"))
+            self._running.add(case_id)
+            return case
+
+    def _release(self, case_id: str) -> None:
+        with self._lock:
+            self._running.discard(case_id)
+
+    # ================================================================ baselines (skill 43)
+    def _save_baselines(self, case: Case, decision: dict, decision_id: str, extra: dict) -> list[str]:
+        chosen = (extra.get("options") or {}).get(decision["chosen"])
+        if chosen is None:
+            return []  # the person chose their own plan: nothing the engine priced to save
+        saved = []
+        by_loan: dict[str, list] = {}
+        for item in chosen["decisions"]:
+            loan = item.get("loan_id") or case.loan_id
+            if loan:
+                by_loan.setdefault(loan, []).append(item)
+        for loan_id, items in by_loan.items():
+            plan = {"case_id": case.case_id, "event": case.event_type, "chosen": decision["chosen"], "decisions": items}
+            saved.append(self.store.save_baseline(loan_id, plan, decision_id, known=self.known))
+        return saved
+
+
+NEW_ONLY = "new"

@@ -39,7 +39,7 @@ The second command rebuilds the accuracy report (about 40 seconds). With no live
 
 - **No code can fully check that the AI's words are true**: calling a worse option the better one, saying a payment is lower when it is higher, or swapping "old" and "new". Slots stop a made-up figure; the sentence rule stops a real figure sitting under the wrong option's name; the AI is shown the values and the gross and net savings are separate slots; but wording remains the one thing left to the live-AI measurements (plan item 4.6).
 - Tested with a scripted stand-in for the AI.
-- English only; no screen yet (L6); not yet wired into the orchestrator (L5), which also runs the number-check step on its result.
+- English only; no screen yet (L6); wired into the orchestrator (19 Dec, on scripted stand-ins), which also runs the number-check step on its result.
 
 ## Next
 

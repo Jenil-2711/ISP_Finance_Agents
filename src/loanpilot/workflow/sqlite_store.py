@@ -1,0 +1,227 @@
+"""One SQLite file for everything a case leaves behind (plan items 6.3 and 5.2 to 5.4).
+
+It has the same methods as `store.Store` (record_decision, save_baseline, save_checkpoint and their readers), so
+every agent's hand-over saves a checkpoint here without any change. It adds what the orchestrator and the backend need:
+cases, the live trace of each case, the extra figures behind a proposal, the values only the person can give, and the
+day's spending.
+
+The rules of `store.py` are kept:
+  * decisions, baselines and checkpoints are never edited: a new row is added instead (the table has no update path);
+  * nothing with personal data is saved in them: the record is checked with the masker first, with the borrower's known
+    names and addresses, and refused if anything would be hidden;
+  * the trace and the extras are masked before they are saved (the masker never refuses those, it hides).
+Cases are the one thing that changes: a case moves through its states, and every load is checked by `Case.from_dict`.
+"""
+
+import json
+import re
+import sqlite3
+import threading
+from datetime import date, datetime, timezone
+from decimal import Decimal
+from pathlib import Path
+
+from ..privacy import contains_personal_data, mask_structure
+from ..store import Decision, KnownPersonalData, PersonalDataError, _plain
+from .cases import Case, CaseError
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS decisions   (id TEXT PRIMARY KEY, n INTEGER UNIQUE NOT NULL, saved_at TEXT NOT NULL, record TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS baselines   (id TEXT PRIMARY KEY, n INTEGER UNIQUE NOT NULL, loan_id TEXT NOT NULL, saved_at TEXT NOT NULL, record TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS checkpoints (id TEXT PRIMARY KEY, run_id TEXT NOT NULL, n INTEGER NOT NULL, saved_at TEXT NOT NULL, record TEXT NOT NULL, UNIQUE (run_id, n));
+CREATE TABLE IF NOT EXISTS cases       (case_id TEXT PRIMARY KEY, seq INTEGER UNIQUE NOT NULL, borrower_id TEXT NOT NULL, state TEXT NOT NULL, updated_at TEXT NOT NULL, record TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS case_extras (case_id TEXT PRIMARY KEY, record TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS trace       (case_id TEXT NOT NULL, seq INTEGER NOT NULL, at TEXT NOT NULL, event TEXT NOT NULL, PRIMARY KEY (case_id, seq));
+CREATE TABLE IF NOT EXISTS person_facts(kind TEXT NOT NULL, subject TEXT NOT NULL, saved_at TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (kind, subject));
+CREATE TABLE IF NOT EXISTS spend       (day TEXT PRIMARY KEY, amount TEXT NOT NULL);
+"""
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class SqliteStore:
+    def __init__(self, path: str | Path):
+        self.path = str(path)
+        if self.path != ":memory:":
+            Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
+        self._db = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)  # we open every transaction ourselves
+        self._db.row_factory = sqlite3.Row
+        with self._lock:
+            self._db.executescript(SCHEMA)
+
+    def close(self) -> None:
+        with self._lock:
+            self._db.close()
+
+    # ---------------------------------------------------------------- helpers
+    def _insert(self, sql_count: str, count_args: tuple, insert_sql: str, make_args) -> str:
+        """Count, then insert, inside one transaction so two writers cannot take the same number."""
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                n = self._db.execute(sql_count, count_args).fetchone()[0] + 1
+                record_id, args = make_args(n)
+                self._db.execute(insert_sql, args)
+                self._db.execute("COMMIT")
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
+        return record_id
+
+    @staticmethod
+    def _checked(record: dict, known: KnownPersonalData) -> str:
+        if contains_personal_data(record, known.names, known.addresses):  # keys, text and numbers
+            raise PersonalDataError("the record contains personal data; it was not saved")
+        return json.dumps(record, indent=2, sort_keys=True)
+
+    # ---------------------------------------------------------------- 42 record-decision
+    def record_decision(self, d: Decision, *, known: KnownPersonalData) -> str:
+        if not d.chosen:
+            raise ValueError("the decision has no chosen option")
+        if d.chosen != d.recommended and not d.reason.strip():
+            raise ValueError("an override or rejection needs a reason")
+        saved = _now()
+
+        def make(n: int):
+            decision_id = f"DEC-{n:04d}"
+            text = self._checked({"decision_id": decision_id, "saved_at": saved, **_plain(d)}, known)
+            return decision_id, (decision_id, n, saved, text)
+
+        return self._insert("SELECT COUNT(*) FROM decisions", (), "INSERT INTO decisions (id, n, saved_at, record) VALUES (?, ?, ?, ?)", make)
+
+    def decision(self, decision_id: str) -> dict:
+        row = self._db.execute("SELECT record FROM decisions WHERE id = ?", (decision_id,)).fetchone()
+        if row is None:
+            raise FileNotFoundError(f"there is no decision {decision_id}")
+        return json.loads(row["record"])
+
+    # ---------------------------------------------------------------- 43 save-plan-baseline
+    def save_baseline(self, loan_id: str, plan: dict, decision_id: str, *, known: KnownPersonalData) -> str:
+        self.decision(decision_id)  # must exist
+        previous = self.current_baseline(loan_id)
+        saved = _now()
+
+        def make(n: int):
+            baseline_id = f"BL-{n:04d}"
+            text = self._checked({"baseline_id": baseline_id, "loan_id": loan_id, "decision_id": decision_id, "saved_at": saved,
+                                  "replaces": previous["baseline_id"] if previous else None, "plan": _plain(plan)}, known)
+            return baseline_id, (baseline_id, n, loan_id, saved, text)
+
+        return self._insert("SELECT COUNT(*) FROM baselines", (), "INSERT INTO baselines (id, n, loan_id, saved_at, record) VALUES (?, ?, ?, ?, ?)", make)
+
+    def current_baseline(self, loan_id: str) -> dict | None:
+        row = self._db.execute("SELECT record FROM baselines WHERE loan_id = ? ORDER BY n DESC LIMIT 1", (loan_id,)).fetchone()
+        return json.loads(row["record"]) if row else None  # older ones are kept; the newer one's "replaces" names the one it replaced
+
+    def baselines_of(self, loan_id: str) -> list[dict]:
+        return [json.loads(r["record"]) for r in self._db.execute("SELECT record FROM baselines WHERE loan_id = ? ORDER BY n", (loan_id,))]
+
+    # ---------------------------------------------------------------- 47 save-checkpoint
+    def save_checkpoint(self, run_id: str, state: dict, *, known: KnownPersonalData) -> str:
+        saved = _now()
+
+        def make(n: int):
+            checkpoint_id = f"{run_id}-{n:03d}"
+            text = self._checked({"run_id": run_id, "saved_at": saved, "state": _plain(state)}, known)
+            return checkpoint_id, (checkpoint_id, run_id, n, saved, text)
+
+        return self._insert("SELECT COUNT(*) FROM checkpoints WHERE run_id = ?", (run_id,),
+                            "INSERT INTO checkpoints (id, run_id, n, saved_at, record) VALUES (?, ?, ?, ?, ?)", make)
+
+    def last_checkpoint(self, run_id: str) -> dict | None:
+        row = self._db.execute("SELECT record FROM checkpoints WHERE run_id = ? ORDER BY n DESC LIMIT 1", (run_id,)).fetchone()
+        return json.loads(row["record"]) if row else None
+
+    def checkpoint(self, checkpoint_id: str) -> dict | None:
+        row = self._db.execute("SELECT record FROM checkpoints WHERE id = ?", (checkpoint_id,)).fetchone()
+        return json.loads(row["record"]) if row else None
+
+    # ---------------------------------------------------------------- cases
+    def save_case(self, case: Case) -> None:
+        """Insert or update the case. The case is checked as if it were loaded, so a broken one is never written."""
+        record = json.dumps(case.to_dict(), sort_keys=True)
+        Case.from_dict(json.loads(record))  # raises CaseError if the case does not follow its own rules
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                exists = self._db.execute("SELECT 1 FROM cases WHERE case_id = ?", (case.case_id,)).fetchone()
+                if exists:
+                    self._db.execute("UPDATE cases SET state = ?, updated_at = ?, record = ? WHERE case_id = ?", (case.state, _now(), record, case.case_id))
+                else:
+                    seq = self._db.execute("SELECT COALESCE(MAX(seq), 0) + 1 FROM cases").fetchone()[0]
+                    self._db.execute("INSERT INTO cases (case_id, seq, borrower_id, state, updated_at, record) VALUES (?, ?, ?, ?, ?, ?)",
+                                     (case.case_id, seq, case.borrower_id, case.state, _now(), record))
+                self._db.execute("COMMIT")
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
+
+    def next_case_id(self) -> str:
+        with self._lock:
+            n = self._db.execute("SELECT COALESCE(MAX(seq), 0) + 1 FROM cases").fetchone()[0]
+        return f"CASE-{n:04d}"
+
+    def load_case(self, case_id: str) -> Case:
+        row = self._db.execute("SELECT record FROM cases WHERE case_id = ?", (case_id,)).fetchone()
+        if row is None:
+            raise CaseError(f"there is no case {case_id}")
+        return Case.from_dict(json.loads(row["record"]))
+
+    def case_ids(self, state: str | None = None, borrower_id: str | None = None) -> list[str]:
+        sql, args = "SELECT case_id FROM cases", []
+        where = [c for c, v in (("state = ?", state), ("borrower_id = ?", borrower_id)) if v is not None]
+        args = [v for v in (state, borrower_id) if v is not None]
+        if where:
+            sql += " WHERE " + " AND ".join(where)
+        return [r["case_id"] for r in self._db.execute(sql + " ORDER BY seq", args)]
+
+    # ---------------------------------------------------------------- what stands behind a proposal
+    def save_extra(self, case_id: str, extra: dict, known: KnownPersonalData = KnownPersonalData()) -> None:
+        safe = mask_structure(_plain(extra), known.names, known.addresses)
+        with self._lock:
+            self._db.execute("INSERT OR REPLACE INTO case_extras (case_id, record) VALUES (?, ?)", (case_id, json.dumps(safe, sort_keys=True)))
+
+    def extra(self, case_id: str) -> dict:
+        row = self._db.execute("SELECT record FROM case_extras WHERE case_id = ?", (case_id,)).fetchone()
+        return json.loads(row["record"]) if row else {}
+
+    # ---------------------------------------------------------------- the live trace
+    def add_trace(self, case_id: str, event: dict, known: KnownPersonalData = KnownPersonalData()) -> int:
+        """Append one event (masked first). Returns its number, which the stream uses to resume where it stopped."""
+        safe = mask_structure(_plain(event), known.names, known.addresses)
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                seq = self._db.execute("SELECT COALESCE(MAX(seq), 0) + 1 FROM trace WHERE case_id = ?", (case_id,)).fetchone()[0]
+                self._db.execute("INSERT INTO trace (case_id, seq, at, event) VALUES (?, ?, ?, ?)", (case_id, seq, _now(), json.dumps(safe, sort_keys=True)))
+                self._db.execute("COMMIT")
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
+        return seq
+
+    def trace(self, case_id: str, after: int = 0) -> list[dict]:
+        rows = self._db.execute("SELECT seq, at, event FROM trace WHERE case_id = ? AND seq > ? ORDER BY seq", (case_id, after))
+        return [{"seq": r["seq"], "at": r["at"], **json.loads(r["event"])} for r in rows]
+
+    # ---------------------------------------------------------------- values only the person can give (ADR 0001)
+    def save_fact(self, kind: str, subject: str, value: dict) -> None:
+        with self._lock:
+            self._db.execute("INSERT OR REPLACE INTO person_facts (kind, subject, saved_at, value) VALUES (?, ?, ?, ?)",
+                             (kind, subject, _now(), json.dumps(_plain(value), sort_keys=True)))
+
+    def facts(self, kind: str | None = None) -> list[dict]:
+        rows = self._db.execute("SELECT kind, subject, value FROM person_facts" + (" WHERE kind = ?" if kind else "") + " ORDER BY kind, subject", (kind,) if kind else ())
+        return [{"kind": r["kind"], "subject": r["subject"], "value": json.loads(r["value"])} for r in rows]
+
+    # ---------------------------------------------------------------- the day's spending (the cost cap per day)
+    def spent_today(self, today: date | None = None) -> Decimal:
+        row = self._db.execute("SELECT amount FROM spend WHERE day = ?", ((today or date.today()).isoformat(),)).fetchone()
+        return Decimal(row["amount"]) if row else Decimal(0)
+
+    def set_spent_today(self, amount: Decimal, today: date | None = None) -> None:
+        with self._lock:
+            self._db.execute("INSERT OR REPLACE INTO spend (day, amount) VALUES (?, ?)", ((today or date.today()).isoformat(), str(amount)))

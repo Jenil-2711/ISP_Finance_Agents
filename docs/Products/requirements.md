@@ -37,7 +37,7 @@ Status key: **Built** (exists and is tested) · **To build** (planned, not start
 |---|---|
 | Every number in an explanation is checked against the engine; a mismatch is rejected | Built (number checker); Explainer agent to build |
 | Only a person approves, changes or rejects; an unverified proposal can only be rejected | Built (case state machine) |
-| Agents choose the route inside limits that code enforces | Built (routing rules); orchestrator to build |
+| Agents choose the route inside limits that code enforces | Built (routing rules and the orchestrator, on scripted stand-ins) |
 | Hidden instructions in uploads, tool results and reported values are stopped | Built |
 | Every failure ends in a visible hand-over with a saved checkpoint | Built (code); end-to-end flow to build |
 | A cost cap per run and per day | Built (code); real prices not yet entered |
