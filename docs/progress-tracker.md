@@ -2,11 +2,11 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Fri 18 Dec 2026. Tests: 1,029 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Sat 19 Dec 2026. Tests: 1,029 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
-We are on Day 2 of the build plan, and ahead on the Document Reader: it was built first (spec-driven), so L3 is done and L2 is mostly done. We are behind on the L0 and L1 paperwork (architecture v2, wireframes, chart data). Agents 2 to 5, the orchestrator and the full interface are still to do.
+We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents are built and tested on scripted stand-ins for the AI (L3 done, L4 done except the live checks, 4.6). The Document Reader came first, ahead of plan, so L0 to L2 are done except the live-AI items. Still to do: the live AI connection, the backend, the orchestrator and approval (L5), screens 1 to 8 and 10 to 12, the 8 demo cases end to end, and everything from hardening on. Gates G0, G2, G3 and G4 each need a live-AI check and have not formally passed.
 
 | Level | Name | Plan days | Status |
 |---|---|---|---|
