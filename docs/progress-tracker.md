@@ -2,7 +2,7 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Sat 19 Dec 2026. Tests: 1,118 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Sat 19 Dec 2026. Tests: 1,123 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
@@ -84,6 +84,14 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 - [x] 6.2 Live stream of the agents' steps (server-sent events, numbered, resumable with Last-Event-ID)
 - [x] 6.3 SQLite storage (`workflow/sqlite_store.py`): cases, trace, decisions, baselines, checkpoints, the person's values, the day's spending
 - [x] A labelled demo model (`backend/demo_model.py`) so the app runs with no AI key, and says so (28 backend tests)
+
+## Hardening and recovery (19 Dec)
+- [x] The SQLite store reads under the same lock as its writes; a new case gets its id from the store in one step (`add_case`), so two cases can never take the same id
+- [x] Recovery after a restart hands over a case cut off while "analysing" and one cut off while still "new" (opened, never run); checked on real killed servers
+- [x] The repo map was regenerated (its test had been failing on `main` since the previous merge)
+- [x] New tests: a store hammered by nine threads, id allocation, recovery of a case that never ran; the concurrency test prints each case's state if it fails
+- [ ] Open: one intermittent test failure in a full run (a concurrency test) was not reproduced and its cause is unknown; the store was hardened and the test now explains itself if it fails again
+
 
 ## L3 Document Reader (agent 1)
 - [x] 3.1 Dataset v1.1: 60 sample sanction letters (not 58: the data has 60), with checksums and tests

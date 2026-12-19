@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 459 tracked files in 127 folders.
+Totals: 470 tracked files in 129 folders.
 
 ## Top level
 
@@ -560,6 +560,8 @@ A numbered entry for every change, a decisions log, and images.
 | [`013-agent-structure-and-reviews.md`](../project-evolution/013-agent-structure-and-reviews.md) | 013. One structure for every agent, and independent reviews of Scenario and Planner |
 | [`014-refinance-monitor-agent.md`](../project-evolution/014-refinance-monitor-agent.md) | 014. The Refinance Monitor agent |
 | [`015-explainer-agent.md`](../project-evolution/015-explainer-agent.md) | 015. The Explainer agent |
+| [`016-orchestrator-and-backend.md`](../project-evolution/016-orchestrator-and-backend.md) | 016. The orchestrator and the backend |
+| [`017-hardening-and-recovery.md`](../project-evolution/017-hardening-and-recovery.md) | 017. Hardening and recovery: the store, case ids and cut-off cases |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -1012,6 +1014,14 @@ Agent 1 code: reader, confirmation state machine, offline reader, evaluation, we
 | [`scenario.py`](../src/loanpilot/agents/scenario/scenario.py) | The Scenario agent (agent 3): an event comes in, priced "what if" options come out. |
 | [`scenario_eval.py`](../src/loanpilot/agents/scenario/scenario_eval.py) | Does the Scenario agent's options table equal the engine's, for every open loan? (role card: "Done when") |
 
+### `src/loanpilot/backend/`
+
+| File | What it is |
+|---|---|
+| [`__init__.py`](../src/loanpilot/backend/__init__.py) | The backend: one FastAPI app for every agent (plan items 6.1 to 6.3). |
+| [`app.py`](../src/loanpilot/backend/app.py) | The backend: one FastAPI app for every agent (plan items 6.1 to 6.3, architecture section 8). |
+| [`demo_model.py`](../src/loanpilot/backend/demo_model.py) | The demo model: a scripted stand-in for the AI, used only when no AI key is set. |
+
 ### `src/loanpilot/dataset/`
 
 Dataset generator and loaders (builds v1 identically every time).
@@ -1066,7 +1076,9 @@ Case state machine (only a person decides) and routing limits.
 |---|---|
 | [`__init__.py`](../src/loanpilot/workflow/__init__.py) | How one event moves through LoanPilot, from the event to the person's decision. |
 | [`cases.py`](../src/loanpilot/workflow/cases.py) | A case: one event, one proposal, one human decision (plan item 1.4). |
+| [`orchestrator.py`](../src/loanpilot/workflow/orchestrator.py) | The orchestrator: one event goes in, one proposal comes out for a person to decide (plan items 5.1 to 5.4). |
 | [`routing.py`](../src/loanpilot/workflow/routing.py) | Agent-chosen routing inside a route that code enforces (decision D-039). |
+| [`sqlite_store.py`](../src/loanpilot/workflow/sqlite_store.py) | One SQLite file for everything a case leaves behind (plan items 6.3 and 5.2 to 5.4). |
 
 ### `tests/`
 
@@ -1132,6 +1144,12 @@ Tests, mirroring `src/`.
 | [`test_scenario.py`](../tests/agents/scenario/test_scenario.py) | The Scenario agent (plan item 4.2), tested on the fake client: no internet, no real AI. |
 | [`test_scenario_accuracy.py`](../tests/agents/scenario/test_scenario_accuracy.py) | Scenario agent, "done when": every option in the agent's table equals the engine's figures (role card; plan item 4.2). |
 
+### `tests/backend/`
+
+| File | What it is |
+|---|---|
+| [`test_app.py`](../tests/backend/test_app.py) | The backend (plan items 6.1 to 6.3): endpoints, the live stream, storage, the person-only decision, the values only a person can give. |
+
 ### `tests/mcp_server/`
 
 | File | What it is |
@@ -1142,5 +1160,8 @@ Tests, mirroring `src/`.
 
 | File | What it is |
 |---|---|
+| [`stand_in.py`](../tests/workflow/stand_in.py) | A scripted stand-in for the AI, for testing the orchestrator and the backend offline (the live AI is not connected). |
 | [`test_cases.py`](../tests/workflow/test_cases.py) | Plan item 1.4: the case state machine. The rules are enforced in code. |
+| [`test_orchestrator.py`](../tests/workflow/test_orchestrator.py) | The orchestrator (plan items 5.1 to 5.5): one event to one proposal, approval, kill and resume, a failure at every step. |
 | [`test_routing.py`](../tests/workflow/test_routing.py) | Decision D-039: agents choose the route; code enforces what is allowed. |
+| [`test_sqlite_store.py`](../tests/workflow/test_sqlite_store.py) | The SQLite store: the same promises as the JSON store (never edited, no personal data), plus cases, trace, facts and spend. |

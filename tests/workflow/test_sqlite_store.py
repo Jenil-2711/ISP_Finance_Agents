@@ -144,3 +144,58 @@ def test_the_persons_own_values_and_the_days_spending_are_kept(store):
 def test_extras_are_masked(store):
     store.save_extra("CASE-0001", {"note": "Ananya Rao"}, KNOWN)
     assert "Ananya Rao" not in json.dumps(store.extra("CASE-0001")) and store.extra("CASE-0009") == {}
+
+
+def test_many_threads_reading_and_writing_at_once_never_fail_or_lose_a_row(tmp_path):
+    """The backend runs cases on several threads over one connection: concurrent reads, writes and new cases must all succeed and stay in order."""
+    import threading
+
+    store = SqliteStore(tmp_path / "busy.db")
+    errors, ids = [], []
+
+    def writer(n: int):
+        try:
+            for i in range(25):
+                store.add_trace(f"CASE-{n:04d}", {"kind": "tick", "i": i})
+                store.record_decision(decision(), known=KNOWN)
+                store.save_checkpoint(f"RUN{n}", {"i": i}, known=KNOWN)
+                store.save_fact("conversion_fee", f"LN{n:05d}", {"fee": str(i)})
+        except Exception as exc:  # noqa: BLE001
+            errors.append(repr(exc))
+
+    def opener():
+        try:
+            for _ in range(25):
+                case = Case("(new)", "B0001", "rate_change", "LN00001", {})
+                ids.append(store.add_case(case))
+        except Exception as exc:  # noqa: BLE001
+            errors.append(repr(exc))
+
+    def reader():
+        try:
+            for _ in range(60):
+                store.case_ids(), store.facts(), store.spent_today(), store.trace("CASE-0001"), store.last_checkpoint("RUN1")
+                for c in store.case_ids()[:3]:
+                    store.load_case(c)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(repr(exc))
+
+    threads = [threading.Thread(target=writer, args=(n,)) for n in range(1, 5)] + [threading.Thread(target=opener) for _ in range(2)] + [threading.Thread(target=reader) for _ in range(3)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert errors == []
+    assert [r["seq"] for r in store.trace("CASE-0001")] == list(range(1, 26))  # every tick, numbered with no gap or repeat
+    assert store._db.execute("SELECT COUNT(*) FROM decisions").fetchone()[0] == 100
+    assert sorted(store.case_ids()) == sorted(ids) and len(set(ids)) == len(ids)  # no two cases took the same id, and none overwrote another
+
+
+def test_a_new_case_gets_its_id_from_the_store_and_a_taken_id_is_never_overwritten(store):
+    a = Case("(new)", "B0001", "rate_change", "LN00001", {})
+    b = Case("(new)", "B0002", "bonus", "LN00002", {})
+    assert store.add_case(a) == "CASE-0001" and a.case_id == "CASE-0001" and store.add_case(b) == "CASE-0002"
+    assert store.load_case("CASE-0001").borrower_id == "B0001" and store.load_case("CASE-0002").borrower_id == "B0002"
+    broken = Case("(new)", "B0003", "rate_change", "LN00003", {})
+    broken.state = "approved"  # a case that breaks its own rules is refused, and the failed attempt takes no id
+    with pytest.raises(CaseError):
+        store.add_case(broken)
+    assert store.next_case_id() == "CASE-0003" and store.case_ids() == ["CASE-0001", "CASE-0002"]
