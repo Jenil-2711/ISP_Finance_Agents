@@ -2,7 +2,7 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Fri 18 Dec 2026. Tests: 1,029 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Sat 19 Dec 2026. Tests: 1,029 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
