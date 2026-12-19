@@ -214,6 +214,9 @@ class Orchestrator:
             self._need(topic in R.TOPICS, TOPIC_ASK)
             if topic == "refinance":
                 self._need(bool(case.loan_id), "which loan the question is about")
+            if topic == "loan_order":
+                amount = self._money(d.get("amount"))
+                self._need(amount is not None and amount > 0, "the amount you could put towards your loans (detail.amount)")  # never picked for the person
             run.route = R.Route(t, topic=topic)
 
     @staticmethod
@@ -354,7 +357,8 @@ class Orchestrator:
         sc = run.scenario
         if sc is None:
             return None
-        return {"options": _plain(sc.options), "warnings": list(sc.warnings), "assumptions": list(sc.assumptions), "failed": [list(x) for x in sc.failed]}
+        return {"options": _plain(sc.options), "warnings": list(sc.warnings), "assumptions": list(sc.assumptions), "failed": [list(x) for x in sc.failed],
+                "comparisons": _plain(sc.comparisons)}  # prepay or invest, exactly as the engine gave it (the return is the person's own)
 
     @staticmethod
     def _monitor_summary(run: _Run) -> dict | None:
@@ -373,7 +377,10 @@ class Orchestrator:
             return None
         return {"goal": p.goal, "goal_note": p.goal_note, "rule_notes": list(p.rule_notes),
                 "items": [{"title": r.decision.title, "kind": r.decision.kind, "recommended": r.option.label, "reasons": list(r.reasons), "would_change_if": list(r.would_change_if),
-                           "close_with": [c.label for c in r.decision.candidates if c.id in r.close_with]} for r in p.recommendations]}
+                           "close_with": [c.label for c in r.decision.candidates if c.id in r.close_with],
+                           "ranking": ([{"label": c.label, "loan_id": c.loan_id, "flagged": c.flagged, "figures": _plain(c.figures)} for c in r.decision.candidates]
+                                       if r.decision.kind == "prepayment_order" else None)}  # the engine's own ranking of the loans, best first
+                          for r in p.recommendations]}
 
     def _options(self, run: _Run) -> tuple[tuple[str, ...], str, dict]:
         """One combined plan (decided with the person): the recommended plan lists every decision's engine-first choice; the other options swap one

@@ -1,0 +1,611 @@
+{
+ "case": "DC05",
+ "event": {
+  "borrower_id": "B0005",
+  "detail": {
+   "effective_date": "2026-12-04"
+  },
+  "event_type": "rate_change",
+  "loan_id": "LN00005"
+ },
+ "extra": {
+  "assumptions": [
+   "Benchmarks stay at today's value after today; options are priced from the EMI period now running.",
+   "Each benchmark scenario moves the benchmark by the stated points from today and holds it there; the EMI stays the same unless the minimum-EMI rule raises it. The income scenario changes affordability only."
+  ],
+  "cost": "0.000018",
+  "currency": "rupees",
+  "estimate": "Estimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "figures": [
+   {
+    "display": "₹38,367.77",
+    "n": 1,
+    "slot": "d1.rec.emi",
+    "source": "the Planner's decision on LN00005"
+   },
+   {
+    "display": "5 November 2036",
+    "n": 2,
+    "slot": "d1.rec.end_date",
+    "source": "the Planner's decision on LN00005"
+   },
+   {
+    "display": "119 months",
+    "n": 3,
+    "slot": "d1.rec.months",
+    "source": "the Planner's decision on LN00005"
+   },
+   {
+    "display": "₹15,42,494.89",
+    "n": 4,
+    "slot": "d1.rec.total_interest",
+    "source": "the Planner's decision on LN00005"
+   },
+   {
+    "display": "₹0",
+    "n": 5,
+    "slot": "d1.rec.charges",
+    "source": "the Planner's decision on LN00005"
+   },
+   {
+    "display": "₹23,20,968.92",
+    "n": 6,
+    "slot": "d1.base.total_interest",
+    "source": "the Planner's decision on LN00005"
+   }
+  ],
+  "monitor": {
+   "affected_loans": [],
+   "alert": null,
+   "estimate": "This is an estimate, not an offer. The figures assume floating rates stay at today's benchmark. Confirm every number with the bank before you act. You decide.",
+   "resets": [
+    "LN00005: the rate is 8.45% now; it resets next on 2027-02-18 to 8.95% (benchmarks held at today's value)."
+   ],
+   "verdicts": [],
+   "what_changed": [
+    "No benchmark changed between 2026-12-04 and 2026-12-11."
+   ]
+  },
+  "notes": [
+   "You did not tell me a goal, so I used the lowest total cost."
+  ],
+  "numbers_shown": {
+   "1": "₹38,367.77",
+   "2": "5 November 2036",
+   "3": "119 months",
+   "4": "₹15,42,494.89",
+   "5": "₹0",
+   "6": "₹23,20,968.92"
+  },
+  "options": {
+   "a mix: EMI halfway": {
+    "decisions": [
+     {
+      "choice": "a mix: EMI halfway",
+      "decision": "Options after the rate change on LN00005",
+      "figures": {
+       "emi": "34864.51",
+       "end_date": "2038-08-05",
+       "extra_cost": "0",
+       "months": "140",
+       "total_cost": "1848587.43",
+       "total_interest": "1848587.43"
+      },
+      "kind": "options",
+      "loan_id": "LN00005"
+     }
+    ]
+   },
+   "keep the EMI, change the tenure": {
+    "decisions": [
+     {
+      "choice": "keep the EMI, change the tenure",
+      "decision": "Options after the rate change on LN00005",
+      "figures": {
+       "emi": "31361.24",
+       "end_date": "2041-03-05",
+       "extra_cost": "0",
+       "months": "171",
+       "total_cost": "2320968.92",
+       "total_interest": "2320968.92"
+      },
+      "kind": "options",
+      "loan_id": "LN00005"
+     }
+    ]
+   },
+   "keep the end date, raise the EMI": {
+    "decisions": [
+     {
+      "choice": "keep the end date, raise the EMI",
+      "decision": "Options after the rate change on LN00005",
+      "figures": {
+       "emi": "38367.77",
+       "end_date": "2036-11-05",
+       "extra_cost": "0",
+       "months": "119",
+       "total_cost": "1542494.89",
+       "total_interest": "1542494.89"
+      },
+      "kind": "options",
+      "loan_id": "LN00005"
+     }
+    ]
+   }
+  },
+  "paragraph_parts": [
+   {
+    "parts": [
+     [
+      "text",
+      "My proposal is to "
+     ],
+     [
+      "term",
+      "keep the end date, raise the EMI"
+     ],
+     [
+      "text",
+      ". Your EMI would be "
+     ],
+     [
+      "figure",
+      1
+     ],
+     [
+      "text",
+      " and your loan would end on "
+     ],
+     [
+      "figure",
+      2
+     ],
+     [
+      "text",
+      ", "
+     ],
+     [
+      "figure",
+      3
+     ],
+     [
+      "text",
+      " from now, with "
+     ],
+     [
+      "figure",
+      4
+     ],
+     [
+      "text",
+      " in interest and "
+     ],
+     [
+      "figure",
+      5
+     ],
+     [
+      "text",
+      " in charges. Against "
+     ],
+     [
+      "figure",
+      6
+     ],
+     [
+      "text",
+      " if you change nothing."
+     ]
+    ],
+    "tag": "d1",
+    "title": "Options after the rate change on LN00005"
+   }
+  ],
+  "paragraphs": [
+   "My proposal is to keep the end date, raise the EMI. Your EMI would be ₹38,367.77 and your loan would end on 5 November 2036, 119 months from now, with ₹15,42,494.89 in interest and ₹0 in charges. Against ₹23,20,968.92 if you change nothing."
+  ],
+  "planner": {
+   "goal": "lowest total cost",
+   "goal_note": "You did not tell me a goal, so I used the lowest total cost.",
+   "items": [
+    {
+     "close_with": [],
+     "kind": "options",
+     "ranking": null,
+     "reasons": [
+      "It is the engine's first choice."
+     ],
+     "recommended": "keep the end date, raise the EMI",
+     "title": "Options after the rate change on LN00005",
+     "would_change_if": []
+    }
+   ],
+   "rule_notes": []
+  },
+  "recommended": "keep the end date, raise the EMI",
+  "route": [
+   "monitor",
+   "scenario",
+   "planner",
+   "explainer",
+   "number_check",
+   "approval"
+  ],
+  "scenarios": {
+   "assumptions": [
+    "Benchmarks stay at today's value after today; options are priced from the EMI period now running.",
+    "Each benchmark scenario moves the benchmark by the stated points from today and holds it there; the EMI stays the same unless the minimum-EMI rule raises it. The income scenario changes affordability only."
+   ],
+   "comparisons": [],
+   "failed": [],
+   "options": [
+    {
+     "affordability": "ok",
+     "change_from_base": null,
+     "emi": "31361.24",
+     "end_date": "2041-03-05",
+     "extra_cost": "0",
+     "loan_id": "LN00005",
+     "months": "171",
+     "name": "keep the EMI, change the tenure",
+     "note": "",
+     "source": "replan_rate_change",
+     "total_interest": "2320968.92"
+    },
+    {
+     "affordability": "ok",
+     "change_from_base": null,
+     "emi": "38367.77",
+     "end_date": "2036-11-05",
+     "extra_cost": "0",
+     "loan_id": "LN00005",
+     "months": "119",
+     "name": "keep the end date, raise the EMI",
+     "note": "",
+     "source": "replan_rate_change",
+     "total_interest": "1542494.89"
+    },
+    {
+     "affordability": "ok",
+     "change_from_base": null,
+     "emi": "34864.51",
+     "end_date": "2038-08-05",
+     "extra_cost": "0",
+     "loan_id": "LN00005",
+     "months": "140",
+     "name": "a mix: EMI halfway",
+     "note": "",
+     "source": "replan_rate_change",
+     "total_interest": "1848587.43"
+    },
+    {
+     "affordability": "ok",
+     "change_from_base": null,
+     "emi": "31361.24",
+     "end_date": "2041-03-05",
+     "extra_cost": "0",
+     "loan_id": "LN00005",
+     "months": "171",
+     "name": "base case",
+     "note": "",
+     "source": "run_standard_scenarios",
+     "total_interest": "2320968.92"
+    },
+    {
+     "affordability": "ok",
+     "change_from_base": {
+      "emi": "3136.13",
+      "interest": "-432647.40",
+      "months": -28
+     },
+     "emi": "34497.37",
+     "end_date": "2038-11-05",
+     "extra_cost": "0",
+     "loan_id": "LN00005",
+     "months": "143",
+     "name": "EMI +10%",
+     "note": "",
+     "source": "run_standard_scenarios",
+     "total_interest": "1888321.52"
+    },
+    {
+     "affordability": "ok",
+     "change_from_base": {
+      "emi": "0.00",
+      "interest": "316722.94",
+      "months": 10
+     },
+     "emi": "31361.24",
+     "end_date": "2042-01-05",
+     "extra_cost": "0",
+     "loan_id": "LN00005",
+     "months": "181",
+     "name": "benchmark +0.50 points",
+     "note": "",
+     "source": "run_standard_scenarios",
+     "total_interest": "2637691.86"
+    },
+    {
+     "affordability": "ok",
+     "change_from_base": {
+      "emi": "0.00",
+      "interest": "-268071.06",
+      "months": -9
+     },
+     "emi": "31361.24",
+     "end_date": "2040-06-05",
+     "extra_cost": "0",
+     "loan_id": "LN00005",
+     "months": "162",
+     "name": "benchmark -0.50 points",
+     "note": "",
+     "source": "run_standard_scenarios",
+     "total_interest": "2052897.86"
+    },
+    {
+     "affordability": "ok",
+     "change_from_base": {
+      "emi": "0.00",
+      "interest": "151325.58",
+      "months": 5
+     },
+     "emi": "31361.24",
+     "end_date": "2041-08-05",
+     "extra_cost": "0",
+     "loan_id": "LN00005",
+     "months": "176",
+     "name": "benchmark +0.25 points",
+     "note": "",
+     "source": "run_standard_scenarios",
+     "total_interest": "2472294.50"
+    },
+    {
+     "affordability": "ok",
+     "change_from_base": {
+      "emi": "0.00",
+      "interest": "-139286.55",
+      "months": -5
+     },
+     "emi": "31361.24",
+     "end_date": "2040-10-05",
+     "extra_cost": "0",
+     "loan_id": "LN00005",
+     "months": "166",
+     "name": "benchmark -0.25 points",
+     "note": "",
+     "source": "run_standard_scenarios",
+     "total_interest": "2181682.37"
+    },
+    {
+     "affordability": "ok",
+     "change_from_base": {
+      "emi": "0.00",
+      "interest": "0.00",
+      "months": 0
+     },
+     "emi": "31361.24",
+     "end_date": "2041-03-05",
+     "extra_cost": "0",
+     "loan_id": "LN00005",
+     "months": "171",
+     "name": "income -20%",
+     "note": "",
+     "source": "run_standard_scenarios",
+     "total_interest": "2320968.92"
+    }
+   ],
+   "warnings": []
+  },
+  "tries": 1
+ },
+ "history": [
+  {
+   "by": "system",
+   "from": "new",
+   "note": "analysis started",
+   "to": "analysing"
+  },
+  {
+   "by": "agent",
+   "from": "analysing",
+   "note": "proposal ready",
+   "to": "waiting_for_approval"
+  }
+ ],
+ "mode": "demo",
+ "person_gives": {},
+ "proposal": {
+  "explanation": "My proposal is to keep the end date, raise the EMI. Your EMI would be ₹38,367.77 and your loan would end on 5 November 2036, 119 months from now, with ₹15,42,494.89 in interest and ₹0 in charges. Against ₹23,20,968.92 if you change nothing.\n\nYou did not tell me a goal, so I used the lowest total cost.\n\nBenchmarks stay at today's value after today; options are priced from the EMI period now running.\n\nEach benchmark scenario moves the benchmark by the stated points from today and holds it there; the EMI stays the same unless the minimum-EMI rule raises it. The income scenario changes affordability only.\n\nEstimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "numbers_verified": true,
+  "options": [
+   "keep the end date, raise the EMI",
+   "a mix: EMI halfway",
+   "keep the EMI, change the tenure"
+  ],
+  "recommended": "keep the end date, raise the EMI"
+ },
+ "rules": {
+  "LN00005": {
+   "allowed": {
+    "foreclosure_pct": "0",
+    "lock_in_end": null,
+    "part_prepayment_pct": "0",
+    "reason": "floating-rate loan to an individual for a non-business purpose: no charges",
+    "rules": [
+     {
+      "rule_id": "R1",
+      "status": "verified",
+      "text": "Banks and NBFCs may not charge foreclosure or part-prepayment charges on floating-rate term loans to individuals for purposes other than business (RBI 2012, 2014, 2019)."
+     }
+    ]
+   },
+   "breaches": [],
+   "category": "floating / individual / non-business / sanctioned before 1 Jan 2026 / private_bank",
+   "contract": {
+    "foreclosure_charge_pct": "0.00",
+    "lock_in_months": "0",
+    "part_prepayment_charge_pct": "0.00"
+   },
+   "lender_id": "L04",
+   "lender_type": "private_bank",
+   "loan_id": "LN00005",
+   "nbfc_layer": null,
+   "rules": [
+    {
+     "rule_id": "R1",
+     "status": "verified",
+     "text": "Banks and NBFCs may not charge foreclosure or part-prepayment charges on floating-rate term loans to individuals for purposes other than business (RBI 2012, 2014, 2019).",
+     "used_for_this_loan": true
+    },
+    {
+     "rule_id": "R2",
+     "status": "verified",
+     "text": "RBI (Pre-payment Charges on Loans) Directions, 2025, para 5(i): for loans sanctioned or renewed on or after 1 January 2026, no pre-payment charges on floating-rate loans to individuals for non-business purposes, whatever the source of funds and without any minimum lock-in period.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R3",
+     "status": "verified",
+     "text": "At a floating-rate reset on an EMI-based personal loan (home, car, education, personal), the lender must offer a higher EMI, a longer tenure or a mix, and the option to prepay; a switch to a fixed rate is offered at the lender's option since 1 October 2025. A longer tenure must not cause negative amortisation (RBI 2023, amended 2025).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R4",
+     "status": "verified",
+     "text": "Fixed-rate loans: charges follow the lender's policy and must be disclosed in the sanction letter and loan agreement (and the Key Facts Statement); undisclosed charges may not be levied; for term loans the charge is on the amount prepaid (2025 Directions, paras 6 and 9).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R5",
+     "status": "verified",
+     "text": "2025 Directions, para 5(ii): floating-rate business loans to individuals and MSEs sanctioned on or after 1 January 2026: no charges at all for commercial banks (not small finance banks) and NBFC-UL; no charges up to a sanctioned amount of Rs 50 lakh for small finance banks and NBFC-ML; otherwise the lender's disclosed policy applies. Where no charge is allowed, no lock-in either.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R6",
+     "status": "verified",
+     "text": "Banks must link new floating-rate retail and MSE loans from 1 October 2019 to an external benchmark, reset at least every 3 months; existing MCLR loans continue until repayment or renewal (RBI, 4 September 2019).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R7",
+     "status": "verified",
+     "text": "The external-benchmark rule covers banks only, so housing finance companies and NBFCs may price floating loans on their own reference rate.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R8",
+     "status": "secondary sources only",
+     "text": "GST at 18% is charged on processing fees and on prepayment or foreclosure charges, not on the loan amount or interest.",
+     "used_for_this_loan": false
+    }
+   ]
+  }
+ },
+ "state": "waiting_for_approval",
+ "title": "The tenure stretches after a rate hike",
+ "trace": [
+  {
+   "note": "case opened",
+   "state": "- -> new"
+  },
+  {
+   "note": "analysis started",
+   "state": "new -> analysing"
+  },
+  {
+   "status": "started",
+   "step": "monitor"
+  },
+  {
+   "agent": "monitor",
+   "asked_for": {
+    "since": "2026-12-04"
+   },
+   "tool": "detect_benchmark_changes"
+  },
+  {
+   "agent": "monitor",
+   "asked_for": {
+    "loan_id": "LN00005"
+   },
+   "tool": "get_next_reset"
+  },
+  {
+   "status": "done",
+   "step": "monitor"
+  },
+  {
+   "status": "started",
+   "step": "scenario"
+  },
+  {
+   "agent": "scenario",
+   "asked_for": {
+    "loan_id": "LN00005"
+   },
+   "tool": "replan_rate_change"
+  },
+  {
+   "agent": "scenario",
+   "asked_for": {
+    "loan_id": "LN00005"
+   },
+   "tool": "run_standard_scenarios"
+  },
+  {
+   "status": "done",
+   "step": "scenario"
+  },
+  {
+   "status": "started",
+   "step": "planner"
+  },
+  {
+   "agent": "planner",
+   "asked_for": {
+    "option_id": "d1.2",
+    "reasons": [
+     "It is the engine's first choice."
+    ]
+   },
+   "tool": "record_recommendation"
+  },
+  {
+   "agent": "planner",
+   "asked_for": {
+    "next_step": "explainer",
+    "reason": "the recommendations are recorded"
+   },
+   "tool": "choose_next_step"
+  },
+  {
+   "status": "done",
+   "step": "planner"
+  },
+  {
+   "status": "started",
+   "step": "explainer"
+  },
+  {
+   "status": "done",
+   "step": "explainer"
+  },
+  {
+   "status": "started",
+   "step": "number_check"
+  },
+  {
+   "number_check": "passed",
+   "problems": []
+  },
+  {
+   "status": "done",
+   "step": "number_check"
+  },
+  {
+   "note": "proposal ready",
+   "state": "analysing -> waiting_for_approval"
+  }
+ ]
+}

@@ -19,7 +19,7 @@ Twelve screens, drawn as low-fidelity wireframes in [`docs/wireframes/index.html
 | 7 | Explanation panel | Plain words with proof | Explanation with each number marked "✓ engine", assumptions list, estimate warning | **Built** (19 Dec) |
 | 8 | Approval bar | Only the person decides | Recommended option, other options, reason box, Approve · Change… · Reject… | **Built** (19 Dec) |
 | 9 | Upload a letter and confirm | The Document Reader's screen | Letter beside 16 fields, statuses, citations, Confirm, Cancel | **Built** (nine states captured) |
-| 10 | Rules panel | Which RBI rule applied and how sure we are | Rules R1 to R8 with status, allowed charges for the loan, contract breaches | To build |
+| 10 | Rules panel | Which RBI rule applied and how sure we are | Rules R1 to R8 with status, allowed charges for the loan, contract breaches | **Built** (19 Dec) |
 | 11 | Hand-over and error states | Never a blank screen | "I stopped and need you to take over", what stopped it, what is needed, checkpoint, Resume or Take over | Document Reader part built |
 | 12 | Disclaimer and privacy note | Footer on every page | Educational, not financial advice, all data made up, personal data hidden, mode (demo reader or live AI) | To build |
 
@@ -44,6 +44,14 @@ Each is its own page (`#/trace/<case>`, `#/scenarios/<case>`, `#/refinance/<case
 - **7 Explanation:** the Explainer's sentences, with every figure marked as the engine's own, the estimate note, assumptions, the Planner's reasons, and how the number check went (tries, each figure and its source). If the explanation could not be written, only the engine's figures are shown.
 - **8 Approval:** the recommended option and the others, Approve, Change… (choose an option, or your own plan, with a reason) and Reject… (reason needed); a refusal (for example personal data in a reason) is shown and nothing is saved. A decided case shows the decision record and its baseline.
 - **Rupees only (D-051).** Every amount is in rupees. The system's AI-cost prices and caps are placeholders in rupees, not a real price list. A live rupee-dollar rate checker is a later item.
+
+## Screen 10 as built, and the demo cases (19 December, decision D-053)
+
+The **rules panel** is its own page, `#/rules/<loan>`, reached from a **Rules** item in the top bar (it follows the loan you were on), a "Rules for LN…" chip in every case header, and the loan page. It shows the loan's rule category and lender layer; what the rules allow beside what the contract says (part-prepayment charge, foreclosure charge, lock-in); the rule that decided it with its verification status; the contract terms the rules do not allow (flags, not legal findings); and all of R1 to R8 with how sure we are (R8 is "secondary sources only"). It reads `GET /api/rules/{loan}`, which now also returns the contract's terms, the breaches and every rule; nothing is calculated on the page.
+
+Two things the demo cases showed were missing, and were added to the case pages: the **Scenarios** page now shows **prepay or invest side by side** when the person gave a return (both end values, the interest saved, the charge, and the person's own return beside them), and the **Explanation** page shows the engine's **ranking of the loans** for a which-loan-first question, with its note that loans within 0.10 points are ordered with a no-charge loan first.
+
+The eight demo cases are stored together in `demo-cases/` (see its README): one folder each with the story, the steps to click, the engine's figures, `record.json` (what the app saved) and screenshots of every screen at a laptop and a phone size.
 
 ## How the screens connect
 

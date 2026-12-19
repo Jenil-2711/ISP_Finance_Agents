@@ -526,3 +526,40 @@ def test_the_biggest_loans_in_the_data_save_cleanly_so_a_large_figure_is_never_m
         assert rig.store.extra(case.case_id)["scenarios"]["options"]  # the figures were saved in full
     approved = rig.orchestrator(StandIn(svc)).decide(case.case_id, "approve") if case.state == "waiting_for_approval" else None
     assert approved is None or approved.state == "approved"  # and the decision with those figures was recorded
+
+
+def test_which_loan_first_without_an_amount_asks_for_it_and_never_picks_one(rig, svc):
+    standin = StandIn(svc)
+    for detail in ({"topic": "loan_order"}, {"topic": "loan_order", "amount": "0"}, {"topic": "loan_order", "amount": "abc"}):
+        case = rig.orchestrator(standin).submit(Event("borrower_question", "B0007", None, detail))
+        x = rig.store.extra(case.case_id)
+        assert case.state == "handed_over" and "the amount you could put towards your loans" in case.history[-1].note and "unexpected" not in case.history[-1].note
+        assert x["needs"][0]["kind"] == "event_detail" and standin.calls == []  # the AI was never asked
+
+
+def test_a_bonus_case_saves_the_prepay_or_invest_comparison_exactly_as_the_engine_gave_it(rig, svc):
+    borrower = "B0004"
+    svc.give_investment_return(borrower, Decimal("7"), "after tax")
+    try:
+        case = rig.orchestrator(StandIn(svc)).submit(Event("bonus", borrower, "LN00004", {"amount": "300000"}))
+    finally:
+        svc.person_facts.pop(("investment_return", borrower), None)
+    assert case.state == "waiting_for_approval"
+    saved = rig.store.extra(case.case_id)["scenarios"]["comparisons"]
+    assert len(saved) == 1 and saved[0]["assumed_return_pct"] == "7" and saved[0]["return_basis"] == "after tax"  # the person's own figure, shown beside the result
+    svc.give_investment_return(borrower, Decimal("7"), "after tax")
+    try:
+        engine = svc.prepay_or_invest("LN00004", Decimal("300000"))["comparison"]
+    finally:
+        svc.person_facts.pop(("investment_return", borrower), None)
+    c = saved[0]["comparison"]
+    assert (c["prepay_value"], c["invest_value"], c["interest_saved"]) == (str(engine.prepay_value), str(engine.invest_value), str(engine.interest_saved))
+
+
+def test_which_loan_first_saves_the_engines_own_ranking_with_its_figures(rig, svc):
+    case = rig.orchestrator(StandIn(svc)).submit(Event("borrower_question", "B0007", None, {"topic": "loan_order", "amount": "100000"}))
+    item = rig.store.extra(case.case_id)["planner"]["items"][0]
+    engine = svc.prepayment_priority("B0007", Decimal("100000"))
+    ranked = engine["ranked"]
+    assert [r["loan_id"] for r in item["ranking"]] == [r.loan_id for r in ranked] and item["ranking"][0]["loan_id"] == "LN00009"
+    assert [r["figures"]["return_pct"] for r in item["ranking"]] == [str(r.return_pct) for r in ranked]

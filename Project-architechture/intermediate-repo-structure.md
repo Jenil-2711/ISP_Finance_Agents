@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 490 tracked files in 129 folders.
+Totals: 591 tracked files in 147 folders.
 
 ## Top level
 
@@ -33,6 +33,7 @@ Totals: 490 tracked files in 129 folders.
 | `Project-architechture/` | The whole project described in two files: a mirror of every file, and everything needed to design the wireframes. |
 | `README.md` | The project front page: what LoanPilot is, status by day, how to run it. |
 | `data/` | Synthetic datasets. v1 is frozen and never edited by hand. |
+| `demo-cases/` |  |
 | `docs/` | Project documents: plan, architecture, rules, decisions, MCP, reviews. |
 | `presentation/` | The project presentation. |
 | `project-evolution/` | A numbered entry for every change, a decisions log, and images. |
@@ -412,6 +413,187 @@ The 60 sample sanction letters (PDF).
 
 60 files: `SL0001.pdf` to `SL0060.pdf`.
 
+### `demo-cases/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../demo-cases/README.md) | Demo cases |
+| [`cases.json`](../demo-cases/cases.json) | Data |
+
+### `demo-cases/DC01/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../demo-cases/DC01/README.md) | DC01: A refinance that clearly pays |
+| [`record.json`](../demo-cases/DC01/record.json) | Data |
+
+### `demo-cases/DC01/screens/`
+
+| File | What it is |
+|---|---|
+| [`laptop-approval.jpg`](../demo-cases/DC01/screens/laptop-approval.jpg) |  |
+| [`laptop-explanation.jpg`](../demo-cases/DC01/screens/laptop-explanation.jpg) |  |
+| [`laptop-refinance.jpg`](../demo-cases/DC01/screens/laptop-refinance.jpg) |  |
+| [`laptop-rules-LN00001.jpg`](../demo-cases/DC01/screens/laptop-rules-LN00001.jpg) |  |
+| [`laptop-trace.jpg`](../demo-cases/DC01/screens/laptop-trace.jpg) |  |
+| [`phone-approval.jpg`](../demo-cases/DC01/screens/phone-approval.jpg) |  |
+| [`phone-explanation.jpg`](../demo-cases/DC01/screens/phone-explanation.jpg) |  |
+| [`phone-refinance.jpg`](../demo-cases/DC01/screens/phone-refinance.jpg) |  |
+| [`phone-rules-LN00001.jpg`](../demo-cases/DC01/screens/phone-rules-LN00001.jpg) |  |
+| [`phone-trace.jpg`](../demo-cases/DC01/screens/phone-trace.jpg) |  |
+
+### `demo-cases/DC02/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../demo-cases/DC02/README.md) | DC02: A refinance that does not pay |
+| [`record.json`](../demo-cases/DC02/record.json) | Data |
+
+### `demo-cases/DC02/screens/`
+
+| File | What it is |
+|---|---|
+| [`laptop-approval.jpg`](../demo-cases/DC02/screens/laptop-approval.jpg) |  |
+| [`laptop-explanation.jpg`](../demo-cases/DC02/screens/laptop-explanation.jpg) |  |
+| [`laptop-refinance.jpg`](../demo-cases/DC02/screens/laptop-refinance.jpg) |  |
+| [`laptop-rules-LN00002.jpg`](../demo-cases/DC02/screens/laptop-rules-LN00002.jpg) |  |
+| [`laptop-trace.jpg`](../demo-cases/DC02/screens/laptop-trace.jpg) |  |
+| [`phone-approval.jpg`](../demo-cases/DC02/screens/phone-approval.jpg) |  |
+| [`phone-explanation.jpg`](../demo-cases/DC02/screens/phone-explanation.jpg) |  |
+| [`phone-refinance.jpg`](../demo-cases/DC02/screens/phone-refinance.jpg) |  |
+| [`phone-rules-LN00002.jpg`](../demo-cases/DC02/screens/phone-rules-LN00002.jpg) |  |
+| [`phone-trace.jpg`](../demo-cases/DC02/screens/phone-trace.jpg) |  |
+
+### `demo-cases/DC03/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../demo-cases/DC03/README.md) | DC03: A fixed-rate loan where prepaying is expensive |
+| [`record.json`](../demo-cases/DC03/record.json) | Data |
+
+### `demo-cases/DC03/screens/`
+
+| File | What it is |
+|---|---|
+| [`laptop-approval.jpg`](../demo-cases/DC03/screens/laptop-approval.jpg) |  |
+| [`laptop-explanation.jpg`](../demo-cases/DC03/screens/laptop-explanation.jpg) |  |
+| [`laptop-rules-LN00003.jpg`](../demo-cases/DC03/screens/laptop-rules-LN00003.jpg) |  |
+| [`laptop-scenarios.jpg`](../demo-cases/DC03/screens/laptop-scenarios.jpg) |  |
+| [`laptop-trace.jpg`](../demo-cases/DC03/screens/laptop-trace.jpg) |  |
+| [`phone-approval.jpg`](../demo-cases/DC03/screens/phone-approval.jpg) |  |
+| [`phone-explanation.jpg`](../demo-cases/DC03/screens/phone-explanation.jpg) |  |
+| [`phone-rules-LN00003.jpg`](../demo-cases/DC03/screens/phone-rules-LN00003.jpg) |  |
+| [`phone-scenarios.jpg`](../demo-cases/DC03/screens/phone-scenarios.jpg) |  |
+| [`phone-trace.jpg`](../demo-cases/DC03/screens/phone-trace.jpg) |  |
+
+### `demo-cases/DC04/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../demo-cases/DC04/README.md) | DC04: A bonus: prepay or invest |
+| [`record.json`](../demo-cases/DC04/record.json) | Data |
+
+### `demo-cases/DC04/screens/`
+
+| File | What it is |
+|---|---|
+| [`laptop-approval.jpg`](../demo-cases/DC04/screens/laptop-approval.jpg) |  |
+| [`laptop-explanation.jpg`](../demo-cases/DC04/screens/laptop-explanation.jpg) |  |
+| [`laptop-rules-LN00004.jpg`](../demo-cases/DC04/screens/laptop-rules-LN00004.jpg) |  |
+| [`laptop-scenarios.jpg`](../demo-cases/DC04/screens/laptop-scenarios.jpg) |  |
+| [`laptop-trace.jpg`](../demo-cases/DC04/screens/laptop-trace.jpg) |  |
+| [`phone-approval.jpg`](../demo-cases/DC04/screens/phone-approval.jpg) |  |
+| [`phone-explanation.jpg`](../demo-cases/DC04/screens/phone-explanation.jpg) |  |
+| [`phone-rules-LN00004.jpg`](../demo-cases/DC04/screens/phone-rules-LN00004.jpg) |  |
+| [`phone-scenarios.jpg`](../demo-cases/DC04/screens/phone-scenarios.jpg) |  |
+| [`phone-trace.jpg`](../demo-cases/DC04/screens/phone-trace.jpg) |  |
+
+### `demo-cases/DC05/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../demo-cases/DC05/README.md) | DC05: The tenure stretches after a rate hike |
+| [`record.json`](../demo-cases/DC05/record.json) | Data |
+
+### `demo-cases/DC05/screens/`
+
+| File | What it is |
+|---|---|
+| [`laptop-approval.jpg`](../demo-cases/DC05/screens/laptop-approval.jpg) |  |
+| [`laptop-explanation.jpg`](../demo-cases/DC05/screens/laptop-explanation.jpg) |  |
+| [`laptop-rules-LN00005.jpg`](../demo-cases/DC05/screens/laptop-rules-LN00005.jpg) |  |
+| [`laptop-scenarios.jpg`](../demo-cases/DC05/screens/laptop-scenarios.jpg) |  |
+| [`laptop-trace.jpg`](../demo-cases/DC05/screens/laptop-trace.jpg) |  |
+| [`phone-approval.jpg`](../demo-cases/DC05/screens/phone-approval.jpg) |  |
+| [`phone-explanation.jpg`](../demo-cases/DC05/screens/phone-explanation.jpg) |  |
+| [`phone-rules-LN00005.jpg`](../demo-cases/DC05/screens/phone-rules-LN00005.jpg) |  |
+| [`phone-scenarios.jpg`](../demo-cases/DC05/screens/phone-scenarios.jpg) |  |
+| [`phone-trace.jpg`](../demo-cases/DC05/screens/phone-trace.jpg) |  |
+
+### `demo-cases/DC06/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../demo-cases/DC06/README.md) | DC06: A teaser offer, and why total cost matters |
+| [`record.json`](../demo-cases/DC06/record.json) | Data |
+
+### `demo-cases/DC06/screens/`
+
+| File | What it is |
+|---|---|
+| [`laptop-approval.jpg`](../demo-cases/DC06/screens/laptop-approval.jpg) |  |
+| [`laptop-explanation.jpg`](../demo-cases/DC06/screens/laptop-explanation.jpg) |  |
+| [`laptop-refinance.jpg`](../demo-cases/DC06/screens/laptop-refinance.jpg) |  |
+| [`laptop-rules-LN00006.jpg`](../demo-cases/DC06/screens/laptop-rules-LN00006.jpg) |  |
+| [`laptop-trace.jpg`](../demo-cases/DC06/screens/laptop-trace.jpg) |  |
+| [`phone-approval.jpg`](../demo-cases/DC06/screens/phone-approval.jpg) |  |
+| [`phone-explanation.jpg`](../demo-cases/DC06/screens/phone-explanation.jpg) |  |
+| [`phone-refinance.jpg`](../demo-cases/DC06/screens/phone-refinance.jpg) |  |
+| [`phone-rules-LN00006.jpg`](../demo-cases/DC06/screens/phone-rules-LN00006.jpg) |  |
+| [`phone-trace.jpg`](../demo-cases/DC06/screens/phone-trace.jpg) |  |
+
+### `demo-cases/DC07/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../demo-cases/DC07/README.md) | DC07: Several loans where the order of repayment matters |
+| [`record.json`](../demo-cases/DC07/record.json) | Data |
+
+### `demo-cases/DC07/screens/`
+
+| File | What it is |
+|---|---|
+| [`laptop-approval.jpg`](../demo-cases/DC07/screens/laptop-approval.jpg) |  |
+| [`laptop-explanation.jpg`](../demo-cases/DC07/screens/laptop-explanation.jpg) |  |
+| [`laptop-rules-LN00009.jpg`](../demo-cases/DC07/screens/laptop-rules-LN00009.jpg) |  |
+| [`laptop-trace.jpg`](../demo-cases/DC07/screens/laptop-trace.jpg) |  |
+| [`phone-approval.jpg`](../demo-cases/DC07/screens/phone-approval.jpg) |  |
+| [`phone-explanation.jpg`](../demo-cases/DC07/screens/phone-explanation.jpg) |  |
+| [`phone-rules-LN00009.jpg`](../demo-cases/DC07/screens/phone-rules-LN00009.jpg) |  |
+| [`phone-trace.jpg`](../demo-cases/DC07/screens/phone-trace.jpg) |  |
+
+### `demo-cases/DC08/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../demo-cases/DC08/README.md) | DC08: A small-business borrower |
+| [`record.json`](../demo-cases/DC08/record.json) | Data |
+
+### `demo-cases/DC08/screens/`
+
+| File | What it is |
+|---|---|
+| [`laptop-approval.jpg`](../demo-cases/DC08/screens/laptop-approval.jpg) |  |
+| [`laptop-explanation.jpg`](../demo-cases/DC08/screens/laptop-explanation.jpg) |  |
+| [`laptop-rules-LN00010.jpg`](../demo-cases/DC08/screens/laptop-rules-LN00010.jpg) |  |
+| [`laptop-scenarios.jpg`](../demo-cases/DC08/screens/laptop-scenarios.jpg) |  |
+| [`laptop-trace.jpg`](../demo-cases/DC08/screens/laptop-trace.jpg) |  |
+| [`phone-approval.jpg`](../demo-cases/DC08/screens/phone-approval.jpg) |  |
+| [`phone-explanation.jpg`](../demo-cases/DC08/screens/phone-explanation.jpg) |  |
+| [`phone-rules-LN00010.jpg`](../demo-cases/DC08/screens/phone-rules-LN00010.jpg) |  |
+| [`phone-scenarios.jpg`](../demo-cases/DC08/screens/phone-scenarios.jpg) |  |
+| [`phone-trace.jpg`](../demo-cases/DC08/screens/phone-trace.jpg) |  |
+
 ### `docs/`
 
 Project documents: plan, architecture, rules, decisions, MCP, reviews.
@@ -566,6 +748,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`019-rupees-only.md`](../project-evolution/019-rupees-only.md) | 019. Rupees only, everywhere |
 | [`020-orchestrator-saves-case-data.md`](../project-evolution/020-orchestrator-saves-case-data.md) | 020. The orchestrator saves what screens 4 to 8 will show |
 | [`021-screens-4-to-8.md`](../project-evolution/021-screens-4-to-8.md) | 021. Screens 4 to 8: trace, scenarios, refinance, explanation, approval |
+| [`022-demo-cases-and-rules-panel.md`](../project-evolution/022-demo-cases-and-rules-panel.md) | 022. The eight demo cases end to end, and the rules panel (screen 10) |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -605,7 +788,9 @@ Runnable helpers: secret scan, per-skill tests, sweeps, reports, screenshot tool
 
 | File | What it is |
 |---|---|
+| [`build_demo_cases.py`](../scripts/build_demo_cases.py) | Run the eight demo cases through the real backend and write demo-cases/ (a README.md and record.json for each, and an index). |
 | [`check_case_screens.js`](../scripts/check_case_screens.js) | Checks screens 4 to 8 (live trace, scenarios, refinance, explanation, approval) in a real browser (Chromium through Playwright): |
+| [`check_demo_cases.js`](../scripts/check_demo_cases.js) | Drives the eight demo cases (DC01 to DC08) through the website in a real browser (Chromium through Playwright), exactly as a person would: |
 | [`check_screens.js`](../scripts/check_screens.js) | Drives screens 1 to 3 of a RUNNING backend in a real browser (Chromium through Playwright), at a laptop size and a phone size. |
 | [`demo_cases_report.py`](../scripts/demo_cases_report.py) | Run the eight demo cases through the tools the agents and the MCP server use, and write the results. |
 | [`repo_map.py`](../scripts/repo_map.py) | Write Project-architechture/intermediate-repo-structure.md: a structured mirror of every tracked file in the repository, with a one-line summary each. |
@@ -936,6 +1121,7 @@ The `loanpilot` package: runtime, tools, guards, service.
 | [`agent.py`](../src/loanpilot/agent.py) | Reliability around every run: skills 45 (hand-over-to-person), 46 (retry-failed-step), |
 | [`credit.py`](../src/loanpilot/credit.py) | Credit score bands. The band is always calculated from the score, never stored. |
 | [`dates.py`](../src/loanpilot/dates.py) | Date helpers. Dataset dates never use a day after the 28th, so adding months never needs clamping. |
+| [`demo_cases.py`](../src/loanpilot/demo_cases.py) | The eight demo cases (DC01 to DC08), run end to end through the real backend and written to `demo-cases/`. |
 | [`engine_tools.py`](../src/loanpilot/engine_tools.py) | The engine as tools an agent may call (plan item 2.7). |
 | [`guards.py`](../src/loanpilot/guards.py) | Guards around the AI: skill 40 (verify-explanation-numbers) and skill 44, code part (screen-prompt-injection). |
 | [`llm.py`](../src/loanpilot/llm.py) | The AI model behind one small interface, so agents can be tested with no internet. |
@@ -1171,6 +1357,12 @@ Tests, mirroring `src/`.
 | [`test_app.py`](../tests/backend/test_app.py) | The backend (plan items 6.1 to 6.3): endpoints, the live stream, storage, the person-only decision, the values only a person can give. |
 | [`test_case_logic.py`](../tests/backend/test_case_logic.py) | The logic behind screens 4 to 8 (src/loanpilot/screens/case-logic.js), tested on its own through Node: no page, no server. |
 | [`test_screens.py`](../tests/backend/test_screens.py) | Screens 1 to 3 (portfolio, loan detail, event simulator): the data they show, the routes that serve them, and the display helpers. |
+
+### `tests/demo_cases/`
+
+| File | What it is |
+|---|---|
+| [`test_demo_cases.py`](../tests/demo_cases/test_demo_cases.py) | The eight demo cases (DC01 to DC08), end to end through the real backend: borrower and loan from dataset v1, the event started as the Events |
 
 ### `tests/mcp_server/`
 

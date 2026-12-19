@@ -44,7 +44,7 @@ Sample alerts, explanations and warnings, so the screens and the agents speak wi
 
 | Warning | Text or fields | Source |
 |---|---|---|
-| A prepayment charge applies (DC03, loan LN00003) | Prepaying ₹1,00,000 carries a charge of ₹4,130.00 (3.5% plus 18% GST); extra cost shown on both options | tool result |
+| A prepayment charge applies (DC03, loan LN00003) | Prepaying ₹1,00,000 carries a charge of ₹3,966.19 (3.5% plus 18% GST, taken out of the ₹1,00,000); extra cost shown on both options | tool result |
 | Contract breaks the rules (DC08, loan LN00010) | Contract charges of 3.5% and a 6-month lock-in break rule R5; the allowed charge is 0% and no lock-in ("NBFC-ML, sanctioned up to Rs 50 lakh: no charges") | tool result |
 | GST status | R8 is shown as "secondary sources only" whenever it changes an answer | repo |
 | Lock-in blocks a switch | Verdict Wait, with the lock-in end date | repo |

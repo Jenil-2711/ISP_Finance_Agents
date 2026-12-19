@@ -163,6 +163,19 @@ def test_the_rules_panel_shows_every_rule_with_its_verification_status(client):
     assert client.get("/api/rules/LN99999").status_code == 404
 
 
+def test_the_rules_panel_shows_what_the_contract_says_against_what_the_rules_allow(client):
+    biz = client.get("/api/rules/LN00010").json()  # DC08: a business loan sanctioned after 1 Jan 2026 by an NBFC-ML, up to Rs 50 lakh
+    assert biz["nbfc_layer"] == "NBFC-ML" and biz["allowed"]["part_prepayment_pct"] == "0" and biz["allowed"]["lock_in_end"] is None
+    assert biz["contract"] == {"part_prepayment_charge_pct": "3.50", "foreclosure_charge_pct": "3.50", "lock_in_months": "6"}
+    assert [b["rule_id"] for b in biz["breaches"]] == ["R5", "R5", "R5"] and {b["term"] for b in biz["breaches"]} >= {"lock_in_months = 6"}
+    fixed = client.get("/api/rules/LN00003").json()  # DC03: a fixed loan, the charge is allowed
+    assert fixed["allowed"]["part_prepayment_pct"] == "3.50" and fixed["breaches"] == [] and fixed["allowed"]["lock_in_end"] == "2026-09-12"
+    for d in (biz, fixed):
+        assert [r["rule_id"] for r in d["rules"]] == [f"R{i}" for i in range(1, 9)]  # every rule, with its status
+        assert {r["rule_id"]: r["status"] for r in d["rules"]}["R8"] == "secondary sources only"
+        assert {r["rule_id"] for r in d["rules"] if r["used_for_this_loan"]} >= {x["rule_id"] for x in d["allowed"]["rules"]}
+
+
 # ================================================================ events, cases and the live stream
 def test_an_event_starts_a_case_that_runs_in_the_background_and_waits_for_the_person(client):
     r = client.post("/api/events", json=RATE)

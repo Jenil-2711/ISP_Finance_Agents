@@ -158,7 +158,8 @@ def test_switch_to_fixed_option(pos, rates):
 # ---------------------------------------------------------------- 22 replan-part-prepayment
 def test_dc03_prepayment_with_its_charge(pos, rates):
     plan = replan_part_prepayment(pos("LN00003"), rates, D("100000"))
-    assert plan.charge == D("4130.00")  # 3.5% in the DC03 contract, plus 18% GST (D-026)
+    assert plan.charge == D("3966.19") and plan.prepaid == D("96033.80")  # 3.5% in the DC03 contract, plus 18% GST (D-026), taken out of the amount (D-054)
+    assert D("0") <= plan.amount - (plan.prepaid + plan.charge) < D("0.02")  # the amount is all the money spent: what reaches the loan plus the charge (a paisa of rounding is never overspent)
     assert plan.reduce_tenure.months < plan.no_prepayment.months
     assert plan.reduce_emi.months == plan.no_prepayment.months  # fixed rate: the tenure is kept exactly
     assert plan.reduce_emi.emi < plan.no_prepayment.emi
@@ -182,7 +183,7 @@ def test_prepayment_matches_the_schedule_rules(t, rates, pos, option):
 def test_prepayment_refuses_bad_amounts(pos, rates):
     p = pos("LN00003")
     with pytest.raises(ValueError, match="foreclosure"):
-        replan_part_prepayment(p, rates, p.balance)
+        replan_part_prepayment(p, rates, p.balance * 2)  # the amount is all the money spent: even after the charge it clears the loan
     with pytest.raises(ValueError):
         replan_part_prepayment(p, rates, ZERO)
 
@@ -395,8 +396,8 @@ def test_income_rise_checks_affordability(t, pos, rates):
 def test_prepay_vs_invest_reports_the_net_saving(pos, rates):
     # Cross-check against skill 22, which works the same prepayment out its own way.
     r = prepay_vs_invest(pos("LN00003"), rates, D("104130"), D("7"), "before tax")
-    plan = replan_part_prepayment(pos("LN00003"), rates, r.prepaid)
-    assert r.charge == plan.charge == D("4130.00")
+    plan = replan_part_prepayment(pos("LN00003"), rates, D("104130"))  # the same amount, the same meaning (D-054)
+    assert r.prepaid == plan.prepaid == D("100000.00") and r.charge == plan.charge == D("4130.00")
     assert r.net_interest_saved == plan.net_saving_reduce_tenure
 
 
@@ -505,3 +506,15 @@ def test_a_free_loan_passes_a_chain_of_close_charged_ones():  # N15
     c = PrepaymentChoice("C", D("1"), D("0"), D("5"), D("9.95"), False)
     far = PrepaymentChoice("F", D("1"), D("0"), D("5"), D("9.00"), False)
     assert [x.loan_id for x in order_choices([a, b, c, far])] == ["C", "A", "B", "F"]
+
+
+def test_a_prepayment_amount_means_the_same_in_every_tool_all_the_money_spent_charge_included(pos, rates):
+    """D-054: replan_part_prepayment, prepay_vs_invest and prioritise_prepayment agree on what the amount is and on what the charge is."""
+    amount = D("100000")
+    plan = replan_part_prepayment(pos("LN00003"), rates, amount)
+    invest = prepay_vs_invest(pos("LN00003"), rates, amount, D("7"), "after tax")
+    ranked = {c.loan_id: c for c in prioritise_prepayment({"LN00003": pos("LN00003")}, rates, amount)[0]}["LN00003"]
+    assert (plan.prepaid, plan.charge) == (invest.prepaid, invest.charge) == (ranked.prepaid, ranked.charge)
+    assert D("0") <= amount - (plan.prepaid + plan.charge) < D("0.02")
+    free = replan_part_prepayment(pos("LN00004"), rates, amount)  # a loan with no charge: everything reaches the loan
+    assert free.prepaid == amount and free.charge == ZERO

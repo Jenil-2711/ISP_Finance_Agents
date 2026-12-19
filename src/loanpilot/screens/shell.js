@@ -33,6 +33,7 @@
     return [
       ['Portfolio', b ? `/#/portfolio/${b}` : '/#/', a === 'home' || a === 'portfolio'],
       ['Loan', l ? `/#/loan/${l}` : null, a === 'loan'],
+      ['Rules', l ? `/#/rules/${l}` : null, a === 'rules'],
       ['Events', b ? `/#/events/${b}` : null, a === 'events'],
       ['Trace', c ? `/#/trace/${c}` : null, a === 'case'],  /* the latest case; every case page (trace, scenarios, refinance, explanation, approval) marks it */
       ['Upload a letter', '/upload', a === 'upload'],

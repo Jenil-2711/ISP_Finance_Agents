@@ -29,7 +29,7 @@ from ...tools import Tool, ToolError, ToolRegistry
 from ...workflow.routing import EXPLAINER, HANDOVER, PLANNER, SCENARIO, Route, route_tool
 from ..common import EventTap, given_amount, guarded, numbers_in, own_borrower, own_loan
 from ..scenario.scenario import SCENARIO_EVENTS, ScenarioOutcome
-from .ranking import CHOICE_TOOLS, DEFAULT_GOAL, GOALS, Candidate, Decision, DecisionBook, close_with, engine_order
+from .ranking import CHOICE_TOOLS, DEFAULT_GOAL, GOALS, Candidate, Decision, DecisionBook, close_with, engine_order, rupees
 
 MAX_REASONS, MAX_REASON_CHARS = 5, 400
 
@@ -188,7 +188,7 @@ class PlannerSession:
                 self.book.add_options(f"Options after the rate change on {res['loan_id']}", res["options"], res["loan_id"])
             elif tool == "replan_part_prepayment":
                 p = res["plan"]
-                self.book.add_options(f"What to do with ₹{p['amount']} on {res['loan_id']}", [p["no_prepayment"], p["reduce_tenure"], p["reduce_emi"]], res["loan_id"])
+                self.book.add_options(f"What to do with {rupees(p['amount'])} on {res['loan_id']}", [p["no_prepayment"], p["reduce_tenure"], p["reduce_emi"]], res["loan_id"])
             else:
                 self.book.add_income_change(res["borrower_id"], res)
 

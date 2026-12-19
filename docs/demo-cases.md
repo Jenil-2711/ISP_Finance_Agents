@@ -2,6 +2,8 @@
 
 Random data does not reliably produce a clear demo, so the dataset includes 8 hand-built borrowers. Each has `is_demo_case = true` and a `demo_case_id` in `borrowers.csv`. They are built from fixed values in the generator, not drawn at random, and they follow the same rules as every other row.
 
+**The eight cases, run end to end through the app, are stored together in [`demo-cases/`](../demo-cases/README.md)**: one folder per case with its story, the steps to click, the engine's figures, a record of what the app saved and screenshots of every screen (decision D-053).
+
 The values below are from dataset v1 on `as_of` (11 December 2026). "Rate now" is the rate in force on `as_of`, set at the latest reset on or before it. The months left are calculated at the rate for the current EMI period; a reset that falls inside that period applies from the next one. The conclusions in the table are what each case is built to show; LoanPilot's engine will calculate them on Days 4 to 7.
 
 | ID | Scenario | What it shows | What LoanPilot should conclude |
@@ -36,5 +38,5 @@ The calculation engine (built on Day 2) was run on every demo case. Most behave 
 |---|---|
 | DC05 | The "162 months left" above is at the rate for the EMI period now running (8.45%). DC05 has not had its reset since the 4 December hike yet; from 18 February 2027 its rate is 8.95%, so it really needs **171** more months (232 in total, not 223). Say this when presenting. |
 | DC06 | **Resolved (D-038): the story changed, the data did not.** It does not show what it was built to show. Over the whole loan the teaser OF0211 is the **cheapest** of the 23 eligible offers for B0006 (₹83,93,821.04 before GST, against ₹84,66,655.76 for OF0120), because its 1.40% fee is capped at ₹15,000 and its discount lasts the whole loan. Open: make teaser discounts temporary, raise teaser fees, or change the story. Under the proposed 36-month break-even limit, switching does not pass at all. |
-| DC07 | Paying down the 20.45% personal loan first gives the best return (15.65% a year after its 3.5% charge and GST), then the home loan, then the car loan. |
+| DC07 | Paying down the 20.45% personal loan first gives the best return (15.65% a year after its 3.5% charge and GST, when ₹3,00,000 goes into each loan), then the home loan, then the car loan. In the app the demo gives ₹1,00,000 (D-053): the personal loan is still first (16.86%), and the engine puts the free home loan (8.64%) before the car loan (8.73%) because loans within 0.10 points of each other are ordered with a no-charge loan first. |
 | DC08 | With Basalt Finance as NBFC-ML (decision D-025) and ₹25 lakh sanctioned, RBI's 2025 Directions allow **no** prepayment charge and no lock-in, so the contract's 3.5% charges and 6-month lock-in are flagged as breaking rule R5. |

@@ -221,7 +221,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     @app.get("/api/rules/{loan_id}")
     def rules(loan_id: str):
         loan_or_404(loan_id)
-        return json_response(svc.rules_for_loan(loan_id))
+        return json_response(svc.rules_panel(loan_id))
 
     # ================================================================ events and cases
     @app.post("/api/events", status_code=202)

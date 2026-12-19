@@ -65,7 +65,7 @@ The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE
 |---|---|
 | DC01 (LN00001) | Rate now 9.40%; best switch OF0211 at 8.35%; switching cost ₹49,700; first-month saving ₹3,475.00; break-even month 15 of 241; total saving ₹7,91,344.70; margin check passes |
 | DC02 (LN00002) | No candidates: "only 11 months left; refinancing rarely pays this late" |
-| DC03 (LN00003) | Prepaying ₹1,00,000 costs a charge of ₹4,130.00 (3.5% plus 18% GST); keeping the tenure gives a lower EMI (₹19,196.54) and finishing sooner takes 27 months instead of 33 |
+| DC03 (LN00003) | Prepaying ₹1,00,000 costs a charge of ₹3,966.19 (3.5% plus 18% GST, taken out of the ₹1,00,000); keeping the tenure gives a lower EMI (₹19,347.44) and finishing sooner takes 27 months instead of 33 |
 | DC04 (LN00004) | Without a given return the tool refuses. With 8% before tax on ₹3,00,000: months saved 26, interest saved ₹6,65,941.86, prepay value ₹10,54,734.49 against invest value ₹9,85,506.40 |
 | DC05 (LN00005) | Rate now 8.45%, EMI ₹31,361.24, 61 EMIs paid, 162 months left at the current rate, 171 projected; next reset 18 Feb 2027 to 8.95% (a change of 0.50) |
 | DC06 | OF0211 (teaser, 8.35%) ranks cheapest on total cost (₹79,52,240.79) ahead of OF0120 (₹79,90,287.68), flagged as a teaser |
@@ -190,4 +190,4 @@ Severity: **1** wrong number, demo-case crash, privacy leak, a recommendation wi
 - No live-model run yet: accuracy and the recorded live checks on the 8 demo cases wait for the live AI.
 - No CI or pre-commit hook; `pytest` is the only guard (noted in the Document Reader look-back).
 - The 60 sample letters are made up by our own generator; real, redacted letters are still to test.
-- Screens 10 to 12 have no tests because they do not exist yet. Screens 1 to 8 have Python tests for their data, display helpers and case logic, and two browser checks run by hand (`node scripts/check_screens.js` and `node scripts/check_case_screens.js`). Agents 2 to 5, the orchestrator and the backend are tested only on scripted stand-ins, not on the live AI.
+- Screens 11 and 12 are not pages of their own yet. Screens 1 to 8 and 10 have Python tests for their data, display helpers and case logic, and three browser checks run by hand (`node scripts/check_screens.js`, `node scripts/check_case_screens.js` and `node scripts/check_demo_cases.js`). The eight demo cases are re-run by `tests/demo_cases` and compared with their stored records in `demo-cases/`. Agents 2 to 5, the orchestrator and the backend are tested only on scripted stand-ins, not on the live AI.

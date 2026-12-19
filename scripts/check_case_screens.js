@@ -52,8 +52,10 @@ async function audit(page, label) {
       out.barVisible = br.top >= 0 && br.bottom <= window.innerHeight + 1;
       window.scrollTo(0, 0);
     }
+    out.charts = [...document.querySelectorAll('.slot')].map((e) => { const s = e.querySelector('svg.chart'); return s ? [e.dataset.chart || e.dataset.be || 'chart', e.clientWidth, Number(s.getAttribute('width'))] : null; }).filter(Boolean);
     return out;
   });
+  note(r.charts.every(([, box, drawn]) => Math.abs(Math.max(300, box) - drawn) <= 1  /* the charts are never drawn narrower than 300 px */), `${label}: every chart is drawn at the width of its own box`, JSON.stringify(r.charts));
   note(!r.hscroll, `${label}: no sideways scrolling`, `viewport ${r.vw}`);
   note(r.offenders.length === 0, `${label}: nothing sticks out past the screen`, r.offenders.slice(0, 3).join(' | '));
   note(r.small.length === 0, `${label}: every button and link is at least 30 px tall`, r.small.slice(0, 3).join(' | '));

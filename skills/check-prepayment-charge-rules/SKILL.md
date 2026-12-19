@@ -54,4 +54,4 @@ The NBFC layer of each made-up lender (D-025) is Claude's proposal. GST (R8) res
 
 ## Example
 
-DC03 (fixed personal loan): prepaying ₹1,00,000 costs ₹3,500 + ₹630 GST = ₹4,130; the 12-month lock-in ended on 12 September 2026. DC04 (floating home loan): no charge (R1). DC08 (₹25 lakh floating business loan from an NBFC-ML, 2026): no charge and no lock-in (R5), whatever its contract says.
+DC03 (fixed personal loan): prepaying ₹1,00,000 costs ₹3,966.19 (the charge and its GST are taken out of the ₹1,00,000, so ₹96,033.80 reaches the loan); the 12-month lock-in ended on 12 September 2026. DC04 (floating home loan): no charge (R1). DC08 (₹25 lakh floating business loan from an NBFC-ML, 2026): no charge and no lock-in (R5), whatever its contract says.
