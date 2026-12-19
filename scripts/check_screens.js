@@ -3,12 +3,17 @@
 // that nothing sideways scrolls, that nothing is loaded from the internet, and that there are no console errors. It saves screenshots.
 //
 //   uvicorn loanpilot.backend.app:app --port 8766      (in one terminal; with no AI key it runs on the demo model)
-//   node scripts/check_screens.js [http://127.0.0.1:8766] [screenshot folder]
+//   node scripts/check_screens.js [http://127.0.0.1:8766] [screenshot folder] [http://127.0.0.1:8768]
+//
+// It also checks screen 9 (the Document Reader's page, at /upload) and the bar and footer every screen shares: the links between pages, the borrower picker,
+// and that the page still works. The optional third address is the Document Reader running on its own
+// (uvicorn loanpilot.agents.document_reader.webapp:app --port 8768): it must look as it always did and ask for nothing else.
 //
 // Needs Node and the `playwright` package. It starts three cases on the server it is pointed at, so use a throwaway data folder (LOANPILOT_DATA_DIR).
 const { chromium } = require('playwright');
 const BASE = process.argv[2] || 'http://127.0.0.1:8766';
 const OUT = process.argv[3] || 'screenshots-check';
+const STANDALONE = process.argv[4] || null;
 const fs = require('fs'); fs.mkdirSync(OUT, { recursive: true });
 const results = []; const note = (ok, what, extra = '') => { results.push([ok, what]); console.log((ok ? 'PASS ' : 'FAIL ') + what + (extra ? '  → ' + extra : '')); };
 
@@ -87,11 +92,25 @@ const results = []; const note = (ok, what, extra = '') => { results.push([ok, w
     note(true, `${name}: "back to the start" returns to the cards, no loop`);
 
     // a second visit, with the borrower remembered, goes straight to the portfolio; the bar lets a typed id work
-    await page.fill('#borrower-id', 'b0007');
-    await page.locator('#picker button').click();
+    await page.fill('#lp-id', 'b0007');
+    await page.locator('.lp-picker button').click();
     await page.waitForSelector('table');
     note((await page.locator('main').innerText()).includes('Borrower B0007'), `${name}: typing an id in the bar opens it`);
 
+    // the bar and footer every screen shares
+    await page.goto(BASE + '/#/loan/LN00005'); await page.waitForSelector('svg.chart');
+    const navItems = await page.locator('.lp-top nav a').allInnerTexts();
+    note(navItems.join('|') === 'Portfolio|Loan|Events|Upload a letter', `${name}: the bar has Portfolio, Loan, Events and Upload a letter`, navItems.join('|'));
+    note((await page.locator('.lp-top nav a.on').innerText()) === 'Loan', `${name}: the active page is marked (Loan)`);
+    note((await page.locator('#lp-foot').innerText()).includes('Demo mode') && (await page.locator('#lp-foot').innerText()).includes('not financial advice'), `${name}: the footer shows the disclaimer and the mode`);
+    await page.locator('.lp-top nav a', { hasText: 'Upload a letter' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('#sample option').length > 0);
+    note(page.url().endsWith('/upload'), `${name}: Upload a letter opens screen 9`);
+    note((await page.locator('.lp-top nav a.on').innerText()) === 'Upload a letter', `${name}: screen 9 shows the same bar, with Upload a letter marked`);
+    note((await page.locator('.lp-top nav a', { hasText: 'Loan' }).getAttribute('href')) === '/#/loan/LN00005', `${name}: the bar on screen 9 remembers the loan you were looking at`);
+    await page.locator('.lp-top nav a', { hasText: 'Portfolio' }).click();
+    await page.waitForSelector('table');
+    note((await page.locator('main').innerText()).includes('Borrower B0005'), `${name}: from screen 9, Portfolio goes back to the borrower you were on`);
     // overflow: the page must not scroll sideways
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
     note(!wide, `${name}: no sideways scrolling on the page`);
@@ -99,6 +118,60 @@ const results = []; const note = (ok, what, extra = '') => { results.push([ok, w
     const later = errors.slice(beforeDeliberate.length);
     note(later.length === 2 && later.every((t) => /status of (422|404)/.test(t)), `${name}: the only console lines after that are the two failures caused on purpose (422, 404)`, later.join(' | '));
     note(external.length === 0, `${name}: nothing loaded from the internet`, external.join(' '));
+    await ctx.close();
+  }
+  // ------------------------------------------------------------------ screen 9, in the website (/upload) and, if given, running on its own
+  for (const [name, size] of [['laptop', { width: 1366, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
+    const ctx = await browser.newContext({ viewport: size }); const page = await ctx.newPage();
+    const errors = [], external = [], dialogs = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+    page.on('dialog', async (d) => { dialogs.push(d.message()); await d.dismiss(); });
+    page.on('request', (r) => { if (!r.url().startsWith(BASE)) external.push(r.url()); });
+    console.log(`\n=== screen 9 in the website, ${name}`);
+    await page.goto(BASE + '/upload');
+    await page.waitForFunction(() => document.querySelectorAll('#sample option').length > 0 && document.querySelector('.lp-top nav a'));
+    note((await page.locator('#sample option').count()) === 60, `screen 9 ${name}: the page loads and lists the 60 sample letters`);
+    note((await page.locator('.lp-top').count()) === 1 && (await page.locator('#lp-foot').count()) === 1, `screen 9 ${name}: it has the shared bar and footer`);
+    await page.locator('button', { hasText: 'Read this sample letter' }).click();
+    await page.waitForSelector('button:has-text("Confirm these details")');
+    note((await page.locator('#mode').innerText()).toLowerCase().includes('demo reader'), `screen 9 ${name}: it says plainly that this is the demo reader`);
+    note(await page.locator('button:has-text("Confirm these details")').isEnabled(), `screen 9 ${name}: a clean letter can be confirmed`);
+    await page.screenshot({ path: `${OUT}/${name}-screen9-ready.png`, fullPage: true });
+    await page.locator('button:has-text("Confirm these details")').click();
+    await page.waitForFunction(() => /confirmed/i.test(document.querySelector('#app').innerText), null, { timeout: 15000 });
+    note(true, `screen 9 ${name}: Confirm works`);
+    // the borrower picker on the bar opens a portfolio from screen 9
+    await page.fill('#lp-id', 'nonsense'); await page.locator('.lp-picker button').click();
+    note((await page.locator('#lp-err').innerText()).includes('looks like B0005'), `screen 9 ${name}: a bad borrower id is explained on the bar`);
+    await page.fill('#lp-id', 'b0005'); await page.locator('.lp-picker button').click();
+    await page.waitForSelector('table');
+    note(page.url().endsWith('/#/portfolio/B0005') && (await page.locator('main').innerText()).includes('Borrower B0005'), `screen 9 ${name}: the picker on screen 9 opens that borrower's portfolio`);
+    await page.goBack(); await page.waitForFunction(() => document.querySelectorAll('#sample option').length > 0);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+    note(!wide, `screen 9 ${name}: no sideways scrolling`);
+    note(dialogs.length === 0, `screen 9 ${name}: no error pop-ups`, dialogs.join(' | '));
+    note(errors.length === 0, `screen 9 ${name}: no console errors`, errors.join(' | '));
+    note(external.length === 0, `screen 9 ${name}: nothing loaded from the internet`, external.join(' '));
+    await ctx.close();
+  }
+  if (STANDALONE) {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 800 } }); const page = await ctx.newPage();
+    const errors = [], requests = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+    page.on('request', (r) => requests.push(r.url()));
+    console.log('\n=== the Document Reader running on its own');
+    await page.goto(STANDALONE + '/');
+    await page.waitForFunction(() => document.querySelectorAll('#sample option').length > 0);
+    note((await page.locator('.lp-top').count()) === 0, 'standalone reader: no shared bar (it is the page it always was)');
+    note(!requests.some((u) => u.includes('/static/')), 'standalone reader: it asks for no website files', requests.filter((u) => u.includes('/static/')).join(' '));
+    await page.locator('button', { hasText: 'Read this sample letter' }).click();
+    await page.waitForSelector('button:has-text("Confirm these details")');
+    await page.locator('button:has-text("Confirm these details")').click();
+    await page.waitForFunction(() => /confirmed/i.test(document.querySelector('#app').innerText), null, { timeout: 15000 });
+    note(true, 'standalone reader: it reads a letter and Confirm works');
+    note(errors.length === 0, 'standalone reader: no console errors', errors.join(' | '));
     await ctx.close();
   }
   await browser.close();

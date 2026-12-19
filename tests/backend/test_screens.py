@@ -96,13 +96,14 @@ def test_the_home_page_is_the_one_page_and_points_only_at_its_own_files(client):
     page = client.get("/")
     assert page.status_code == 200 and "text/html" in page.headers["content-type"]
     scripts = re.findall(r'<script src="([^"]+)"', page.text) + re.findall(r'<link rel="stylesheet" href="([^"]+)"', page.text)
-    assert scripts == ["/static/format.js", "/static/charts.js", "/static/app.js", "/static/style.css"]
+    assert scripts == ["/static/format.js", "/static/charts.js", "/static/shell.js", "/static/app.js", "/static/shell.css", "/static/style.css"]
     for path in scripts:
         r = client.get(path)
         assert r.status_code == 200 and r.headers["cache-control"] == "no-cache" and len(r.text) > 200
 
 
 def test_only_the_listed_files_are_served_under_static(client):
+    assert client.get("/static/shell.js").headers["content-type"].startswith("text/javascript") and client.get("/static/shell.css").headers["content-type"].startswith("text/css")
     for path in ("/static/index.html", "/static/../index.html", "/static/..%2Fapp.py", "/static/nope.js", "/static/%2e%2e/app.py", "/static/__init__.py", "/static/"):
         assert client.get(path).status_code in (404, 405), path
     assert client.get("/static/app.js").headers["content-type"].startswith("text/javascript")
@@ -119,7 +120,7 @@ def test_the_document_reader_screen_moved_to_upload_and_still_works(client):
 def test_the_page_files_ask_for_nothing_from_the_internet():
     """The Expo laptop may have no network: no script, style, font or image may be fetched from outside."""
     pages = [p for p in WEB.iterdir() if p.suffix in (".html", ".js", ".css")]
-    assert {p.name for p in pages} >= {"index.html", "confirm.html", "app.js", "charts.js", "format.js", "style.css"}  # every screen is in this one folder
+    assert {p.name for p in pages} >= {"index.html", "confirm.html", "app.js", "charts.js", "format.js", "shell.js", "shell.css", "style.css"}  # every screen is in this one folder
     for path in pages:
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"""(?:src|href)\s*=\s*["']\s*(?:https?:)?//""", text), path.name
@@ -195,3 +196,47 @@ def test_charts_survive_empty_and_tiny_series():
     out = node("""const C=require('./charts.js');C.size(300);
       console.log(JSON.stringify([C.balance([],0,''), C.balance(null,0,''), C.interestPrincipal([],0), C.emiTenure([]), C.balance([{month:0,balance:'0.00',due_date:null},{month:1,balance:'0.00',due_date:'2027-01-05'}],1,'x').includes('<svg')]));""")
     assert all("No " in x for x in out[:4]) and out[4] is True  # a clear message, never an exception or a blank
+
+
+# ================================================================ the bar and footer every screen shares (shell.js)
+@needs_node
+def test_the_bars_links_follow_the_borrower_and_the_loan_and_mark_the_page():
+    out = node("""const S=require('./shell.js');
+      const none={borrower:null,loan:null,active:'home'}, b={borrower:'B0005',loan:null,active:'portfolio'}, l={borrower:'B0005',loan:'LN00005',active:'loan'}, up={borrower:'B0005',loan:'LN00005',active:'upload'};
+      console.log(JSON.stringify([S.navItems(none),S.navItems(b),S.navItems(l),S.navItems(up),S.navItems({borrower:'B0005',loan:null,active:'events'})]))""")
+    none, b, l, up, ev = out
+    assert none == [["Portfolio", "/#/", True], ["Loan", None, False], ["Events", None, False], ["Upload a letter", "/upload", False]]  # nothing to open yet: only the portfolio list and the upload screen
+    assert b == [["Portfolio", "/#/portfolio/B0005", True], ["Loan", None, False], ["Events", "/#/events/B0005", False], ["Upload a letter", "/upload", False]]
+    assert l[1] == ["Loan", "/#/loan/LN00005", True] and l[0][2] is False
+    assert up[3] == ["Upload a letter", "/upload", True] and up[1] == ["Loan", "/#/loan/LN00005", False]  # screen 9 keeps the loan you were on, and is the marked page
+    assert ev[2] == ["Events", "/#/events/B0005", True]
+    for items in out:  # every link goes to a page that exists: the home page (with a hash route) or the upload screen
+        assert all(href is None or href == "/upload" or href.startswith("/#/") for _, href, _ in items)
+        assert sum(1 for _, _, on in items if on) <= 1  # at most one page is marked
+
+
+@needs_node
+@pytest.mark.parametrize("raw,expected", [("B0005", "B0005"), (" b0007 ", "B0007"), ("b1000", "B1000"), ("B005", None), ("B00005", None), ("LN00005", None), ("", None), (None, None), ("B0005; drop", None), ("<b>", None), ("B000５", None)])
+def test_a_borrower_id_typed_in_the_bar_is_checked(raw, expected):
+    assert node(f"console.log(JSON.stringify(require('./shell.js').borrowerId({json.dumps(raw)})))") == expected
+
+
+def test_every_screen_uses_the_one_shared_bar_and_nothing_draws_its_own():
+    site = (WEB / "index.html").read_text(encoding="utf-8")
+    upload = (WEB / "confirm.html").read_text(encoding="utf-8")
+    app = (WEB / "app.js").read_text(encoding="utf-8")
+    assert 'id="lp-top"' in site and 'id="lp-foot"' in site and "/static/shell.js" in site and "/static/shell.css" in site  # the website page
+    assert "/static/shell.js" in upload and "Shell.mount({active:'upload'})" in upload and "location.pathname==='/upload'" in upload  # screen 9 in website mode
+    assert "Shell.mount" in app and "renderNav" not in app and "localStorage" not in app  # the SPA no longer draws or stores any of it itself
+    assert "picker" not in site.lower()  # the picker comes from the shell
+
+
+def test_screen_9_run_on_its_own_asks_for_no_website_file():
+    """The Document Reader's small app has no /static route: its page may ask for the shared bar only when the backend serves it at /upload."""
+    from loanpilot.agents.document_reader.webapp import app as reader
+
+    own = TestClient(reader)
+    page = own.get("/").text
+    assert 'src="/static' not in page and 'href="/static' not in page  # no tag asks for a website file
+    assert page.count("/static/shell.js") == 1 and "if(location.pathname==='/upload')" in page.split("/static/shell.js")[0].rsplit("<script>", 1)[1]  # the only mention is inside the /upload-only branch
+    assert own.get("/static/shell.js").status_code == 404  # and indeed nothing is served there

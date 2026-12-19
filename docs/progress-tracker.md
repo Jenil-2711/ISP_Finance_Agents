@@ -2,7 +2,7 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Sat 19 Dec 2026. Tests: 1,150 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Sat 19 Dec 2026. Tests: 1,164 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
@@ -99,6 +99,7 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 - [x] One page served by the backend at `/` (plain JavaScript, no build step, nothing from the internet); the Document Reader's screen is now at `/upload`; every screen's code, screen 9's page included, is in one folder, `src/loanpilot/screens/`
 - [x] `rate_story` in the engine service (proved coherent on all 1,483 loans), `GET /api/benchmark-changes`, an allow-list for `/static`
 - [x] 27 new tests, and a browser check (`scripts/check_screens.js`, 50 checks at a laptop and a phone size); repo map regenerated
+- [x] Screen 9 joined the website: it has the shared top bar and footer (`shell.js`, used by every screen), a borrower picker and links back into the website; run on its own it is unchanged; a phone overflow in screen 9 fixed (browser check now 90 checks, including screen 9 and the standalone reader)
 - [x] Moved after the build: every screen's code, screen 9's page included, now lives in one folder, `src/loanpilot/screens/` (with a README); re-tested end to end on a real server and in a real browser (screens 1 to 3: 50 checks; screen 9 at `/upload` and in the standalone reader: 18 checks)
 
 ## L3 Document Reader (agent 1)
