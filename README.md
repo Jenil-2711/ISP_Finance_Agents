@@ -74,7 +74,7 @@ project-evolution/      a record of every upgrade and change, in order
 The documentation is organised in six folders under [`docs/`](docs/):
 
 - **Products:** [vision](docs/Products/vision.md), [research](docs/Products/research.md), [requirements](docs/Products/requirements.md)
-- **Design:** [user flow](docs/Design/user-flow.md), [screens](docs/Design/screens.md), [agent responses](docs/Design/agent-responses.md)
+- **Design:** [user flow](docs/Design/user-flow.md), [screens](docs/Design/screens.md), [agent responses](docs/Design/agent-responses.md), [website structure](docs/Design/website-structure.md)
 - **Architecture:** [overview](docs/Architecture/overview.md), [agents](docs/Architecture/agents.md), [data model](docs/Architecture/data-model.md)
 - **Engineering:** [setup](docs/Engineering/setup.md), [calculations](docs/Engineering/calculations.md), [synthetic data](docs/Engineering/synthetic-data.md), [testing](docs/Engineering/testing.md)
 - **Planning:** [roadmap](docs/Planning/roadmap.md), [tasks](docs/Planning/tasks.md), [Expo demo](docs/Planning/expo-demo.md)
