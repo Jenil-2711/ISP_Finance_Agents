@@ -2,7 +2,7 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Sat 19 Dec 2026. Tests: 1,164 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Sat 19 Dec 2026. Tests: 1,172 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
@@ -105,6 +105,11 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 ## Rupees only everywhere (19 Dec)
 - [x] **Rupees only everywhere** (D-051): the AI-cost display, the cost caps, `.env.example`, the setup and architecture docs; `/api/health` says `"currency": "rupees"`. The prices (3 and 15 per million tokens) and the caps (2 per case, 20 per day) are placeholders in rupees, not a real price list, and understate a real AI's cost
 - [ ] Open: **a live rupee-dollar rate checker, to convert a provider's dollar prices automatically** (not built; D-051)
+
+## L5 follow-up: what the orchestrator saves for screens 4 to 8 (19 Dec)
+- [x] A proposal now saves the options, warnings, assumptions, the Monitor's evidence, the Planner's reasons and the explanation split into text and engine figures; a hand-over saves why it stopped, what is needed (`investment_return`, `conversion_fee`, `event_detail`) and the checkpoint; a `cost` event (in rupees) follows every step
+- [x] The demo model's explanations now carry real engine figures, so a demo case shows marked figures like a live one
+- [x] 8 new tests (1,172 in all); nothing the agents, the store or the stream did before was changed
 
 ## L3 Document Reader (agent 1)
 - [x] 3.1 Dataset v1.1: 60 sample sanction letters (not 58: the data has 60), with checksums and tests

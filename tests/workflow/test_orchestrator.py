@@ -435,3 +435,94 @@ def test_nothing_in_the_orchestrator_can_move_money_or_switch_a_loan():
     source = Path(O.__file__).read_text(encoding="utf-8").lower()
     for word in ("transfer_funds", "send_payment", "sign_loan", "apply_for", "disburse"):
         assert word not in source
+
+
+# ================================================================ what screens 4 to 8 read (all of it saved with the case, the engine's own figures)
+def test_a_rate_change_case_saves_what_the_scenario_planner_and_explanation_pages_show(rig, svc):
+    case = rig.orchestrator(StandIn(svc)).submit(rate_change(svc))
+    x = rig.store.extra(case.case_id)
+    assert x["currency"] == "rupees"
+    sc = x["scenarios"]  # screen 5: what the Scenario agent priced, every figure the engine's
+    assert sc["options"] and {"name", "emi", "months", "end_date", "total_interest", "extra_cost", "affordability", "change_from_base", "source"} <= set(sc["options"][0])
+    assert any(o["source"] == "run_standard_scenarios" and o["change_from_base"] for o in sc["options"]) and sc["assumptions"]
+    base = next(o for o in sc["options"] if o["name"] == "keep the EMI, change the tenure")
+    assert (base["emi"], base["months"]) == ("31361.24", "171")  # DC05: 171 months, not 162
+    pl = x["planner"]  # screens 7 and 8: the goal, the recommendation, why, what would change it
+    assert pl["goal"] == "lowest total cost" and pl["items"][0]["recommended"] == "keep the end date, raise the EMI" and pl["items"][0]["reasons"]
+    assert x["monitor"]["what_changed"] and x["monitor"]["verdicts"] == []  # a rate change has no switch-or-stay verdict
+    assert x["tries"] == 1 and x["route"][-2:] == ["number_check", "approval"]
+
+
+def test_every_figure_in_the_saved_explanation_text_is_one_the_engine_gave(rig, svc):
+    x = rig.store.extra(rig.orchestrator(StandIn(svc)).submit(rate_change(svc)).case_id)
+    figures = {f["n"]: f for f in x["figures"]}
+    parts = [part for paragraph in x["paragraph_parts"] for part in paragraph["parts"]]
+    kinds = {kind for kind, _ in parts}
+    assert kinds <= {"text", "term", "figure"} and "text" in kinds
+    shown = [value for kind, value in parts if kind == "figure"]
+    assert all(n in figures for n in shown)  # no figure in the text without an engine figure behind it
+    for paragraph in x["paragraph_parts"]:  # the readable text is the parts joined, with the engine's figure in place of each slot
+        joined = "".join(value if kind in ("text", "term") else figures[value]["display"] for kind, value in paragraph["parts"])
+        assert joined in x["paragraphs"]
+    assert all(f["display"] and f["source"] for f in figures.values())
+
+
+def test_a_switch_or_stay_case_saves_the_engines_evidence_for_the_refinance_page(rig, svc):
+    one = rig.store.extra(rig.orchestrator(StandIn(svc)).submit(offer(svc, "LN00001")).case_id)
+    v = one["monitor"]["verdicts"][0]
+    assert v["verdict"] == "Switch" and v["best_offer"]["is_teaser"] and v["best_offer"]["offer_id"] == "OF0211"
+    assert v["best_offer"]["cost"]["processing_fee"] == "15000.00" and v["best_offer"]["break_even"]["switching_cost"] == "49700.00"  # the engine's own total, not a sum made by the page
+    assert v["best_offer"]["break_even"]["break_even_month"] == 15 and v["best_offer"]["margin"]["passed"] and v["teaser_note"] and v["estimate"]
+    assert one["scenarios"] is None and one["planner"] is None  # no scenarios were priced and no plan was made
+    two = rig.store.extra(rig.orchestrator(StandIn(svc)).submit(offer(svc, "LN00002")).case_id)
+    assert two["monitor"]["verdicts"][0]["verdict"] == "Stay" and two["monitor"]["verdicts"][0]["best_offer"] is None
+
+
+def test_every_step_reports_what_the_run_has_cost_so_far_in_rupees_against_the_caps(rig, svc):
+    case = rig.orchestrator(StandIn(svc), cap_per_run=Decimal("2"), cap_per_day=Decimal("20")).submit(rate_change(svc))
+    costs = [e for e in rig.store.trace(case.case_id) if e["kind"] == "cost"]
+    assert len(costs) == 5  # one after each of the five steps
+    totals = [Decimal(c["run_total"]) for c in costs]
+    assert totals == sorted(totals) and totals[0] > 0 and totals[-1] < Decimal("2")  # only ever grows, and stays under the cap
+    assert all(c["currency"] == "rupees" and c["cap_per_run"] == "2" and c["cap_per_day"] == "20" and Decimal(c["day_total"]) >= Decimal(c["run_total"]) for c in costs)
+
+
+def test_a_case_that_needs_a_value_only_the_person_can_give_says_exactly_which(rig, svc):
+    borrower = svc.borrower_of("LN00004")
+    svc.person_facts.pop(("investment_return", borrower), None)
+    o = rig.orchestrator(StandIn(svc))
+    bonus = o.submit(Event("bonus", borrower, "LN00004", {"amount": "200000"}))
+    x = rig.store.extra(bonus.case_id)
+    assert x["needs"][0]["kind"] == "investment_return" and bonus.state == "handed_over" and x["handover"]["checkpoint_id"] == bonus.checkpoint_id
+    mclr = next(l for l, r in svc.loans.items() if r["benchmark_type"] == "mclr" and Decimal(r["outstanding_principal_inr"]) > 0)
+    fee = o.submit(offer(svc, mclr))
+    assert rig.store.extra(fee.case_id)["needs"][0]["kind"] == "conversion_fee"
+    assert rig.store.extra(o.submit(Event("borrower_question", "B0007", None, {})).case_id)["needs"][0]["kind"] == "event_detail"
+    down = rig.orchestrator(StandIn(svc, fail={"planner": LLMError("down")})).submit(rate_change(svc))
+    y = rig.store.extra(down.case_id)
+    assert "needs" not in y and y["handover"]["reason"] and "monitor" in y["handover"]["steps_done"]  # a failure is not something the person can fix by typing
+
+
+def test_resuming_replaces_the_old_hand_over_data_with_the_new_result(rig, svc):
+    borrower = svc.borrower_of("LN00004")
+    svc.person_facts.pop(("investment_return", borrower), None)
+    o = rig.orchestrator(StandIn(svc))
+    case = o.submit(Event("bonus", borrower, "LN00004", {"amount": "200000"}))
+    assert "needs" in rig.store.extra(case.case_id)
+    svc.give_investment_return(borrower, Decimal("8"), "before tax")
+    try:
+        done = o.resume(case.case_id)
+    finally:
+        svc.person_facts.pop(("investment_return", borrower), None)
+    x = rig.store.extra(case.case_id)
+    assert done.state == "waiting_for_approval" and "needs" not in x and "handover" not in x and x["scenarios"]["options"]
+
+
+def test_the_biggest_loans_in_the_data_save_cleanly_so_a_large_figure_is_never_mistaken_for_personal_data(rig, svc):
+    biggest = max(svc.loans, key=lambda l: Decimal(svc.loans[l]["outstanding_principal_inr"]))
+    case = rig.orchestrator(StandIn(svc)).submit(Event("rate_change", svc.borrower_of(biggest), biggest, {"effective_date": "2026-12-04"}))
+    assert case.state in ("waiting_for_approval", "handed_over")
+    if case.state == "waiting_for_approval":
+        assert rig.store.extra(case.case_id)["scenarios"]["options"]  # the figures were saved in full
+    approved = rig.orchestrator(StandIn(svc)).decide(case.case_id, "approve") if case.state == "waiting_for_approval" else None
+    assert approved is None or approved.state == "approved"  # and the decision with those figures was recorded

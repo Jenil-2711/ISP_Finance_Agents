@@ -33,8 +33,8 @@ from ..agent import Budget, HandOverNeeded, RunLog, hand_over
 from ..agents.explainer.explainer import ExplainerSession, number_check, start_explainer
 from ..agents.planner.planner import PlannerOutcome, PlannerRequest, start_planner
 from ..agents.refinance_monitor.monitor import MonitorOutcome, MonitorRequest, start_monitor
-from ..agents.refinance_monitor.verdict import STAY
-from ..agents.scenario.scenario import ScenarioOutcome, ScenarioRequest, run_or_hand_over as run_scenario, scenario_runtime
+from ..agents.refinance_monitor.verdict import FEE_NEEDED, STAY
+from ..agents.scenario.scenario import RETURN_NEEDED, ScenarioOutcome, ScenarioRequest, run_or_hand_over as run_scenario, scenario_runtime
 from ..dataset.config import DATASET_VERSION
 from ..llm import LLMClient, Pricing
 from ..privacy import mask
@@ -63,9 +63,10 @@ class Event:
 class _Stop(Exception):
     """A step cannot go on: the case is handed to a person (never a guess)."""
 
-    def __init__(self, reason: str, failed: str = "", needed: str = "", checkpoint_id: str | None = None, extra: dict | None = None):
+    def __init__(self, reason: str, failed: str = "", needed: str = "", checkpoint_id: str | None = None, extra: dict | None = None, needs: list | None = None):
         super().__init__(reason)
         self.reason, self.failed, self.needed, self.checkpoint_id, self.extra = reason, failed, needed, checkpoint_id, extra or {}
+        self.needs = needs or []  # what only a person can give, as data: [{"kind", "what", "why"}] (the screens show the right form for each kind)
 
 
 @dataclass
@@ -218,7 +219,7 @@ class Orchestrator:
     @staticmethod
     def _need(ok: bool, what: str) -> None:
         if not ok:
-            raise _Stop(f"I need from you: {what}", "orchestrator", what)
+            raise _Stop(f"I need from you: {what}", "orchestrator", what, needs=[{"kind": "event_detail", "what": what, "why": "start a new case from the Events screen with this given"}])
 
     @staticmethod
     def _date(value) -> date | None:
@@ -256,6 +257,8 @@ class Orchestrator:
         {R.MONITOR: self._monitor, R.SCENARIO: self._scenario, R.PLANNER: self._planner, R.EXPLAINER: self._explainer, R.NUMBER_CHECK: self._number_check}[step](run)
         run.done.append(step)
         self._emit(run, {"kind": "step", "step": step, "status": "done"})
+        self._emit(run, {"kind": "cost", "currency": "rupees", "run_total": str(run.budget.spent_run), "day_total": str(run.budget.spent_day),
+                         "cap_per_run": str(self.cap_per_run), "cap_per_day": str(self.cap_per_day)})
 
     # ---------------------------------------------------------------- the agents
     def _monitor(self, run: _Run) -> None:
@@ -319,7 +322,9 @@ class Orchestrator:
             raise _Stop(h.reason, h.failed, h.needed, h.checkpoint_id, run.extra)
         if out.status == "needs_information":
             needs = "; ".join(f"{what} ({why})" for what, why in out.needs)
-            raise _Stop(f"{who} needs something only you can give: {needs}", who, "; ".join(what for what, _ in out.needs))
+            kinds = {RETURN_NEEDED[0]: "investment_return", FEE_NEEDED[0]: "conversion_fee"}  # exact texts the agents use, never a keyword guess
+            raise _Stop(f"{who} needs something only you can give: {needs}", who, "; ".join(what for what, _ in out.needs),
+                        needs=[{"kind": kinds.get(what, "other"), "what": what, "why": why} for what, why in out.needs])
 
     # ================================================================ the proposal
     def _propose(self, run: _Run) -> Case:
@@ -335,11 +340,40 @@ class Orchestrator:
             "options": figures_by_option, "recommended": recommended, "numbers_shown": {f"{f.n}": f.display for f in out.figures},
             "paragraphs": [p.plain({f.n: f.display for f in out.figures}) for p in out.paragraphs], "figures": _plain(out.figures),
             "notes": list(out.notes), "assumptions": list(out.assumptions), "estimate": out.estimate,
-            "route": list(run.route.steps), "cost": str(out.cost)}, self.known)
+            "route": list(run.route.steps), "cost": str(out.cost), "currency": "rupees",
+            "paragraph_parts": _plain(out.paragraphs), "tries": out.tries,
+            "scenarios": self._scenarios(run), "monitor": self._monitor_summary(run), "planner": self._planner_summary(run)}, self.known)
         before = len(case.history)
         case.propose(proposal, "agent")
         self._save(case, before)
         return case
+
+    @staticmethod
+    def _scenarios(run: _Run) -> dict | None:
+        """What the Scenario agent priced, for the scenario comparison screen (the engine's own figures)."""
+        sc = run.scenario
+        if sc is None:
+            return None
+        return {"options": _plain(sc.options), "warnings": list(sc.warnings), "assumptions": list(sc.assumptions), "failed": [list(x) for x in sc.failed]}
+
+    @staticmethod
+    def _monitor_summary(run: _Run) -> dict | None:
+        """What the Refinance Monitor found, for the refinance screen: its verdicts with the engine's evidence."""
+        m = run.monitor
+        if m is None:
+            return None
+        return {"what_changed": list(m.what_changed), "affected_loans": list(m.affected_loans), "resets": list(m.resets), "alert": m.alert, "estimate": m.estimate,
+                "verdicts": _plain(m.verdicts)}
+
+    @staticmethod
+    def _planner_summary(run: _Run) -> dict | None:
+        """The Planner's goal, rule flags and, for each decision, its recommendation, reasons and what would change it."""
+        p = run.planner
+        if p is None:
+            return None
+        return {"goal": p.goal, "goal_note": p.goal_note, "rule_notes": list(p.rule_notes),
+                "items": [{"title": r.decision.title, "kind": r.decision.kind, "recommended": r.option.label, "reasons": list(r.reasons), "would_change_if": list(r.would_change_if),
+                           "close_with": [c.label for c in r.decision.candidates if c.id in r.close_with]} for r in p.recommendations]}
 
     def _options(self, run: _Run) -> tuple[tuple[str, ...], str, dict]:
         """One combined plan (decided with the person): the recommended plan lists every decision's engine-first choice; the other options swap one
@@ -386,8 +420,12 @@ class Orchestrator:
         if checkpoint_id is None:  # the agent's own hand-over already saved one; otherwise save one here
             state = {"done": list(run.done), "route": list(run.route.steps), "skill": "orchestrator", "event": self._event_state(case)}
             checkpoint_id = hand_over(self.store, run.log, run.run_id, self._asked(case), state, HandOverNeeded(stop.reason, stop.failed, stop.needed), known=self.known).checkpoint_id
+        extra = {"handover": {"reason": stop.reason, "failed": stop.failed, "needed": stop.needed, "checkpoint_id": checkpoint_id, "steps_done": list(run.done)}}
         if stop.extra.get("engine_figures"):
-            self.store.save_extra(case.case_id, {"engine_figures": stop.extra["engine_figures"]}, self.known)
+            extra["engine_figures"] = stop.extra["engine_figures"]
+        if stop.needs:
+            extra["needs"] = stop.needs
+        self.store.save_extra(case.case_id, extra, self.known)
         if case.state == ANALYSING:
             case.hand_over(stop.reason, checkpoint_id, "system")
         self._save(case, before)

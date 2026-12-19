@@ -94,6 +94,13 @@ def test_health_says_it_is_in_demo_mode_with_no_key_and_never_shows_a_key(svc, t
     assert h["currency"] == "rupees"  # the system uses rupees only (D-051)
 
 
+def test_cost_events_and_saved_cost_are_in_rupees_and_say_so(client):
+    case_id = start(client, OFFER)
+    settle(client, case_id)
+    costs = [json.loads(e["data"]) for e in read_stream(client, f"/api/cases/{case_id}/stream") if e.get("event") == "cost"]
+    assert costs and all(c["currency"] == "rupees" and Decimal(c["run_total"]) >= 0 for c in costs)
+
+
 def test_a_key_in_the_environment_selects_live_mode_and_never_appears_in_any_response(svc, tmp_path, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", FAKE_KEY)
     client = TestClient(create_app(data_dir=tmp_path / "a", svc=svc, client_factory=lambda: StandIn(svc)))  # a stand-in plays the live AI here: no network in tests
