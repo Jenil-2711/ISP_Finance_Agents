@@ -1,0 +1,329 @@
+"""The backend: one FastAPI app for every agent (plan items 6.1 to 6.3, architecture section 8).
+
+Run: uvicorn loanpilot.backend.app:app
+
+  * cases: an event starts a case that runs the five-agent route in the background (`workflow/orchestrator.py`); the live trace is a
+    server-sent event stream; only a person decides (`/decision`), and a handed-over case can be resumed;
+  * the values only a person can give (the repricing fee, the expected investment return) have their own endpoints and are never
+    tool inputs (ADR 0001);
+  * portfolio, loan, chart and rules endpoints read the engine; nothing here calculates and nothing here can move money;
+  * the Document Reader's routes (upload a letter, confirm the details) are part of the same app, unchanged;
+  * everything a case leaves behind is saved in one SQLite file (`workflow/sqlite_store.py`).
+
+With no `ANTHROPIC_API_KEY` the case agents run on the labelled demo model (`demo_model.py`) and the app says so; with a key the live AI is used.
+The key is read from the environment only, never stored, never sent to the browser.
+"""
+
+import json
+import os
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, Field
+
+from ..agent import RunLog
+from ..dataset.config import DATASET_VERSION
+from ..llm import Pricing
+from ..service import LoanPilotService, NotFound
+from ..store import KnownPersonalData, PersonalDataError, _plain
+from ..workflow.cases import CaseError
+from ..workflow.orchestrator import ENGINE_VERSION, Event, Orchestrator, UnsupportedEvent
+from ..workflow.sqlite_store import SqliteStore
+from .demo_model import DemoModel
+
+DEMO_NOTE = "Demo mode: no AI key is set, so the agents run on a scripted stand-in. Every figure still comes from the calculation engine, and every check still runs."
+LIVE_NOTE = "Live mode: the agents use the Claude API. Every figure still comes from the calculation engine, and every check still runs."
+ACTIVE = ("new", "analysing")
+DOCS_PATHS = {"/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}
+
+
+class EventIn(BaseModel):
+    event_type: str
+    borrower_id: str
+    loan_id: str | None = None
+    detail: dict = Field(default_factory=dict)
+
+
+class DecisionIn(BaseModel):
+    outcome: str  # approve, change or reject
+    chosen: str | None = None
+    reason: str = ""
+
+
+class ConversionFeeIn(BaseModel):
+    loan_id: str
+    fee: str | float | int  # rupees, as the person gave it
+
+
+class InvestmentReturnIn(BaseModel):
+    borrower_id: str
+    annual_return_pct: str | float | int
+    return_basis: str  # "before tax" or "after tax"
+
+
+def money(value, what: str) -> Decimal:
+    try:
+        d = Decimal(str(value))
+    except InvalidOperation:
+        raise HTTPException(422, f"{what} must be a number") from None
+    if not d.is_finite():
+        raise HTTPException(422, f"{what} must be a number")
+    return d
+
+
+def pricing_from_environment() -> Pricing | None:
+    a, b = os.environ.get("LOANPILOT_PRICE_INPUT_PER_MTOK"), os.environ.get("LOANPILOT_PRICE_OUTPUT_PER_MTOK")
+    return Pricing(Decimal(a), Decimal(b)) if a and b else None  # else the placeholder prices stand, and the cost cap says they are placeholders
+
+
+def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | None = None, client_factory=None, mode: str | None = None,
+               cap_per_run: Decimal | None = None, cap_per_day: Decimal | None = None, workers: int = 4) -> FastAPI:
+    data = Path(data_dir or os.environ.get("LOANPILOT_DATA_DIR") or ".loanpilot")
+    svc = svc or LoanPilotService()
+    store = SqliteStore(data / "loanpilot.db")
+    mode = mode or ("live" if os.environ.get("ANTHROPIC_API_KEY") else "demo")
+    if client_factory is None:
+        if mode == "live":
+            from ..llm import AnthropicClient
+
+            client_factory = lambda: AnthropicClient()  # noqa: E731
+        else:
+            client_factory = lambda: DemoModel(svc)  # noqa: E731
+    cap_run = cap_per_run if cap_per_run is not None else Decimal(os.environ.get("LOANPILOT_COST_CAP_PER_RUN", "2"))
+    cap_day = cap_per_day if cap_per_day is not None else Decimal(os.environ.get("LOANPILOT_COST_CAP_PER_DAY", "20"))
+    pricing = pricing_from_environment()
+    orchestrator = Orchestrator(svc, store, client_factory, RunLog(data / "run.jsonl", KnownPersonalData()), cap_per_run=cap_run, cap_per_day=cap_day, pricing=pricing)
+
+    for fact in store.facts("conversion_fee"):  # what the person gave before a restart is given again
+        svc.give_conversion_fee(fact["subject"], Decimal(fact["value"]["fee"]))
+    for fact in store.facts("investment_return"):
+        svc.give_investment_return(fact["subject"], Decimal(fact["value"]["annual_return_pct"]), fact["value"]["return_basis"])
+    orchestrator.recover()  # a case cut off by a restart is handed over (with a checkpoint) so a person can resume it
+
+    open_loans: dict[str, int] = {}
+    for row in svc.t["loans"]:
+        if Decimal(row["outstanding_principal_inr"]) > 0:
+            open_loans[row["borrower_id"]] = open_loans.get(row["borrower_id"], 0) + 1
+
+    pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="case")
+    active: set[str] = set()  # cases queued or running, so a stream knows when nothing more will arrive
+    lock = threading.Lock()
+
+    def start(case_id: str, job) -> None:
+        with lock:
+            active.add(case_id)
+
+        def work():
+            try:
+                job(case_id)
+            except Exception as exc:  # the orchestrator hands over by itself; this is the last net, and it is never silent
+                orchestrator.log.write(case_id, "backend", "failed", error=f"{type(exc).__name__}: {exc}")
+            finally:
+                with lock:
+                    active.discard(case_id)
+
+        pool.submit(work)
+
+    app = FastAPI(title="LoanPilot", description="One app for all the agents. The AI reasons, code enforces, humans decide.")
+    app.state.store, app.state.svc, app.state.orchestrator, app.state.mode, app.state.pool, app.state.active = store, svc, orchestrator, mode, pool, active
+
+    def json_response(body, status: int = 200) -> JSONResponse:
+        return JSONResponse(json.loads(json.dumps(_plain(body), default=str)), status_code=status)
+
+    def case_or_404(case_id: str):
+        if case_id not in store.case_ids():
+            raise HTTPException(404, f"there is no case {case_id}")
+        return store.load_case(case_id)
+
+    def loan_or_404(loan_id: str) -> None:
+        try:
+            svc.loan_row(loan_id)
+        except NotFound as exc:
+            raise HTTPException(404, str(exc)) from None
+
+    def borrower_or_404(borrower_id: str) -> None:
+        try:
+            svc.borrower_row(borrower_id)
+        except NotFound as exc:
+            raise HTTPException(404, str(exc)) from None
+
+    # ================================================================ health
+    @app.get("/api/health")
+    def health():
+        return json_response({"status": "ok", "mode": mode, "mode_note": LIVE_NOTE if mode == "live" else DEMO_NOTE, "cost_today": store.spent_today(),
+                              "cap_per_run": cap_run, "cap_per_day": cap_day, "prices": "set" if pricing else "placeholder (not the real price list)",
+                              "dataset_version": DATASET_VERSION, "engine_version": ENGINE_VERSION, "as_of": svc.as_of,
+                              "cases": {state: len(store.case_ids(state=state)) for state in ("new", "analysing", "waiting_for_approval", "approved", "changed", "rejected", "handed_over", "failed")}})
+
+    # ================================================================ portfolio, loans, charts, rules
+    @app.get("/api/borrowers")
+    def borrowers(limit: int = 50, offset: int = 0, demo_only: bool = False):
+        limit, offset = max(1, min(limit, 200)), max(0, offset)
+        rows = [r for r in svc.borrowers.values() if r["is_demo_case"] == "true"] if demo_only else list(svc.borrowers.values())
+        page = rows[offset:offset + limit]
+        return json_response({"total": len(rows), "offset": offset, "borrowers": [
+            {"borrower_id": r["borrower_id"], "employment_type": r["employment_type"], "monthly_net_income": r["monthly_net_income_inr"], "credit_score": r["credit_score"],
+             "demo_case_id": r["demo_case_id"] or None, "open_loans": open_loans.get(r["borrower_id"], 0)} for r in page]})
+
+    @app.get("/api/borrowers/{borrower_id}")
+    def borrower(borrower_id: str):
+        borrower_or_404(borrower_id)
+        overview = svc.borrower_overview(borrower_id)
+        loans = [svc.loan_overview(loan_id) for loan_id in svc.positions_of(borrower_id)]
+        cases = [{"case_id": c, "state": store.load_case(c).state, "event_type": store.load_case(c).event_type} for c in store.case_ids(borrower_id=borrower_id)]
+        return json_response({"borrower": overview, "loans": loans, "cases": cases})
+
+    @app.get("/api/loans/{loan_id}")
+    def loan(loan_id: str):
+        loan_or_404(loan_id)
+        return json_response({"loan": svc.loan_overview(loan_id), "baseline": store.current_baseline(loan_id)})
+
+    @app.get("/api/loans/{loan_id}/charts")
+    def loan_charts(loan_id: str):
+        loan_or_404(loan_id)
+        return json_response(svc.loan_charts(loan_id))
+
+    @app.get("/api/loans/{loan_id}/charts/scenarios")
+    def scenario_chart(loan_id: str):
+        loan_or_404(loan_id)
+        return json_response(svc.scenario_chart(loan_id))
+
+    @app.get("/api/loans/{loan_id}/charts/refinance/{offer_id}")
+    def refinance_chart(loan_id: str, offer_id: str):
+        loan_or_404(loan_id)
+        try:
+            return json_response(svc.refinance_chart(loan_id, offer_id))
+        except NotFound as exc:
+            raise HTTPException(404, str(exc)) from None
+
+    @app.get("/api/rules/{loan_id}")
+    def rules(loan_id: str):
+        loan_or_404(loan_id)
+        return json_response(svc.rules_for_loan(loan_id))
+
+    # ================================================================ events and cases
+    @app.post("/api/events", status_code=202)
+    def post_event(body: EventIn):
+        try:
+            case = orchestrator.create(Event(body.event_type, body.borrower_id, body.loan_id, body.detail))
+        except NotFound as exc:
+            raise HTTPException(404, str(exc)) from None
+        except CaseError as exc:  # an unknown event type, a letter (it has its own screen), a loan that is not the borrower's
+            raise HTTPException(422, str(exc)) from None
+        start(case.case_id, orchestrator.run)
+        return json_response({"case_id": case.case_id, "state": case.state, "mode": mode, "stream": f"/api/cases/{case.case_id}/stream"}, 202)
+
+    @app.get("/api/cases")
+    def cases(borrower_id: str | None = None, state: str | None = None):
+        return json_response({"cases": [{"case_id": c, "state": (k := store.load_case(c)).state, "event_type": k.event_type, "borrower_id": k.borrower_id, "loan_id": k.loan_id}
+                                        for c in store.case_ids(state=state, borrower_id=borrower_id)]})
+
+    @app.get("/api/cases/{case_id}")
+    def case(case_id: str):
+        c = case_or_404(case_id)
+        return json_response({"case": c.to_dict(), "extra": store.extra(case_id), "mode": mode, "running": case_id in active})
+
+    @app.get("/api/cases/{case_id}/stream")
+    def stream(case_id: str, request: Request, after: int = 0):
+        """The live trace as server-sent events. A browser that reconnects sends Last-Event-ID, and gets only what it missed."""
+        case_or_404(case_id)
+        try:
+            seq = int(request.headers.get("last-event-id") or after)
+        except ValueError:
+            seq = after
+
+        def events():
+            nonlocal seq
+            quiet = 0.0
+            while True:
+                with lock:
+                    running = case_id in active
+                rows = store.trace(case_id, seq)
+                for r in rows:
+                    seq = r["seq"]
+                    quiet = 0.0
+                    yield f"id: {seq}\nevent: {r['kind']}\ndata: {json.dumps(_plain(r), default=str)}\n\n"
+                if not rows and not running:  # nothing queued, nothing running, nothing left to read: the case has settled
+                    final = store.load_case(case_id)
+                    yield f"event: end\ndata: {json.dumps({'case_id': case_id, 'state': final.state})}\n\n"
+                    return
+                if not rows:
+                    time.sleep(0.05)
+                    quiet += 0.05
+                    if quiet >= 10:
+                        quiet = 0.0
+                        yield ": keep-alive\n\n"
+
+        return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    @app.post("/api/cases/{case_id}/decision")
+    def decision(case_id: str, body: DecisionIn):
+        """The person approves, changes or rejects. No agent has a way to call this."""
+        case_or_404(case_id)
+        try:
+            done = orchestrator.decide(case_id, body.outcome, chosen=body.chosen, reason=body.reason)
+        except CaseError as exc:
+            raise HTTPException(409, str(exc)) from None
+        except PersonalDataError as exc:
+            raise HTTPException(422, "your words contain personal data (a name, address or number), so the decision was not saved; please say it without them") from exc
+        return json_response({"case": done.to_dict(), "extra": store.extra(case_id)})
+
+    @app.post("/api/cases/{case_id}/resume", status_code=202)
+    def resume(case_id: str):
+        c = case_or_404(case_id)
+        with lock:
+            busy = case_id in active
+        if c.state != "handed_over" or busy:
+            raise HTTPException(409, f"case {case_id} is {c.state}{' and still running' if busy else ''}; only a handed-over case can be resumed")
+        seen = len(store.trace(case_id))  # taken before the job starts, so the stream shows the whole new run and nothing of the old one
+        start(case_id, orchestrator.resume)
+        return json_response({"case_id": case_id, "state": c.state, "stream": f"/api/cases/{case_id}/stream?after={seen}"}, 202)
+
+    # ================================================================ the values only the person can give (ADR 0001)
+    @app.post("/api/facts/conversion-fee")
+    def conversion_fee(body: ConversionFeeIn):
+        loan_or_404(body.loan_id)
+        fee = money(body.fee, "the fee")
+        try:
+            svc.give_conversion_fee(body.loan_id, fee)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+        store.save_fact("conversion_fee", body.loan_id, {"fee": str(fee)})
+        return json_response({"saved": True, "loan_id": body.loan_id, "fee": fee})
+
+    @app.post("/api/facts/investment-return")
+    def investment_return(body: InvestmentReturnIn):
+        borrower_or_404(body.borrower_id)
+        pct = money(body.annual_return_pct, "the return")
+        try:
+            svc.give_investment_return(body.borrower_id, pct, body.return_basis)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+        store.save_fact("investment_return", body.borrower_id, {"annual_return_pct": str(pct), "return_basis": body.return_basis})
+        return json_response({"saved": True, "borrower_id": body.borrower_id, "annual_return_pct": pct, "return_basis": body.return_basis})
+
+    # ================================================================ the Document Reader's routes, part of the same app and unchanged
+    from ..agents.document_reader.webapp import app as reader
+
+    for route in reader.router.routes:
+        if getattr(route, "path", None) not in DOCS_PATHS:
+            app.router.routes.append(route)
+    return app
+
+
+_APP: FastAPI | None = None
+
+
+def __getattr__(name: str):
+    """`uvicorn loanpilot.backend.app:app` builds the app on first use, so importing this module opens no database and loads no data."""
+    global _APP
+    if name == "app":
+        if _APP is None:
+            _APP = create_app()
+        return _APP
+    raise AttributeError(name)

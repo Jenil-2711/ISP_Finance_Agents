@@ -40,7 +40,7 @@ The second command rebuilds the accuracy report (about 25 seconds). With no live
 - Tested with a scripted stand-in for the AI. Whether the live AI picks the engine's choice without being corrected is plan item 4.6.
 - DC01, DC02 and DC06 (refinance) wait for the Refinance Monitor (4.4).
 - "Stretched" is treated as flagged, like "not affordable" (confirmed with the project owner on 18 Dec).
-- Not yet wired into the orchestrator (L5) or the interface (L6).
+- Wired into the orchestrator (`workflow/orchestrator.py`) and the backend (19 Dec, on scripted stand-ins); no screen of its own yet (L6).
 
 ## Next
 

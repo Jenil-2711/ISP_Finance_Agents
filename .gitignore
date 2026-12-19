@@ -25,3 +25,6 @@ secrets/
 .idea/
 .DS_Store
 Thumbs.db
+
+# The backend's local database and logs (created when the app runs)
+.loanpilot/

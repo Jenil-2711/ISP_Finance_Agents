@@ -2,11 +2,11 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Sat 19 Dec 2026. Tests: 1,029 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Sat 19 Dec 2026. Tests: 1,118 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
-We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents are built and tested on scripted stand-ins for the AI (L3 done, L4 done except the live checks, 4.6). The Document Reader came first, ahead of plan, so L0 to L2 are done except the live-AI items. Still to do: the live AI connection, the backend, the orchestrator and approval (L5), screens 1 to 8 and 10 to 12, the 8 demo cases end to end, and everything from hardening on. Gates G0, G2, G3 and G4 each need a live-AI check and have not formally passed.
+We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents are built, and on 19 Dec the orchestrator (L5) and the backend (6.1 to 6.3) were built and tested as one piece. Everything is tested on scripted stand-ins for the AI. Still to do: the live AI connection, screens 1 to 8 and 10 to 12, the 8 demo cases end to end in the app, and everything from hardening on. Gates G0, G2, G3, G4 and G5 each need a live-AI check and have not formally passed.
 
 | Level | Name | Plan days | Status |
 |---|---|---|---|
@@ -16,8 +16,8 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 | L2 | Agent runtime | 16–17 Dec | **Done** (except the first live-AI test) |
 | L3 | Document Reader | 16–18 Dec | **Done** (ahead of plan; measured with the scripted demo reader) |
 | L4 | The other four agents | 17–19 Dec | Role cards done (4.1); Scenario (4.2), Planner (4.3), Refinance Monitor (4.4) and Explainer (4.5) done: all five agents are built |
-| L5 | Orchestration and approval | 19 Dec | Not started |
-| L6 | Backend and interface | 18–21 Dec | Started (agent 1's screen only) |
+| L5 | Orchestration and approval | 19 Dec | **Built and tested offline** (scripted stand-ins; the live check is still to do) |
+| L6 | Backend and interface | 18–21 Dec | Backend built (6.1 to 6.3); screen 9 built; the other screens to do |
 | L7 | Integration and 8 demo cases | 20–21 Dec | Not started |
 | L8 | Hardening and freeze | 22 Dec | Not started |
 | L9 | Exhaustive testing and Expo | 23–24 Dec | Not started |
@@ -72,6 +72,19 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 - [x] 4.4 Refinance Monitor (`src/loanpilot/agents/refinance_monitor/`, 51 tests, `Agents/refinance-monitor/`): the verdict (Switch, Stay, Negotiate, Wait) is derived by code from the engine's checks and the AI can only record it (D-045); the lender's fee is asked for, never assumed; DC01 Switch, DC02 Stay, DC06 Stay naming the teaser; grilled first, prototyped (version A), independently reviewed (all findings fixed); all 1,483 loans: 22 Switch, 1,183 Stay, 278 Wait, none differing from the independent check. Negotiate cannot be shown on dataset v1.
 - [x] 4.5 Explainer (`src/loanpilot/agents/explainer/`, 127 tests, `Agents/explainer/`): the AI writes sentences with slots and code fills every figure from the engine (D-046); digits, number words, misplaced figures and forbidden phrases are refused; three tries, then the engine's figures as a table; grilled first, prototyped (version B), independently reviewed (2 High findings, all fixed or stated as limits); 1,483 loans and 1,000 borrowers: 2,476 explanations, 21,302 figures, none differing, 2,967 corrupted texts each refused for the right reason. No code can fully check that the AI's words are true.
 
+## L5 Orchestration and approval (19 Dec)
+- [x] 5.1 Orchestrator (`workflow/orchestrator.py`): runs the fixed route per event, saves the proposal, stops at the person's approval; one combined plan when there are several decisions (D-049); a refinance case goes Monitor to Explainer (D-048)
+- [x] 5.2 Approval flow: the decision is recorded (skill 42) and an approved or changed plan is saved as the baseline (skill 43); a decision is final; personal data in the person's words is refused
+- [x] 5.3 Checkpoint and resume: `recover` hands over a case cut off by a restart, `resume` runs it again (from the start, D-049); also proved with a real server killed with `kill -9` mid-case
+- [x] 5.4 Hand-over on every failure: a failure at any step, in any of the agents, ends in a hand-over with a saved checkpoint; a value only the person can give is asked for, never assumed
+- [x] 5.5 Tests: kill and resume, a failure at each step (two kinds, five routes), the number check, the cost cap, privacy, two cases at once (44 tests; three deliberate breakages were all caught)
+
+## L6 Backend (6.1 to 6.3, 19 Dec)
+- [x] 6.1 Endpoints (`backend/app.py`): borrowers, loans, charts, rules, events, cases, decision, resume, the person's fee and expected return, health; the Document Reader's routes are part of the same app, unchanged
+- [x] 6.2 Live stream of the agents' steps (server-sent events, numbered, resumable with Last-Event-ID)
+- [x] 6.3 SQLite storage (`workflow/sqlite_store.py`): cases, trace, decisions, baselines, checkpoints, the person's values, the day's spending
+- [x] A labelled demo model (`backend/demo_model.py`) so the app runs with no AI key, and says so (28 backend tests)
+
 ## L3 Document Reader (agent 1)
 - [x] 3.1 Dataset v1.1: 60 sample sanction letters (not 58: the data has 60), with checksums and tests
 - [x] 3.2 and 3.3 Difficult and adversarial letters: missing field, two loans, hidden instruction, not a loan, corrupt, empty, scanned (307 cases, built in code)
@@ -103,13 +116,11 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 ## Fri 18 Dec: L4 and backend
 - [x] 4.4 Refinance Monitor agent: done 18 Dec (see Completed)
 - [x] 4.5 Explainer agent: done 18 Dec (see Completed)
-- [ ] 6.1 to 6.3 Backend for all agents: endpoints (including where the person gives the fee and the expected return), live stream of agent steps, SQLite storage
+- [x] 6.1 to 6.3 Backend for all agents: done 19 Dec (see Completed)
 - [ ] Roast Room condition: 5 real, redacted sanction letters read at 90% of fields or better, every figure with a quoted line
 
 ## Sat 19 Dec: L5
-- [ ] 5.1 Orchestrator that runs the agent-chosen route (the rules are in `workflow/routing.py`), saves the proposal, and asks for approval
-- [ ] 5.2 Approval flow and approved plan saved as the baseline
-- [ ] 5.3 Checkpoint and resume; 5.4 hand-over on every failure; 5.5 tests (kill and resume, failure injection)
+- [x] 5.1 to 5.5 Orchestrator, approval flow, checkpoint and resume, hand-over, tests: done 19 Dec (see Completed)
 - [ ] Screens 1 to 3 (portfolio, loan detail, event simulator)
 
 ## Sun 20 Dec: L6 and L7
@@ -135,7 +146,7 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 ## Thu 24 Dec: Expo
 
 ## Needs the live AI connected (cannot be finished on the scripted reader)
-- [ ] 0.3 to 0.5, 2.10 One successful live call from the project and the first live test of the runtime
+- [ ] 0.3 to 0.5, 2.10 One successful live call from the project and the first live test of the runtime (the app switches from the demo model to the live AI when `ANTHROPIC_API_KEY` is set; that path has never been run)
 - [ ] 0.6 Real model prices and the cost cap
 - [ ] Re-run the Document Reader accuracy report with the live AI
 - [ ] 4.6 Recorded live-model checks on the 8 demo cases

@@ -32,9 +32,9 @@ Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started. La
 | Thu 17 Dec | 4.3 Planner agent (skills 14, 28, 49) including route choice, and tests | Jenil | [x] done 18 Dec (DC01, DC02, DC06 wait for 4.4) |
 | Fri 18 Dec | 4.4 Refinance Monitor agent (skills 15 to 20, 32 to 36) and tests | Jenil | [x] done 18 Dec |
 | Fri 18 Dec | 4.5 Explainer agent with the number-check loop (skills 39, 40) | Jenil | [x] done 18 Dec |
-| Fri 18 Dec | 6.1 to 6.3 Backend for all agents: endpoints, live stream, SQLite storage | Jenil | [ ] |
+| Fri 18 Dec | 6.1 to 6.3 Backend for all agents: endpoints, live stream, SQLite storage | Jenil | [x] done 19 Dec (demo model until the live AI is connected) |
 | Fri 18 Dec | Roast Room condition: 5 real, redacted sanction letters read at 90% or better, every figure with a quoted line | Jenil | [ ] |
-| Sat 19 Dec | 5.1 Orchestrator running the agent-chosen route; 5.2 approval flow and baseline; 5.3 checkpoint and resume; 5.4 hand-over on every failure; 5.5 tests (kill and resume, failure injection) | Jenil | [ ] |
+| Sat 19 Dec | 5.1 Orchestrator running the agent-chosen route; 5.2 approval flow and baseline; 5.3 checkpoint and resume; 5.4 hand-over on every failure; 5.5 tests (kill and resume, failure injection) | Jenil | [x] done 19 Dec |
 | Sat 19 Dec | Screens 1 to 3 (portfolio, loan detail, event simulator) | Jenil | [ ] |
 | Sun 20 Dec | Screens 4 to 8; 7.1 to 7.4 demo cases DC01 to DC04 end to end | Jenil | [ ] |
 | Mon 21 Dec | Screens 10 to 12; 7.5 to 7.8 demo cases DC05 to DC08; 7.9 Monitor run over 1,000 borrowers; 7.10 demo script | Jenil | [ ] |

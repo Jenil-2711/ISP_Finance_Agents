@@ -39,7 +39,7 @@ The second command rebuilds the accuracy report (about 70 seconds). With no live
 
 - Tested with a scripted stand-in for the AI. Which scenarios the live AI chooses for an event is not measured yet (plan item 4.6).
 - Only four kinds of own change (EMI in rupees or percent, a benchmark move from a date, income percent); anything else is a later idea.
-- Not yet wired into the orchestrator (L5) or the interface (L6).
+- Wired into the orchestrator (`workflow/orchestrator.py`) and the backend (19 Dec, on scripted stand-ins); no screen of its own yet (L6).
 
 ## Next
 
