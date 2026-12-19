@@ -31,3 +31,4 @@ Thumbs.db
 
 # Screenshots written by scripts/check_screens.js
 screenshots-check/
+.loanpilot-fixtures/

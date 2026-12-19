@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 484 tracked files in 129 folders.
+Totals: 490 tracked files in 129 folders.
 
 ## Top level
 
@@ -565,6 +565,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`018-screens-1-to-3.md`](../project-evolution/018-screens-1-to-3.md) | 018. Screens 1 to 3: portfolio, loan detail, event simulator |
 | [`019-rupees-only.md`](../project-evolution/019-rupees-only.md) | 019. Rupees only, everywhere |
 | [`020-orchestrator-saves-case-data.md`](../project-evolution/020-orchestrator-saves-case-data.md) | 020. The orchestrator saves what screens 4 to 8 will show |
+| [`021-screens-4-to-8.md`](../project-evolution/021-screens-4-to-8.md) | 021. Screens 4 to 8: trace, scenarios, refinance, explanation, approval |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -604,10 +605,12 @@ Runnable helpers: secret scan, per-skill tests, sweeps, reports, screenshot tool
 
 | File | What it is |
 |---|---|
+| [`check_case_screens.js`](../scripts/check_case_screens.js) | Checks screens 4 to 8 (live trace, scenarios, refinance, explanation, approval) in a real browser (Chromium through Playwright): |
 | [`check_screens.js`](../scripts/check_screens.js) | Drives screens 1 to 3 of a RUNNING backend in a real browser (Chromium through Playwright), at a laptop size and a phone size. |
 | [`demo_cases_report.py`](../scripts/demo_cases_report.py) | Run the eight demo cases through the tools the agents and the MCP server use, and write the results. |
 | [`repo_map.py`](../scripts/repo_map.py) | Write Project-architechture/intermediate-repo-structure.md: a structured mirror of every tracked file in the repository, with a one-line summary each. |
 | [`secret_scan.py`](../scripts/secret_scan.py) | Scan the repository's files for anything that looks like a secret. Exit 1 if any is found. |
+| [`serve_fixtures.py`](../scripts/serve_fixtures.py) | A development server for checking the screens against failures: the backend, with a scripted model that breaks in a different way for each borrower. |
 | [`sweep_tools.py`](../scripts/sweep_tools.py) | Call the read-only tools on every loan and every borrower in dataset v1 and report any refusal or crash. |
 | [`test_each_skill.py`](../scripts/test_each_skill.py) | Run every skill's tests on their own, and every review finding's tests, then write |
 
@@ -1075,6 +1078,8 @@ Every page of the website (screens 1 to 3 and 9 so far): plain HTML, CSS and Jav
 | [`README.md`](../src/loanpilot/screens/README.md) | Screens |
 | [`__init__.py`](../src/loanpilot/screens/__init__.py) | The screens: every page the person sees, in one place. |
 | [`app.js`](../src/loanpilot/screens/app.js) |  |
+| [`case-logic.js`](../src/loanpilot/screens/case-logic.js) |  |
+| [`cases.js`](../src/loanpilot/screens/cases.js) |  |
 | [`charts.js`](../src/loanpilot/screens/charts.js) |  |
 | [`confirm.html`](../src/loanpilot/screens/confirm.html) | LoanPilot · Document Reader · Confirm your loan details |
 | [`format.js`](../src/loanpilot/screens/format.js) |  |
@@ -1164,6 +1169,7 @@ Tests, mirroring `src/`.
 | File | What it is |
 |---|---|
 | [`test_app.py`](../tests/backend/test_app.py) | The backend (plan items 6.1 to 6.3): endpoints, the live stream, storage, the person-only decision, the values only a person can give. |
+| [`test_case_logic.py`](../tests/backend/test_case_logic.py) | The logic behind screens 4 to 8 (src/loanpilot/screens/case-logic.js), tested on its own through Node: no page, no server. |
 | [`test_screens.py`](../tests/backend/test_screens.py) | Screens 1 to 3 (portfolio, loan detail, event simulator): the data they show, the routes that serve them, and the display helpers. |
 
 ### `tests/mcp_server/`

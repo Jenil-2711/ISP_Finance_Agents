@@ -73,11 +73,121 @@ tr:hover td { background: #f8faff; }
 button.go { font: inherit; font-weight: 700; padding: .45rem 1.1rem; border: 0; border-radius: 8px; background: var(--brand-2); color: #fff; cursor: pointer; }
 button.go:hover { background: var(--brand); }
 button.go:disabled { opacity: .5; cursor: not-allowed; }
-button.link { font: inherit; background: none; border: 0; color: var(--brand-2); cursor: pointer; text-decoration: underline; padding: 0; }
+button.link { font: inherit; background: none; border: 0; color: var(--brand-2); cursor: pointer; text-decoration: underline; padding: .4rem .3rem; min-height: 2.1rem; }
 .err { color: var(--bad); font-size: .9rem; margin-top: .4rem; min-height: 1.2em; }
 
 @media (max-width: 640px) {
   html { font-size: 16px; }
   main { padding: 0 .7rem 2rem; }
   .charts { grid-template-columns: 1fr; }
+}
+
+/* ================================================================ screens 4 to 8: the pages of a case (same cards, chips and tables as the rest of the site) */
+.casehead { margin: 0 0 1rem; }
+.casetitle { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }
+.casetitle h1 { margin: 0; font-size: 1.5rem; }
+.casechips { margin: .4rem 0 .6rem; display: flex; flex-wrap: wrap; gap: .3rem; }
+.casechips a.chip { text-decoration: none; color: var(--ink); }
+.subnav { display: flex; flex-wrap: wrap; gap: .3rem; border-bottom: 2px solid var(--line); }
+.subnav a { padding: .45rem .95rem; text-decoration: none; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -2px; font-weight: 600; }
+.subnav a:hover:not(.on):not(.off) { color: var(--brand-2); }
+.subnav a.on { color: var(--brand); border-bottom-color: var(--brand-2); }
+.subnav a.off { opacity: .45; pointer-events: auto; cursor: not-allowed; }
+.empty { text-align: center; padding: 2rem 1rem; }
+button.go.sec { background: #fff; color: var(--brand-2); border: 1px solid var(--brand-2); }
+button.go.sec:hover { background: #eef3ff; }
+button.go.sec.danger { color: var(--bad); border-color: var(--bad); }
+button.go.sec.danger:hover { background: var(--bad-bg); }
+a.go { display: inline-block; text-decoration: none; font-weight: 700; padding: .45rem 1.1rem; border-radius: 8px; background: var(--brand-2); color: #fff; }
+a.go:hover { background: var(--brand); }
+.ok.small { color: var(--ok); font-size: .9rem; margin-top: .4rem; }
+textarea { font: inherit; padding: .45rem .55rem; border: 1px solid var(--line); border-radius: 8px; width: 100%; resize: vertical; color: var(--ink); background: #fff; }
+label.block { display: block; margin: .6rem 0; font-size: .85rem; color: var(--muted); }
+label.block select { display: block; margin-top: .25rem; max-width: 100%; }
+
+/* ---- the approval bar: at the bottom of every page of a case while a proposal waits */
+.barspace { height: 5.2rem; }
+.approvebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: #fff7e6; border-top: 2px solid #f1d3a0; padding: .7rem 1.2rem; display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; box-shadow: 0 -4px 14px rgba(0, 0, 0, .08); }
+
+/* ---- screen 4: the live trace */
+.costbox .coststat { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+.coststat .k { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+.coststat .v { font-size: 1.35rem; font-weight: 700; overflow-wrap: anywhere; }
+.coststat .n { color: var(--muted); font-size: .85rem; }
+.meter { height: 8px; background: #e6ebf3; border-radius: 99px; margin-top: .4rem; overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--brand-2); min-width: 2px; }
+.states { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem .8rem; }
+.states li { display: flex; align-items: center; gap: .4rem; }
+.states li + li::before { content: "→"; color: var(--muted); margin-right: .4rem; }
+.rundiv { margin: 1.2rem 0 .6rem; font-size: 1.05rem; color: var(--brand); }
+.stepcard { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 12px; padding: .8rem 1.1rem; margin-bottom: .7rem; }
+.stepcard.done { border-left-color: #15803d; }
+.stepcard.running { border-left-color: var(--brand-2); }
+.stepcard.stopped { border-left-color: var(--bad); }
+.stephead { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }
+.stepn { display: inline-flex; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: #eef2f9; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; }
+.tools { list-style: none; margin: .6rem 0 0; padding: 0; }
+.tool { border-top: 1px solid var(--line); padding: .5rem 0; }
+.toolhead { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
+.toolhead code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .85rem; background: #eef2f9; padding: .05rem .4rem; border-radius: 5px; overflow-wrap: anywhere; }
+.toolargs { margin-top: .2rem; overflow-wrap: anywhere; }
+.toolerr { color: var(--bad); font-size: .9rem; margin-top: .3rem; }
+.result { background: #0f172a; color: #e2e8f0; padding: .7rem .9rem; border-radius: 8px; max-height: 18rem; overflow: auto; font-size: .78rem; margin: .5rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.blocked { background: var(--bad-bg); border: 1px solid #f3b8b8; color: var(--bad); border-radius: 8px; padding: .4rem .7rem; margin-top: .5rem; font-size: .9rem; }
+.handover { border: 2px solid #f1d3a0; background: #fffaf0; }
+.needform { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: .7rem 1rem; margin: .7rem 0; }
+.needform h3, .optdec h3 { margin: 0 0 .2rem; font-size: 1.05rem; }
+.resumerow { align-items: center; }
+
+/* ---- screen 5: scenarios */
+table.scn td, table.scn th { white-space: normal; }
+table.scn tr.rec td { background: #f0faf3; }
+.charts.two .slot { min-height: 0; }
+.charts.two { margin-top: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.chart .bar.mark { fill: var(--ok); }
+
+/* ---- screen 6: the refinance view */
+.verdicthead { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
+.verdict { font-size: 2rem; font-weight: 800; color: var(--ink); }
+.verdict.ok { color: var(--ok); }
+.verdict.warn { color: var(--warn); }
+.reasons { margin: .5rem 0 1rem; padding-left: 1.2rem; }
+.two { display: grid; gap: 1rem 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+table.costs td { padding: .35rem .5rem; border-bottom: 1px solid var(--line); white-space: normal; }
+table.costs tr.total td { font-weight: 800; border-top: 2px solid var(--ink); border-bottom: 0; }
+.checkrow { border-radius: 10px; padding: .6rem .9rem; margin: 1rem 0; border: 1px solid var(--line); }
+.checkrow.pass { background: var(--ok-bg); border-color: #b6e0c3; }
+.checkrow.fail { background: var(--bad-bg); border-color: #f3b8b8; }
+
+/* ---- screen 7: the explanation, with each figure marked as the engine's */
+.para { margin: 0 0 1.1rem; }
+.paratag { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+.para p { font-size: 1.12rem; line-height: 1.9; margin: .2rem 0 0; }
+.fig { display: inline; background: #eef6ff; border: 1px solid #b9d3f5; border-radius: 7px; padding: 0 .4rem; font-weight: 700; white-space: normal; overflow-wrap: anywhere; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.fig small { margin-left: .3rem; font-size: .62rem; color: var(--ok); text-transform: uppercase; letter-spacing: .03em; font-weight: 700; white-space: nowrap; }
+.fig:focus { outline: 2px solid var(--brand-2); }
+.term { font-weight: 600; }
+.why { border-top: 1px solid var(--line); padding-top: .6rem; margin-top: .6rem; }
+
+/* ---- screen 8: approval */
+.optioncard { border: 1px solid var(--line); border-radius: 12px; padding: .8rem 1rem; background: #fff; }
+.optioncard.rec { border-color: #b6e0c3; background: #f6fcf8; }
+.optgrid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.optdec { margin-top: .5rem; }
+.figs { margin: .3rem 0 0; display: grid; gap: .25rem; }
+.figs > div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px dotted var(--line); padding: .15rem 0; }
+.figs dt { color: var(--muted); }
+.figs dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.confirmbox { border: 2px solid var(--brand-2); border-radius: 12px; padding: .8rem 1rem; margin-top: 1rem; background: #f5f8ff; }
+.decide .row { margin-top: .5rem; }
+.recorded { border: 2px solid #b6e0c3; background: #f6fcf8; }
+
+@media (max-width: 640px) {
+  .casetitle h1 { font-size: 1.25rem; }
+  .approvebar { padding: .6rem .8rem; }
+  .barspace { height: 7rem; }
+  .verdict { font-size: 1.6rem; }
+  .para p { font-size: 1.02rem; }
+  .figs > div { flex-direction: column; gap: 0; }
+  .figs dd { text-align: left; }
 }
