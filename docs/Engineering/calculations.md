@@ -93,7 +93,7 @@ Loans are ranked by the **yearly return** of putting the money into each one aft
 charge = amount prepaid (or outstanding for foreclosure) × allowed % ;   GST = 18% of the charge
 ```
 
-Example (DC03): prepaying ₹1,00,000 at a contract charge of 3.5% costs ₹3,500.00 plus ₹630.00 GST = ₹4,130.00. GST at 18% applies to processing fees and to prepayment or foreclosure charges; other one-time charges (legal, valuation, stamp duty) are taken as given. R8 is marked "secondary sources only" until a CBIC notification is checked (D-026).
+The amount of a prepayment is all the money the person spends, charge included (D-054): the charge and its GST are taken out of it and the rest reaches the loan. Example (DC03): prepaying ₹1,00,000 at a contract charge of 3.5% costs ₹3,966.19 (3.5% of ₹96,033.80 is ₹3,361.18, plus ₹605.01 GST) and ₹96,033.80 reaches the loan. (A charge of 3.5% on ₹1,00,000 would be ₹3,500.00 plus ₹630.00 GST = ₹4,130.00.) GST at 18% applies to processing fees and to prepayment or foreclosure charges; other one-time charges (legal, valuation, stamp duty) are taken as given. R8 is marked "secondary sources only" until a CBIC notification is checked (D-026).
 
 ## Refinancing
 

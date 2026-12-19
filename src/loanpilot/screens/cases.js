@@ -26,7 +26,7 @@
       const c = d.case, nav = L.caseNav(c, d.extra);
       return `<div class="casehead">
         <div class="casetitle"><div><div class="muted small">Case ${esc(c.case_id)} · ${esc(F.words(c.event_type))}</div><h1>${esc(L.eventLabel(c))}</h1></div><div>${badge(c.state)}</div></div>
-        <p class="casechips"><a class="chip" href="#/portfolio/${esc(c.borrower_id)}">Borrower ${esc(c.borrower_id)}</a>${c.loan_id ? `<a class="chip" href="#/loan/${esc(c.loan_id)}">Loan ${esc(c.loan_id)}</a>` : ''}
+        <p class="casechips"><a class="chip" href="#/portfolio/${esc(c.borrower_id)}">Borrower ${esc(c.borrower_id)}</a>${c.loan_id ? `<a class="chip" href="#/loan/${esc(c.loan_id)}">Loan ${esc(c.loan_id)}</a><a class="chip" href="#/rules/${esc(c.loan_id)}">Rules for ${esc(c.loan_id)}</a>` : ''}
           ${d.mode === 'demo' ? '<span class="chip warn" title="No AI key is set: the agents run on a scripted stand-in. Every figure still comes from the engine.">Demo mode</span>' : '<span class="chip ok">Live AI</span>'}</p>
         <nav class="subnav" aria-label="This case">${nav.map((i) => i.enabled
           ? `<a href="${esc(i.href)}" class="${i.key === active ? 'on' : ''}"${i.key === active ? ' aria-current="page"' : ''}>${esc(i.label)}</a>`
@@ -212,6 +212,23 @@
           <td>${o.affordability ? `<span class="badge ${o.affordability === 'ok' ? 'ok' : o.affordability === 'stretched' ? 'warn' : 'bad'}">${esc(F.words(o.affordability))}</span>` : '<span class="muted">not checked</span>'}${o.note ? `<div class="muted small">${esc(o.note)}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
     }
 
+    /* Prepay or invest, side by side: the engine's two end values and what prepaying does, with the person's own expected return shown beside them. */
+    function prepayOrInvest(c, i) {
+      const x = c.comparison;
+      return `<div class="panel"><h2>Prepay or invest: side by side</h2>
+        <p>The expected return is <strong>${F.pct(c.assumed_return_pct)} a year, ${esc(c.return_basis)}</strong>. That is the figure you gave; LoanPilot did not choose it, and it is not a promise.</p>
+        <div class="two"><div><h3>If you prepay ${F.inr(x.usable)} on ${esc(c.loan_id)}</h3><table class="costs"><tbody>
+            ${costLine('Charge for prepaying', x.charge)}${costLine('Interest saved', x.interest_saved)}<tr><td>Months saved</td><td class="num">${F.plain(x.months_saved)}</td></tr>
+            <tr class="total"><td>What you have at the end of the loan</td><td class="num">${F.inr(x.prepay_value)}</td></tr></tbody></table>
+            <p class="muted small">The freed-up EMI is invested at the same return once the loan is over.</p></div>
+          <div><h3>If you invest ${F.inr(x.usable)} instead</h3><table class="costs"><tbody>
+            <tr><td>Time to grow</td><td class="num">${F.months(x.horizon_months)}</td></tr>
+            <tr class="total"><td>What you have at the end of the loan</td><td class="num">${F.inr(x.invest_value)}</td></tr></tbody></table>
+            <p class="muted small">The loan keeps running as it is.</p></div></div>
+        <h3>The two end values</h3><div class="slot" data-chart="pvi-${i}"></div>
+        <p class="muted small">Both are valued at the end of the loan as it stands today (after ${F.months(x.horizon_months)}). The page does not pick one for you: you decide.</p></div>`;
+    }
+
     async function scenarios(id) {
       env.loading('the case');
       const d = await loadCase(id), x = d.extra || {};
@@ -228,13 +245,16 @@
           ${choices.length > 1 ? `<div class="charts two"><div><h3>Interest to pay</h3><div class="slot" data-chart="choice-interest"></div></div><div><h3>Months left</h3><div class="slot" data-chart="choice-months"></div></div></div>` : ''}</div>` : ''}
         ${whatIf.length ? `<div class="panel"><h2>What if things change</h2><p class="muted small">The base case first, then each change measured against it.</p>${scenarioTable(whatIf, [], true)}
           ${whatIf.length > 1 ? `<div class="charts two"><div><h3>Interest to pay</h3><div class="slot" data-chart="wi-interest"></div></div><div><h3>Months left</h3><div class="slot" data-chart="wi-months"></div></div></div>` : ''}</div>` : ''}
+        ${(sc.comparisons || []).map((c, i) => prepayOrInvest(c, i)).join('')}
         ${(sc.warnings || []).map((w) => `<div class="notice warn">⚠ ${esc(w)}</div>`).join('')}
         ${(sc.failed || []).length ? `<div class="notice"><strong>Not priced:</strong><ul>${sc.failed.map((f) => `<li>${esc(f[0])}: ${esc(f[1])}</li>`).join('')}</ul></div>` : ''}
         ${(sc.assumptions || []).length ? `<div class="panel"><h2>What this assumes</h2><ul>${sc.assumptions.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>` : ''}`);
       const draw = () => {
-        const set = (key, html) => { const el = document.querySelector(`[data-chart="${key}"]`); if (el) { C.size(el.clientWidth); el.innerHTML = html; } };
-        if (choices.length > 1) { set('choice-interest', bars(choices, 'total_interest', 'Interest to pay, per option', F.inr)); set('choice-months', bars(choices, 'months', 'Months left, per option', (v) => F.months(v))); }
-        if (whatIf.length > 1) { set('wi-interest', bars(whatIf, 'total_interest', 'Interest to pay, per scenario', F.inr)); set('wi-months', bars(whatIf, 'months', 'Months left, per scenario', (v) => F.months(v))); }
+        /* each chart is drawn at the real width of its own box: the size is set first, then the chart is built */
+        const set = (key, build) => { const el = document.querySelector(`[data-chart="${key}"]`); if (el) { C.size(el.clientWidth); el.innerHTML = build(); } };
+        if (choices.length > 1) { set('choice-interest', () => bars(choices, 'total_interest', 'Interest to pay, per option', F.inr)); set('choice-months', () => bars(choices, 'months', 'Months left, per option', (v) => F.months(v))); }
+        (sc.comparisons || []).forEach((c, i) => set(`pvi-${i}`, () => C.hbars([{ label: 'Prepay', value: c.comparison.prepay_value, text: F.inr(c.comparison.prepay_value) }, { label: 'Invest', value: c.comparison.invest_value, text: F.inr(c.comparison.invest_value) }], 'Prepay against invest')));
+        if (whatIf.length > 1) { set('wi-interest', () => bars(whatIf, 'total_interest', 'Interest to pay, per scenario', F.inr)); set('wi-months', () => bars(whatIf, 'months', 'Months left, per scenario', (v) => F.months(v))); }
       };
       draw();
       env.onResize(draw);
@@ -300,6 +320,15 @@
         ${(t.reasons || []).length ? `<ul>${t.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}</div>`).join('');
     }
 
+    /* Which loan to pay down first: the engine's own ranking of the loans, best first, with its figures (the return a year is after the charge). */
+    function rankingTable(rows) {
+      if (!rows || !rows.length) return '';
+      return `<div class="table-wrap"><table class="scn"><thead><tr><th>#</th><th>Loan</th><th class="num">Return a year</th><th class="num">Charge</th><th class="num">Interest saved</th><th class="num">Money that goes in</th></tr></thead><tbody>
+        ${rows.map((r, n) => `<tr><td>${n + 1}</td><td><a href="#/loan/${esc(r.loan_id)}">${esc(r.loan_id)}</a> <a class="small" href="#/rules/${esc(r.loan_id)}">rules</a>${r.flagged ? ` <span class="chip warn">${esc(r.flagged)}</span>` : ''}</td>
+          <td class="num">${F.pct(r.figures.return_pct)}</td><td class="num">${F.inr(r.figures.charge)}</td><td class="num">${F.inr(r.figures.interest_saved)}</td><td class="num">${F.inr(r.figures.prepaid)}</td></tr>`).join('')}</tbody></table></div>
+        <p class="muted small">The engine ranks the loans by what each rupee earns by paying that loan down, after any charge. When two loans are within 0.10 points of each other, the one with no charge goes first. The first one is the recommendation.</p>`;
+    }
+
     async function explanation(id) {
       env.loading('the case');
       const d = await loadCase(id), x = d.extra || {}, c = d.case;
@@ -316,7 +345,7 @@
         ${(x.notes || []).length ? `<div class="panel"><h2>Worth knowing</h2><ul>${x.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
         ${(x.assumptions || []).length ? `<div class="panel"><h2>What this assumes</h2><ul>${x.assumptions.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>` : ''}
         ${planner ? `<div class="panel"><h2>Why this is recommended</h2>${planner.goal_note ? `<p>${esc(planner.goal_note)}</p>` : `<p>Goal: ${esc(planner.goal)}.</p>`}
-          ${planner.items.map((i) => `<div class="why"><strong>${esc(i.title)}</strong><div>Recommended: ${esc(i.recommended)}</div>${i.reasons.length ? `<ul>${i.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+          ${planner.items.map((i) => `<div class="why"><strong>${esc(i.title)}</strong><div>Recommended: ${esc(i.recommended)}</div>${rankingTable(i.ranking)}${i.reasons.length ? `<ul>${i.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
             ${i.would_change_if.length ? `<div class="muted small">What would change it:</div><ul>${i.would_change_if.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
             ${i.close_with.length ? `<div class="muted small">Close in total cost: ${i.close_with.map(esc).join('; ')}.</div>` : ''}</div>`).join('')}
           ${planner.rule_notes.length ? `<div class="notice warn"><strong>Rule flags for you</strong> (flags, not legal findings):<ul>${planner.rule_notes.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></div>` : ''}</div>` : ''}

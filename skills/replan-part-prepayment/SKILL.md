@@ -25,9 +25,9 @@ description: Show the effect of a part-prepayment both ways: keep the EMI and sh
 
 ## Steps
 
-1. Check the amount is less than the balance (closing the loan is a foreclosure, handled separately).
+1. Check the prepaid amount (the amount less the charge) is less than the balance (closing the loan is a foreclosure, handled separately).
 2. Take the charge and lock-in from the rule-checked loan position (skill 37), never from the raw contract. If the rules keep the loan in a lock-in, refuse.
-3. New balance = balance − amount.
+3. The amount is all the money the person spends, charge included (D-054): the charge and its GST are taken out of it, and what is left (the prepaid amount) reaches the loan. New balance = balance − prepaid amount.
 4. **Reduce tenure:** keep the EMI; new months left; interest saved.
 5. **Reduce EMI:** keep months left; new EMI; interest saved.
 6. Net saving for each = interest saved − prepayment charge.

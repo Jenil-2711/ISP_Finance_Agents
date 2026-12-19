@@ -505,7 +505,7 @@ def test_the_same_loan_order_question_asked_two_ways_is_one_decision(tmp_path, s
                                             rec("d1", "d1.1"), go(EXPLAINER), say()])
     out = session.run("p")
     assert [d.id for d in session.book.decisions] == ["d1"] and out.status == "ready"
-    assert "₹300000" in session.book.decisions[0].title  # the amount is in the title
+    assert "₹3,00,000" in session.book.decisions[0].title  # the amount is in the title
 
 
 def test_the_agents_own_refused_attempts_are_not_shown_as_failures(tmp_path, svc):

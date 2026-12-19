@@ -2,7 +2,7 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Sat 19 Dec 2026. Tests: 1,196 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Sat 19 Dec 2026. Tests: 1,235 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
@@ -116,6 +116,14 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 - [x] Hand-over shown on the trace: why it stopped, a form for the expected return or the lender's fee, Resume; the shared bar has a Trace item
 - [x] 24 new tests (1,196 in all); browser check `scripts/check_case_screens.js`: 1,269 checks at eight sizes from 320 px wide to 1920, every kind of case (switch, stay, negotiate, wait, rate change, bonus, income, loan order, hand-over, cost cap, bad text), the decision flows, a live slow trace with a dropped connection, odd streams; `scripts/check_screens.js` updated (88 checks)
 
+## L7 Demo cases and screen 10 (19 Dec)
+- [x] **All eight demo cases run end to end through the app** (the real backend, agents, engine, database and live trace, on the demo model) and are **stored together in `demo-cases/`**: one folder per case (story, steps to click, the engine's figures, `record.json`, 8 to 10 screenshots) plus an index; each ends "waiting for approval" (D-053)
+- [x] Screen 10, the rules panel (`#/rules/<loan>`, a Rules item in the top bar, a chip in every case header): what the rules allow against what the contract says, the rule that decided it, the contract terms the rules do not allow (DC08: three break R5), every rule with its verification status
+- [x] Found by running the cases and fixed: prepay-or-invest was never shown (now side by side on the Scenarios page); the which-loan-first ranking was not shown (now on the Explanation page); a which-loan-first question with no amount ended in an "unexpected problem" instead of asking for the amount; amounts showed as "₹100000.0" in titles; the demo's sentence read "Pay down put the money into…"; scenario charts were drawn at the wrong width (tiny text on a phone); the top bar wrapped badly between 770 and 1280 px wide
+- [x] Tests: `tests/demo_cases` re-runs every case and compares it with its stored record, and checks what each case must show; `scripts/check_demo_cases.js` drives each case through the website (picker, Events box, trace, every page, the rules panel) at four sizes and compares what the app saved with the record
+- [x] **One meaning of a prepayment's amount in every tool** (D-054, the owner agreed): all the money spent, charge included; `replan_part_prepayment` now takes the charge out of the amount, so DC03 shows one charge (₹3,966.19) everywhere; skill 22, the calculations doc and the DC03 figures in the docs were updated
+- [x] DC07 keeps the owner's ₹1,00,000 (16.86%, the free home loan ranks before the car loan within 0.10 points); the plan's 15.65% is for ₹3,00,000 into each loan, and `docs/demo-cases.md` says so
+
 ## L3 Document Reader (agent 1)
 - [x] 3.1 Dataset v1.1: 60 sample sanction letters (not 58: the data has 60), with checksums and tests
 - [x] 3.2 and 3.3 Difficult and adversarial letters: missing field, two loans, hidden instruction, not a loan, corrupt, empty, scanned (307 cases, built in code)
@@ -156,11 +164,12 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 
 ## Sun 20 Dec: L6 and L7
 - [x] Screens 4 to 8 (live agent trace, scenarios, refinance view, explanation panel, approval): done 19 Dec (see Completed)
-- [ ] 7.1 to 7.4 Demo cases DC01 to DC04 end to end
+- [x] 7.1 to 7.4 Demo cases DC01 to DC04 end to end: done 19 Dec (see Completed)
 
 ## Mon 21 Dec: finish the build (code complete 23:00)
-- [ ] Screens 10 to 12 (rules panel, error states, disclaimer on every page); the upload screen joined to the rest
-- [ ] 7.5 to 7.8 Demo cases DC05 to DC08 (DC06 per D-038)
+- [x] Screen 10 (rules panel): done 19 Dec (see Completed)
+- [ ] Screens 11 and 12 as pages of their own (the hand-over states are already on the trace page and the disclaimer is in every footer; decide whether anything more is needed)
+- [x] 7.5 to 7.8 Demo cases DC05 to DC08 (DC06 per D-038): done 19 Dec (see Completed)
 - [ ] 7.9 Monitor run over all 1,000 borrowers; 7.10 demo script (8 minutes or less)
 
 ## Tue 22 Dec: buffer, close, freeze (hard deadline 18:00)

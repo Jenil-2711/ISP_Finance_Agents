@@ -64,7 +64,9 @@ flowchart LR
 | Backend for all agents, live trace, storage, and the labelled demo model for when no AI key is set | `backend/` (one app, with the Document Reader's routes) | Built |
 | Screens 1 to 3 (portfolio, loan detail, event simulator) at `/`, and screen 9 (upload and confirm) at `/upload`; every page lives in one folder | `screens/` | Built (D-050) |
 | Screens 4 to 8 (trace, scenarios, refinance, explanation, approval; separate pages with a shared case header, D-052) | `screens/` (`cases.js`, `case-logic.js`) | Built |
-| Screens 10 to 12 | `screens/` | To build |
+| Screen 10 (rules panel at `#/rules/<loan>`) | `screens/app.js`, `GET /api/rules/{loan}` | Built (D-053) |
+| Screens 11 and 12 as separate pages | `screens/` | To build (the hand-over states are on the trace page, the disclaimer is in the footer of every page) |
+| The eight demo cases, run end to end and stored together | `demo-cases/`, `demo_cases.py` | Built (D-053) |
 
 ## Parts and their contracts
 
@@ -115,7 +117,7 @@ Typical routes, fixed per event in the orchestrator (D-049): `rate_change` is Mo
 `new → analysing → waiting_for_approval → approved | changed | rejected`; any step can become `handed_over` (and resume), or `failed`. Rules enforced in code: only a person can decide; a proposal whose numbers did not verify cannot be approved; a change needs a shown option or a reason; a rejection needs a reason; a decision is final.
 
 ### 7. Live trace events (what the screen shows as agents work)
-Each runtime event is one JSON object: `{ "run_id", "case_id", "kind", ... }` with `kind` one of `model_call`, `tool_call` (tool, arguments), `tool_result` (tool, result), `tool_error`, `blocked` (a hidden instruction was stopped), `answer` (text, cost), plus `case_state` (from, to, by) and `cost` (after every step: `currency` "rupees", `run_total`, `day_total`, `cap_per_run`, `cap_per_day`; the prices are placeholders, D-051). Sent to the browser as server-sent events. A proposal also saves what screens 5 to 7 show (`scenarios`, `monitor`, `planner`, `paragraph_parts`, `figures`, `tries`) and a hand-over saves `handover` (why it stopped, what is needed, checkpoint) with `needs` (`investment_return`, `conversion_fee`, `event_detail` or `other`), so a page can be reopened later and shows only the engine's own figures.
+Each runtime event is one JSON object: `{ "run_id", "case_id", "kind", ... }` with `kind` one of `model_call`, `tool_call` (tool, arguments), `tool_result` (tool, result), `tool_error`, `blocked` (a hidden instruction was stopped), `answer` (text, cost), plus `case_state` (from, to, by) and `cost` (after every step: `currency` "rupees", `run_total`, `day_total`, `cap_per_run`, `cap_per_day`; the prices are placeholders, D-051). Sent to the browser as server-sent events. A proposal also saves what screens 5 to 7 show (`scenarios`, `monitor`, `planner`, `paragraph_parts`, `figures`, `tries`). A bonus case also saves `scenarios.comparisons` (prepay or invest, as the engine gave it, with the person's own return) and a which-loan-first decision saves `planner.items[].ranking` (the engine's own order and figures). A hand-over saves `handover` (why it stopped, what is needed, checkpoint) with `needs` (`investment_return`, `conversion_fee`, `event_detail` or `other`), so a page can be reopened later and shows only the engine's own figures.
 
 ### 8. Backend endpoints (one FastAPI app)
 
@@ -133,7 +135,7 @@ Each runtime event is one JSON object: `{ "run_id", "case_id", "kind", ... }` wi
 | `POST /api/read`, `/api/read-text`, `/api/read-sample/{sample}`, `/api/demo/{kind}` | The Document Reader screen: read a letter (built) |
 | `POST /api/{session}/edit`, `check`, `carry-on`, `confirm`, `cancel` | The borrower's confirmation (built) |
 | `POST /api/facts/conversion-fee`, `/api/facts/investment-return` | The person gives a value only they can give |
-| `GET /api/rules/{loan_id}` | Rules that apply, with each rule's verification status |
+| `GET /api/rules/{loan_id}` | The rules panel (screen 10): the loan's category, what the rules allow, the contract's terms, the contract terms the rules do not allow, and every rule with its verification status |
 | `GET /api/health` | Mode (live AI or demo reader) and cost so far |
 
 ### 9. Screens (12)

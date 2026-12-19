@@ -119,11 +119,53 @@
         <div><h2>Interest against principal</h2><div class="slot" id="chart-split"></div></div>
         <div><h2>EMI against tenure</h2><div class="slot" id="chart-tenure"></div></div>
       </div>
-      <p class="muted small">${F.esc(ch.assumption)} Rule category: ${F.esc(l.rule_category)}.</p>
+      <p class="muted small">${F.esc(ch.assumption)} Rule category: ${F.esc(l.rule_category)}. <a href="#/rules/${F.esc(id)}">See the rules for this loan →</a></p>
       <p><a href="#/events/${F.esc(owner)}">Simulate an event for this borrower →</a></p>`);
     state.charts = { ch, startLabel: F.date(l.sanction_date) };
     drawCharts();
     onResize(drawCharts);
+  }
+
+  // ---------------------------------------------------------------- screen 10: the rules panel
+  async function rulesView(id) {
+    Shell.setLoan(id);
+    loading(`the rules for ${id}`);
+    const [r, d] = await Promise.all([api(`/api/rules/${encodeURIComponent(id)}`), api(`/api/loans/${encodeURIComponent(id)}`)]);
+    const l = d.loan, a = r.allowed, c = r.contract, owner = l.borrower_id;
+    if (Shell.state.borrower !== owner) Shell.setBorrower(owner);
+    Shell.update({ active: 'rules', borrower: owner, loan: id });
+    const lock = (months) => (String(months) === '0' ? 'none' : `${months} months`);
+    const status = (st) => `<span class="chip ${st === 'verified' ? 'ok' : 'warn'}">${F.esc(st)}</span>`;
+    const breaches = r.breaches;
+    const flag = breaches.length
+      ? `<div class="notice bad"><strong>${breaches.length === 1 ? 'One term in the contract is' : `${F.plain(breaches.length)} terms in the contract are`} not allowed by the rules.</strong> These are flags for you, not legal findings. The plans use what the rules allow, not what the contract says.</div>`
+      : '<div class="notice ok"><strong>Nothing in the contract goes against the rules.</strong> The charges and lock-in it states are ones the rules allow for this loan.</div>';
+    show(`<p><a href="#/loan/${F.esc(id)}">← Loan ${F.esc(id)}</a></p>
+      <h1>Rules for ${F.esc(id)} · ${F.esc(F.words(l.loan_type))} loan</h1>
+      <p><span class="chip">${F.esc(F.words(l.rate_type))} rate</span><span class="chip">${r.nbfc_layer ? `NBFC · ${F.esc(r.nbfc_layer)}` : F.esc(F.words(r.lender_type))}</span><span class="chip">Lender ${F.esc(r.lender_id)}</span>
+        <span class="chip">Sanctioned ${F.esc(F.date(l.sanction_date))} for ${F.inr(l.sanctioned_amount)}</span></p>
+      <p class="muted">Which RBI rule applies to this loan, what it allows, and how sure we are about the rule. Category: ${F.esc(r.category)}.</p>
+      ${flag}
+      <div class="rulegrid">
+        <div class="panel"><h2>What the rules allow</h2>
+          <div class="rrow"><span>Part-prepayment charge</span><strong>${F.pct(a.part_prepayment_pct)}</strong></div>
+          <div class="rrow"><span>Foreclosure charge</span><strong>${F.pct(a.foreclosure_pct)}</strong></div>
+          <div class="rrow"><span>Lock-in</span><strong>${a.lock_in_end ? `until ${F.esc(F.date(a.lock_in_end))}` : 'none'}</strong></div>
+          <p class="muted small">${F.esc(a.reason)}</p></div>
+        <div class="panel"><h2>What the contract says</h2>
+          <div class="rrow"><span>Part-prepayment charge</span><strong>${F.pct(c.part_prepayment_charge_pct)}</strong></div>
+          <div class="rrow"><span>Foreclosure charge</span><strong>${F.pct(c.foreclosure_charge_pct)}</strong></div>
+          <div class="rrow"><span>Lock-in</span><strong>${F.esc(lock(c.lock_in_months))}</strong></div>
+          <p class="muted small">From the loan's own papers.</p></div>
+      </div>
+      <div class="panel"><h2>The rule that decided this</h2>
+        ${a.rules.map((x) => `<div class="rulecard"><div><span class="chip">${F.esc(x.rule_id)}</span> ${status(x.status)}</div><p>${F.esc(x.text)}</p></div>`).join('')}</div>
+      ${breaches.length ? `<div class="panel"><h2>Contract terms the rules do not allow</h2>
+        ${breaches.map((b) => `<div class="rulecard breach"><div><strong>${F.esc(b.term)}</strong></div><div class="muted small">Rule ${F.esc(b.rule_id)} ${status(b.status)}</div><p>${F.esc(b.detail)}</p></div>`).join('')}</div>` : ''}
+      <div class="panel"><h2>All the rules, and how sure we are</h2>
+        ${r.rules.map((x) => `<div class="rulecard${x.used_for_this_loan ? ' used' : ''}"><div><span class="chip">${F.esc(x.rule_id)}</span> ${status(x.status)} ${x.used_for_this_loan ? '<span class="chip">used for this loan</span>' : ''}</div><p>${F.esc(x.text)}</p></div>`).join('')}
+        <p class="muted small">"Verified" means checked against the official RBI text. "Secondary sources only" means the rule comes from lenders' and tax sites, and an official notification is still to be checked.</p></div>
+      <p><a href="#/events/${F.esc(owner)}">Simulate an event for this borrower →</a></p>`);
   }
 
   /* The charts are drawn at the real width of their box, so text is its true size on a laptop and on a phone. */
@@ -221,6 +263,7 @@
     home: () => home(),
     portfolio: (id) => portfolio(id),
     loan: (id) => loanView(id),
+    rules: (id) => rulesView(id),
     events: (id) => events(id),
     trace: (id) => Cases.trace(id),
     scenarios: (id) => Cases.scenarios(id),

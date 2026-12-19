@@ -213,12 +213,14 @@ def test_the_bars_links_follow_the_borrower_and_the_loan_and_mark_the_page():
       const none={borrower:null,loan:null,case:null,active:'home'}, b={borrower:'B0005',loan:null,case:null,active:'portfolio'}, l={borrower:'B0005',loan:'LN00005',case:null,active:'loan'}, up={borrower:'B0005',loan:'LN00005',case:'CASE-0003',active:'upload'};
       console.log(JSON.stringify([S.navItems(none),S.navItems(b),S.navItems(l),S.navItems(up),S.navItems({borrower:'B0005',loan:null,case:null,active:'events'}),S.navItems({borrower:'B0005',loan:null,case:'CASE-0003',active:'case'})]))""")
     none, b, l, up, ev, case = out
-    assert none == [["Portfolio", "/#/", True], ["Loan", None, False], ["Events", None, False], ["Trace", None, False], ["Upload a letter", "/upload", False]]  # nothing to open yet: only the portfolio list and the upload screen
-    assert b == [["Portfolio", "/#/portfolio/B0005", True], ["Loan", None, False], ["Events", "/#/events/B0005", False], ["Trace", None, False], ["Upload a letter", "/upload", False]]
-    assert l[1] == ["Loan", "/#/loan/LN00005", True] and l[0][2] is False
-    assert up[4] == ["Upload a letter", "/upload", True] and up[1] == ["Loan", "/#/loan/LN00005", False] and up[3] == ["Trace", "/#/trace/CASE-0003", False]  # screen 9 keeps the loan and the case you were on, and is the marked page
-    assert ev[2] == ["Events", "/#/events/B0005", True]
-    assert case[3] == ["Trace", "/#/trace/CASE-0003", True]  # every case page marks Trace
+    assert none == [["Portfolio", "/#/", True], ["Loan", None, False], ["Rules", None, False], ["Events", None, False], ["Trace", None, False], ["Upload a letter", "/upload", False]]  # nothing to open yet: only the portfolio list and the upload screen
+    assert b == [["Portfolio", "/#/portfolio/B0005", True], ["Loan", None, False], ["Rules", None, False], ["Events", "/#/events/B0005", False], ["Trace", None, False], ["Upload a letter", "/upload", False]]
+    assert l[1] == ["Loan", "/#/loan/LN00005", True] and l[0][2] is False and l[2] == ["Rules", "/#/rules/LN00005", False]
+    assert up[5] == ["Upload a letter", "/upload", True] and up[1] == ["Loan", "/#/loan/LN00005", False] and up[4] == ["Trace", "/#/trace/CASE-0003", False]  # screen 9 keeps the loan and the case you were on, and is the marked page
+    assert ev[3] == ["Events", "/#/events/B0005", True]
+    assert case[4] == ["Trace", "/#/trace/CASE-0003", True]  # every case page marks Trace
+    rules = node("const S=require('./shell.js'); console.log(JSON.stringify(S.navItems({borrower:'B0008',loan:'LN00010',case:null,active:'rules'})))")
+    assert rules[2] == ["Rules", "/#/rules/LN00010", True] and sum(1 for _, _, on in rules if on) == 1  # the rules panel marks Rules
     for items in out:  # every link goes to a page that exists: the home page (with a hash route) or the upload screen
         assert all(href is None or href == "/upload" or href.startswith("/#/") for _, href, _ in items)
         assert sum(1 for _, _, on in items if on) <= 1  # at most one page is marked

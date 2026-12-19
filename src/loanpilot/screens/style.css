@@ -191,3 +191,17 @@ table.costs tr.total td { font-weight: 800; border-top: 2px solid var(--ink); bo
   .figs > div { flex-direction: column; gap: 0; }
   .figs dd { text-align: left; }
 }
+
+/* screen 10: the rules panel */
+.rulegrid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.rulegrid .panel { margin-bottom: 0; }
+.rrow { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.rrow strong { white-space: nowrap; }
+.rulecard { padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.rulecard:last-of-type { border-bottom: 0; }
+.rulecard p { margin: .4rem 0 0; line-height: 1.55; overflow-wrap: anywhere; }
+.rulecard.used { background: #f3f8ff; border-radius: 8px; padding: .6rem .7rem; }
+.rulecard.breach strong { overflow-wrap: anywhere; }
+@media (max-width: 700px) { .rulegrid { grid-template-columns: 1fr; } }
+
+.panel .slot[data-chart^="pvi-"] { min-height: 0; }

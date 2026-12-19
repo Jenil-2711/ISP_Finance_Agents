@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from ...engine.affordability import FLAGGED
 from ...engine.replan import Option
+from ...money import inr
 
 LOWEST_COST, LOWEST_EMI, FINISH_SOONER = "lowest total cost", "lowest EMI", "finish sooner"
 GOALS = (LOWEST_COST, LOWEST_EMI, FINISH_SOONER)
@@ -32,6 +33,14 @@ class Candidate:
     def flagged(self) -> str | None:
         """Why the engine flags this option, or None. A flagged option is never recommended."""
         return f"the engine marks it {self.affordability}" + (f" ({self.note})" if self.note else "") if self.affordability in FLAGGED else None
+
+
+def rupees(value) -> str:
+    """₹ with Indian digit grouping for a title (formatting only; an amount that is not in whole paise is shown as it came)."""
+    try:
+        return inr(value)
+    except ValueError:
+        return f"₹{value}"
 
 
 @dataclass(frozen=True)
@@ -125,7 +134,7 @@ class DecisionBook:
         note = f"the amount is more than the liquid savings of ₹{result['liquid_savings']}" if short else ""
         cands = tuple(Candidate(f"{did}.{n}", f"put the money into {r['loan_id']}", {k: v for k, v in r.items() if k != "loan_id"},
                                 "not affordable" if short else None, note, r["loan_id"]) for n, r in enumerate(ranked, 1))
-        d = Decision(did, f"Which loan to pay down first, for {borrower_id}, with ₹{amount}", "prepayment_order", cands, skipped, tuple(c.id for c in cands))
+        d = Decision(did, f"Which loan to pay down first, for {borrower_id}, with {rupees(amount)}", "prepayment_order", cands, skipped, tuple(c.id for c in cands))
         self.decisions.append(d)
         return d
 

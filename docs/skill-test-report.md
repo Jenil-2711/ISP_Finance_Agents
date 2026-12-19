@@ -10,7 +10,7 @@ Made by `python scripts/test_each_skill.py` on 2026-12-19. Each skill's tests ru
 | Skills waiting for the AI model or the interface | 7 (no code yet, so nothing to test) |
 | First review findings, tested on their own | 22 of 22 pass |
 | Second review findings, tested on their own | 18 of 18 pass |
-| Whole test suite | 1196 of 1196 pass |
+| Whole test suite | 1239 of 1239 pass |
 
 ## Each skill
 
@@ -56,7 +56,7 @@ Tests = test functions linked to the skill in `tests/skill_map.py`. Cases = test
 | # | Skill | Done by | Tests | Cases passed | Result |
 |---|---|---|---|---|---|
 | 21 | Re-plan after a rate change | Code | 8 | 8/8 | ✅ pass |
-| 22 | Re-plan after a part-prepayment | Code | 5 | 6/6 | ✅ pass |
+| 22 | Re-plan after a part-prepayment | Code | 6 | 7/7 | ✅ pass |
 | 23 | Compare prepaying with investing | Code | 7 | 7/7 | ✅ pass |
 | 24 | Re-plan after income drops | Code | 1 | 1/1 | ✅ pass |
 | 25 | Re-plan after income rises | Code | 3 | 3/3 | ✅ pass |

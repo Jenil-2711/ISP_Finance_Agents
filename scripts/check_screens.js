@@ -72,7 +72,8 @@ const results = []; const note = (ok, what, extra = '') => { results.push([ok, w
     note(true, `${name}: starting a case opens its live trace`);
     await page.waitForFunction(() => /Waiting for your approval/.test(document.body.innerText), null, { timeout: 60000 });
     await page.locator('.subnav a', { hasText: 'Approval' }).click();
-    await page.waitForFunction(() => /keep the end date, raise the EMI/.test(document.querySelector('main').innerText), null, { timeout: 20000 });  // the page itself, not the bar at the bottom
+    await page.waitForURL(/#\/approval\/CASE-/);
+    await page.waitForSelector('main button:has-text("Approve")', { timeout: 20000 });  // the approval page itself has drawn (the bar at the bottom of other pages has no such button)
     const c = await page.locator('main').innerText();
     note(c.includes('Waiting for your approval') && c.includes('keep the end date, raise the EMI'), `${name}: a case ran to the approval and recommends "keep the end date, raise the EMI"`);
     await page.screenshot({ path: `${OUT}/${name}-5-case.png`, fullPage: true });
@@ -106,7 +107,7 @@ const results = []; const note = (ok, what, extra = '') => { results.push([ok, w
     // the bar and footer every screen shares
     await page.goto(BASE + '/#/loan/LN00005'); await page.waitForSelector('svg.chart');
     const navItems = await page.locator('.lp-top nav a').allInnerTexts();
-    note(navItems.join('|') === 'Portfolio|Loan|Events|Trace|Upload a letter', `${name}: the bar has Portfolio, Loan, Events, Trace and Upload a letter`, navItems.join('|'));
+    note(navItems.join('|') === 'Portfolio|Loan|Rules|Events|Trace|Upload a letter', `${name}: the bar has Portfolio, Loan, Rules, Events, Trace and Upload a letter`, navItems.join('|'));
     note((await page.locator('.lp-top nav a.on').innerText()) === 'Loan', `${name}: the active page is marked (Loan)`);
     note((await page.locator('#lp-foot').innerText()).includes('Demo mode') && (await page.locator('#lp-foot').innerText()).includes('not financial advice'), `${name}: the footer shows the disclaimer and the mode`);
     await page.locator('.lp-top nav a', { hasText: 'Upload a letter' }).click();

@@ -90,7 +90,10 @@ class DemoModel:
             amount = re.search(r"Amounts the person named \(rupees\): ([\d.]+)", text)
             if step == 0:
                 return call("prioritise_prepayment", borrower_id=borrower, amount=float(amount.group(1)) if amount else 1)
-            result = json.loads(messages[2]["content"][0]["content"])
+            try:
+                result = json.loads(messages[2]["content"][0]["content"])
+            except ValueError:  # the tool refused (for example no amount was named): stop here and let the real refusal become the hand-over
+                return say("")
             if step == 1:
                 return call("record_recommendation", decision_id=result["decision_id"], option_id=result["options"][0]["option_id"], reasons=["It is the engine's first choice."])
             return [None, None, call("choose_next_step", next_step=self._planner_next(), reason="the recommendation is recorded"), say("done")][step]

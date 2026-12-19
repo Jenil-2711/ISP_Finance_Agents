@@ -21,7 +21,7 @@ Also available today: Claude answering from the tools through MCP ("171 months l
 |---|---|
 | DC01 | Switching to OF0211 saves ₹7,91,344.70 against a switching cost of ₹49,700; break-even in month 15 of 241 |
 | DC02 | Stay: only 11 months left |
-| DC03 | Prepaying a fixed-rate loan costs a charge of ₹4,130.00 on ₹1,00,000 |
+| DC03 | Prepaying ₹1,00,000 on a fixed-rate loan costs a charge of ₹3,966.19 (so ₹96,033.80 reaches the loan) |
 | DC04 | Prepay or invest: the person gives the return first; at 8% before tax prepaying is worth ₹10,54,734.49 against ₹9,85,506.40 |
 | DC05 | 171 months left, not 162 |
 | DC06 | The cheapest offer is a teaser; shown with its fees |

@@ -31,7 +31,7 @@ from .slots import build_catalog
 REPORT = Path(__file__).resolve().parents[4] / "Agents" / "explainer" / "reports" / "accuracy-report.md"
 TEMPLATES = {
     "options": "My proposal is to {T.rec.label}. Your EMI would be {T.rec.emi} and your loan would end on {T.rec.end_date}, {T.rec.months} from now, with {T.rec.total_interest} in interest and {T.rec.charges} in charges.@BASE@",
-    "prepayment_order": "Pay down {T.rec.label} first. It returns {T.rec.return_pct} a year after a {T.rec.charge} charge and saves {T.rec.interest_saved} in interest.",
+    "prepayment_order": "My proposal is to {T.rec.label} first. It returns {T.rec.return_pct} a year after a {T.rec.charge} charge and saves {T.rec.interest_saved} in interest.",
     "income_drop": "I suggest {T.rec.label}. Your EMIs would be {T.rec.total_emi}, which is {T.rec.emi_share_pct} of your income, leaving {T.rec.spare_money} a month.",
 }
 BASE = " Against {T.base.total_interest} if you change nothing."

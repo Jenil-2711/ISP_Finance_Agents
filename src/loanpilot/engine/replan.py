@@ -121,6 +121,7 @@ class PrepaymentPlan:
     no_prepayment: Option
     reduce_tenure: Option
     reduce_emi: Option
+    prepaid: Decimal = ZERO  # what reaches the loan: the amount minus the charge and its GST
 
     @property
     def net_saving_reduce_tenure(self) -> Decimal:
@@ -137,18 +138,20 @@ def _refuse_in_lock_in(pos: Position) -> None:
 
 
 def replan_part_prepayment(pos: Position, rates: RateSource, amount: Decimal) -> PrepaymentPlan:
-    """Prepay `amount` right after the last EMI paid. Compares reducing the tenure with reducing the EMI.
+    """Prepay with `amount` right after the last EMI paid. Compares reducing the tenure with reducing the EMI.
 
-    The charge is the one the rules allow (from the Position), plus GST.
+    `amount` is all the money the person spends, charge included (decision D-054, the same meaning as in prepay-or-invest and which-loan-first):
+    the charge the rules allow (from the Position) plus GST is taken out of it, and what is left reaches the loan.
     """
     if amount <= ZERO:
         raise ValueError("the prepayment must be more than zero")
-    if amount >= pos.balance:
-        raise ValueError("this would close the loan: that is a foreclosure, not a part-prepayment")
     _refuse_in_lock_in(pos)
-    fee = charge(amount, pos.part_prepayment_charge_pct)
+    prepaid = split_with_charge(amount, pos.part_prepayment_charge_pct)
+    if prepaid >= pos.balance:
+        raise ValueError("this would close the loan: that is a foreclosure, not a part-prepayment")
+    fee = charge(prepaid, pos.part_prepayment_charge_pct)
     base = run_off(pos, rates)
-    after = pos.with_(balance=pos.balance - amount)
+    after = pos.with_(balance=pos.balance - prepaid)
     tenure = run_off(after, rates)
     rate = next_period_rate(pos, rates)
     months_left = months_to_repay(pos.balance, rate, pos.emi)
@@ -159,6 +162,7 @@ def replan_part_prepayment(pos: Position, rates: RateSource, amount: Decimal) ->
         _option("no prepayment", pos.emi, base),
         _option("prepay, keep the EMI, finish sooner", pos.emi, tenure, fee),
         _option("prepay, keep the tenure, lower EMI", lower_emi, reduced, fee),
+        prepaid,
     )
 
 

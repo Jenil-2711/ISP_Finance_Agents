@@ -23,7 +23,7 @@ from .simulation import MAX_TENURE_MONTHS
 from .profile import BorrowerProfile, build_profile
 from .dates import add_months
 from .missing import MissingInformation
-from .rules import allowed_terms, classify
+from .rules import LENDER_LAYERS, RULES, allowed_terms, classify, find_breaches
 
 TABLES = ["loans", "borrowers", "loan_offers", "lenders", "pricing_adjustments", "life_events", "benchmark_rates", "lender_internal_rates", "rate_table"]
 
@@ -103,6 +103,23 @@ class LoanPilotService:
         row = self.loan_row(loan_id)
         lt = self.lender_type[row["lender_id"]]
         return {"loan_id": loan_id, "category": classify(row, lt).label, "allowed": allowed_terms(row, lt)}
+
+    def rules_panel(self, loan_id: str) -> dict:
+        """Everything the rules panel (screen 10) shows about one loan, from the rules code: the category, what the rules allow, what the
+        contract says, the contract terms the rules do not allow (flags for the person, not legal findings) and every rule with how sure we are."""
+        row = self.loan_row(loan_id)
+        lt = self.lender_type[row["lender_id"]]
+        allowed = allowed_terms(row, lt)
+        breaches = find_breaches(row, lt)
+        used = {r.rule_id for r in allowed.rules} | {b.rule.rule_id for b in breaches}
+        return {
+            "loan_id": loan_id, "category": classify(row, lt).label, "lender_id": row["lender_id"], "lender_type": lt, "nbfc_layer": LENDER_LAYERS.get(row["lender_id"]),
+            "allowed": allowed,
+            "contract": {"part_prepayment_charge_pct": row["part_prepayment_charge_pct"] or "0", "foreclosure_charge_pct": row["foreclosure_charge_pct"] or "0",
+                         "lock_in_months": row["lock_in_months"] or "0"},
+            "breaches": [{"rule_id": b.rule.rule_id, "term": b.term, "detail": b.detail, "status": b.rule.status} for b in breaches],
+            "rules": [{"rule_id": r.rule_id, "text": r.text, "status": r.status, "used_for_this_loan": r.rule_id in used} for r in RULES.values()],
+        }
 
     def rate_change_options(self, loan_id: str, target_months: int | None = None, fixed_rate_pct: Decimal | None = None) -> dict:
         pos = self.position(loan_id)

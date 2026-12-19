@@ -55,7 +55,8 @@ RETURNS = {
 
 
 def _d(x) -> Decimal:
-    return Decimal(str(x))
+    d = Decimal(str(x))
+    return d.quantize(Decimal(1)) if d == d.to_integral_value() else d  # 100000.0 (a JSON number) is the same money as 100000: no stray ".0" in what is shown
 
 
 def build_registry(svc: LoanPilotService | None = None) -> ToolRegistry:
@@ -81,7 +82,7 @@ def build_registry(svc: LoanPilotService | None = None) -> ToolRegistry:
           {"type": "object", "properties": {"loan_id": ID, "target_months": {"type": "integer", "minimum": 1, "maximum": 480}, "fixed_rate_pct": {"type": "number", "minimum": 0, "maximum": 36}},
            "required": ["loan_id"], "additionalProperties": False},
           lambda loan_id, target_months=None, fixed_rate_pct=None: svc.rate_change_options(loan_id, target_months, None if fixed_rate_pct is None else _d(fixed_rate_pct)), "21 replan-rate-change"),
-        T("replan_part_prepayment", "What a part-prepayment does: keep the EMI and shorten the loan, or keep the tenure and lower the EMI, after any allowed charge.",
+        T("replan_part_prepayment", "What a part-prepayment does: keep the EMI and shorten the loan, or keep the tenure and lower the EMI, after any allowed charge. The amount is all the money the person spends: the charge is taken out of it.",
           {"type": "object", "properties": {"loan_id": ID, "amount": {"type": "number", "minimum": 1}}, "required": ["loan_id", "amount"], "additionalProperties": False},
           lambda loan_id, amount: svc.part_prepayment(loan_id, _d(amount)), "22 replan-part-prepayment"),
         T("compare_prepay_vs_invest", "Prepaying a bonus versus investing it. The expected return comes from the person, not from you: if they have not given it, this refuses and you must ask them.",
