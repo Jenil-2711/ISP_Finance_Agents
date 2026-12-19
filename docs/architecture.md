@@ -114,7 +114,7 @@ Typical routes, fixed per event in the orchestrator (D-049): `rate_change` is Mo
 `new → analysing → waiting_for_approval → approved | changed | rejected`; any step can become `handed_over` (and resume), or `failed`. Rules enforced in code: only a person can decide; a proposal whose numbers did not verify cannot be approved; a change needs a shown option or a reason; a rejection needs a reason; a decision is final.
 
 ### 7. Live trace events (what the screen shows as agents work)
-Each runtime event is one JSON object: `{ "run_id", "case_id", "kind", ... }` with `kind` one of `model_call`, `tool_call` (tool, arguments), `tool_result` (tool, result), `tool_error`, `blocked` (a hidden instruction was stopped), `answer` (text, cost), plus `case_state` (from, to, by). Sent to the browser as server-sent events.
+Each runtime event is one JSON object: `{ "run_id", "case_id", "kind", ... }` with `kind` one of `model_call`, `tool_call` (tool, arguments), `tool_result` (tool, result), `tool_error`, `blocked` (a hidden instruction was stopped), `answer` (text, cost), plus `case_state` (from, to, by) and `cost` (after every step: `currency` "rupees", `run_total`, `day_total`, `cap_per_run`, `cap_per_day`; the prices are placeholders, D-051). Sent to the browser as server-sent events. A proposal also saves what screens 5 to 7 show (`scenarios`, `monitor`, `planner`, `paragraph_parts`, `figures`, `tries`) and a hand-over saves `handover` (why it stopped, what is needed, checkpoint) with `needs` (`investment_return`, `conversion_fee`, `event_detail` or `other`), so a page can be reopened later and shows only the engine's own figures.
 
 ### 8. Backend endpoints (one FastAPI app)
 

@@ -6,7 +6,6 @@ something else. Every number in a case still comes from the engine through the t
 orchestrator joins the agents correctly, not that the live AI is any good.
 """
 
-import re
 
 from loanpilot.backend.demo_model import AGENTS, DemoModel, call, say  # noqa: F401  (re-exported for the tests)
 
@@ -33,4 +32,6 @@ class StandIn(DemoModel):
 
     def _explainer(self, text, messages, step):
         out = super()._explainer(text, messages, step)
-        return say(re.sub(r"\.(\n|$)", ". It costs 5 rupees extra.\\1", out.text)) if self.bad_text else out
+        if not self.bad_text:
+            return out
+        return say("\n".join(line + " It costs 5 rupees extra." for line in out.text.split("\n")))  # a figure the AI typed itself, in every paragraph

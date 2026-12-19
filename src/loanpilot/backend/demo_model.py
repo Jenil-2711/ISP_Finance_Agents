@@ -12,6 +12,7 @@ The backend says so everywhere: `/api/health` reports the mode, and every case c
 import json
 import re
 
+from ..agents.explainer.explainer_eval import BASE, TEMPLATES
 from ..agents.refinance_monitor.monitor import _facts
 from ..agents.refinance_monitor.monitor_eval import oracle
 from ..llm import LLMResponse, ToolCall, Usage
@@ -98,5 +99,23 @@ class DemoModel:
         return script[step]
 
     def _explainer(self, text, messages, step):
-        paragraphs = [f"[{tag}] My answer for this is {{{slot}}}." for tag, slot in re.findall(r"\[(\w+)\] .*? The answer slot is \{([\w.]+)\}", text)]
+        """One paragraph per tag, in the sentences the explainer's own evaluation uses (they pass the number check on every loan): the AI's job here is only the words,
+        and every figure is a slot that code fills with the engine's exact value."""
+        paragraphs = []
+        for tag, slot in re.findall(r"\[(\w+)\] .*? The answer slot is \{([\w.]+)\}", text):
+            block = text[text.index(f"[{tag}] "):]
+            block = block.split("\n\n[", 1)[0]
+            slots = set(re.findall(r"^\s+\{([\w.]+)\} =", block, re.M))
+            if f"{tag}.rec.emi" in slots and f"{tag}.rec.end_date" in slots:
+                sentence = TEMPLATES["options"].replace("@BASE@", BASE if f"{tag}.base.total_interest" in slots else "")
+            elif f"{tag}.rec.return_pct" in slots:
+                sentence = TEMPLATES["prepayment_order"]
+            elif f"{tag}.rec.total_emi" in slots:
+                sentence = TEMPLATES["income_drop"]
+            elif f"{tag}.verdict" in slots:
+                sentence = "The answer is {" + tag + ".verdict}. {" + tag + ".reason1}" + (
+                    " Offer {" + tag + ".offer} would cost {" + tag + ".switching_cost} to switch to, and saves {" + tag + ".net_saving} after that." if f"{tag}.offer" in slots else "")
+            else:
+                sentence = "My answer for this is {" + slot + "}."
+            paragraphs.append(f"[{tag}] " + sentence.replace("T.", f"{tag}."))
         return say("\n".join(paragraphs))
