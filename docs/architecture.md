@@ -62,7 +62,8 @@ flowchart LR
 | Orchestrator (runs the route, approval flow, checkpoint and resume) | `workflow/orchestrator.py` | Built (D-048, D-049) |
 | One SQLite file for cases, trace, decisions, baselines, checkpoints, the person's values and spending | `workflow/sqlite_store.py` | Built |
 | Backend for all agents, live trace, storage, and the labelled demo model for when no AI key is set | `backend/` (one app, with the Document Reader's routes) | Built |
-| Screens 1 to 8, 10 to 12 | `web/` | To build |
+| Screens 1 to 3 (portfolio, loan detail, event simulator) at `/`, and screen 9 (upload and confirm) at `/upload`; every page lives in one folder | `screens/` | Built (D-050) |
+| Screens 4 to 8, 10 to 12 | `screens/` | To build |
 
 ## Parts and their contracts
 
@@ -119,10 +120,11 @@ Each runtime event is one JSON object: `{ "run_id", "case_id", "kind", ... }` wi
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /api/borrowers`, `GET /api/borrowers/{id}` | Portfolio: borrower, loans, EMI burden, warnings |
+| `GET /api/borrowers`, `GET /api/borrowers/{id}` | Portfolio: borrower, loans (each with its rate story: benchmark, spread, next reset), EMI burden, warnings |
 | `GET /api/loans/{id}`, `GET /api/loans/{id}/charts` | Loan detail (with the current baseline) and chart data |
 | `GET /api/loans/{id}/charts/scenarios`, `GET /api/loans/{id}/charts/refinance/{offer_id}` | The scenario rows and the break-even curve for screens 5 and 6 (added with the backend) |
 | `GET /api/cases` | The cases, filtered by borrower or state (added with the backend) |
+| `GET /api/benchmark-changes` | The benchmark changes the engine found (newest first, with the loans each reaches), for the event simulator (added with screens 1 to 3) |
 | `POST /api/events` | Start a case from an event; it runs in the background and the reply says where to stream it |
 | `GET /api/cases/{id}`, `GET /api/cases/{id}/stream` | Case state, and the live trace |
 | `POST /api/cases/{id}/decision` | Approve, change or reject (person only) |

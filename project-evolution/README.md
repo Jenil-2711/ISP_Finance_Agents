@@ -34,6 +34,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 015 | 18 Dec 2026 (Day 8) | [The Explainer agent](015-explainer-agent.md) |
 | 016 | 19 Dec 2026 (Day 9) | [The orchestrator and the backend](016-orchestrator-and-backend.md) |
 | 017 | 19 Dec 2026 (Day 9) | [Hardening and recovery: the store, case ids and cut-off cases](017-hardening-and-recovery.md) |
+| 018 | 19 Dec 2026 (Day 9) | [Screens 1 to 3: portfolio, loan detail, event simulator](018-screens-1-to-3.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 

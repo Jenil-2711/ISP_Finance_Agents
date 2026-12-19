@@ -56,7 +56,7 @@ flowchart LR
 | Agents 2 to 5 | `agents/<name>/` | Refinance Monitor, Scenario, Planner, Explainer | Built (scripted stand-ins; live AI not yet measured) |
 | Orchestrator | `workflow/orchestrator.py` | Runs the route, approval flow, checkpoint and resume | Built |
 | Backend | `backend/` (one FastAPI app, with the Document Reader's routes) | Endpoints, live trace, SQLite storage, demo model | Built |
-| Screens | `web/` | Screens 1 to 8 and 10 to 12 | To build (screen 9 built) |
+| Screens | `screens/` | Every page of the website in one folder: screens 1 to 3 and 9 built; 4 to 8 and 10 to 12 to build |
 | MCP server | `mcp_server/` | The same read-only tools offered over MCP, with a demo client | Built |
 
 ## The three safety ideas

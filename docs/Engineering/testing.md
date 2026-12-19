@@ -190,4 +190,4 @@ Severity: **1** wrong number, demo-case crash, privacy leak, a recommendation wi
 - No live-model run yet: accuracy and the recorded live checks on the 8 demo cases wait for the live AI.
 - No CI or pre-commit hook; `pytest` is the only guard (noted in the Document Reader look-back).
 - The 60 sample letters are made up by our own generator; real, redacted letters are still to test.
-- Most screens have no tests because they do not exist yet. Agents 2 to 5, the orchestrator and the backend are tested only on scripted stand-ins, not on the live AI.
+- Screens 4 to 8 and 10 to 12 have no tests because they do not exist yet. Screens 1 to 3 have Python tests for their data and display helpers, and a browser check run by hand (`node scripts/check_screens.js`). Agents 2 to 5, the orchestrator and the backend are tested only on scripted stand-ins, not on the live AI.

@@ -24,7 +24,7 @@ from ...runtime import AgentRuntime
 from ...store import KnownPersonalData, Store
 from ...tools import ToolRegistry
 
-WEB = Path(__file__).parent / "web"
+WEB = Path(__file__).resolve().parents[2] / "screens"  # the screens folder holds every page, this one included (confirm.html)
 WORK = Path(tempfile.mkdtemp(prefix="loanpilot-"))
 app = FastAPI(title="LoanPilot Document Reader")
 SESSIONS: dict[str, dict] = {}

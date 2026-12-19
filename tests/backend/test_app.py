@@ -396,8 +396,8 @@ def test_several_cases_at_once_all_finish_and_stay_apart(client):
 # ================================================================ one app for all the agents
 def test_the_document_readers_routes_are_part_of_the_same_app_and_unchanged(client):
     assert client.get("/api/samples").status_code == 200 and client.get("/api/demos").status_code == 200
-    page = client.get("/")
-    assert page.status_code == 200 and "text/html" in page.headers["content-type"]
+    page = client.get("/upload")  # screen 9 now lives at /upload; the home page is the portfolio
+    assert page.status_code == 200 and "text/html" in page.headers["content-type"] and "/api/read" in page.text
     r = client.post("/api/read-sample/SL0001")
     assert r.status_code == 200 and r.json()  # a sample letter is read on the demo reader, as before
     assert client.get("/openapi.json").status_code == 200 and len([r for r in client.app.routes if getattr(r, "path", "") == "/openapi.json"]) == 1

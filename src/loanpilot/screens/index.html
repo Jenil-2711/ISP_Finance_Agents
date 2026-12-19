@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoanPilot</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/">LoanPilot</a>
+  <nav id="nav" aria-label="Main"></nav>
+  <form class="picker" id="picker" autocomplete="off">
+    <label for="borrower-select">Borrower</label>
+    <select id="borrower-select" aria-label="Pick a demo borrower"></select>
+    <input id="borrower-id" placeholder="or type B0123" aria-label="Type a borrower id" maxlength="8">
+    <button type="submit">Go</button>
+  </form>
+</header>
+<main id="main" aria-live="polite"><p class="muted">Loading…</p></main>
+<footer class="foot" id="foot">Educational project, not financial advice. All data is made up.</footer>
+<noscript><main><p class="notice bad">LoanPilot needs JavaScript to show its screens.</p></main></noscript>
+<script src="/static/format.js"></script>
+<script src="/static/charts.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

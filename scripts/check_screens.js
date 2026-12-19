@@ -1,0 +1,108 @@
+// Drives screens 1 to 3 of a RUNNING backend in a real browser (Chromium through Playwright), at a laptop size and a phone size.
+// It checks what the pages show (Indian digit grouping, 171 months left, the rate story, the real 4 Dec change, a case reaching approval),
+// that nothing sideways scrolls, that nothing is loaded from the internet, and that there are no console errors. It saves screenshots.
+//
+//   uvicorn loanpilot.backend.app:app --port 8766      (in one terminal; with no AI key it runs on the demo model)
+//   node scripts/check_screens.js [http://127.0.0.1:8766] [screenshot folder]
+//
+// Needs Node and the `playwright` package. It starts three cases on the server it is pointed at, so use a throwaway data folder (LOANPILOT_DATA_DIR).
+const { chromium } = require('playwright');
+const BASE = process.argv[2] || 'http://127.0.0.1:8766';
+const OUT = process.argv[3] || 'screenshots-check';
+const fs = require('fs'); fs.mkdirSync(OUT, { recursive: true });
+const results = []; const note = (ok, what, extra = '') => { results.push([ok, what]); console.log((ok ? 'PASS ' : 'FAIL ') + what + (extra ? '  → ' + extra : '')); };
+
+(async () => {
+  const browser = await chromium.launch();
+  for (const [name, size] of [['laptop', { width: 1366, height: 768 }], ['phone', { width: 390, height: 844 }]]) {
+    const ctx = await browser.newContext({ viewport: size, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const errors = [], external = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+    page.on('request', (r) => { if (!r.url().startsWith(BASE)) external.push(r.url()); });
+    console.log(`\n=== ${name} ${size.width}x${size.height}`);
+
+    const t0 = Date.now();
+    await page.goto(BASE + '/');
+    await page.waitForSelector('.pick');
+    note(Date.now() - t0 < 3000, `${name}: home loads in under 3 s`, `${Date.now() - t0} ms`);
+    note((await page.locator('.pick').count()) === 8, `${name}: eight demo cards`);
+    await page.screenshot({ path: `${OUT}/${name}-1-home.png` });
+
+    // screen 1
+    await page.locator('.pick', { hasText: 'DC05' }).click();
+    await page.waitForSelector('table');
+    const p = await page.locator('main').innerText();
+    note(p.includes('₹30,23,269.56'), `${name}: balance in Indian grouping`, (p.match(/₹[\d,]+\.\d\d/g) || []).slice(0, 4).join(' '));
+    note(/\b171\b/.test(p), `${name}: months left shows 171 (not 162)`);
+    note(!/\b162\b/.test(p), `${name}: 162 is not shown`);
+    note(p.includes('18 Feb 2027') && p.includes('8.45%') && p.includes('8.95%'), `${name}: reset warning (18 Feb 2027, 8.45% to 8.95%)`);
+    note(p.includes('20.91%'), `${name}: EMI burden 20.91%`);
+    await page.screenshot({ path: `${OUT}/${name}-2-portfolio.png`, fullPage: true });
+
+    // screen 2
+    await page.locator('a', { hasText: 'LN00005' }).first().click();
+    await page.waitForSelector('svg.chart');
+    const l = await page.locator('main').innerText();
+    note((await page.locator('svg.chart').count()) === 3, `${name}: three charts drawn`);
+    note(/repo rate 5\.50% \+ spread 2\.95%/.test(l), `${name}: rate story "repo rate 5.50% + spread 2.95%"`);
+    note(l.includes('6.00%') && l.includes('8.95%'), `${name}: benchmark now 6.00% and next rate 8.95%`);
+    note(l.includes('61 EMIs paid') && /\b171\b/.test(l), `${name}: 61 EMIs paid, 171 months left`);
+    const labels = await page.locator('svg.chart text').allTextContents();
+    note(labels.some((t) => t.includes('₹35,00,000')), `${name}: balance chart top label is the engine's opening balance`, labels.filter((t) => t.startsWith('₹')).slice(0, 3).join(' '));
+    note((await page.locator('svg.chart .ln.dashed').count()) === 1 && (await page.locator('svg.chart .ln.solid').count()) === 1, `${name}: past solid, future dashed`);
+    await page.screenshot({ path: `${OUT}/${name}-3-loan.png`, fullPage: true });
+
+    // screen 3
+    await page.locator('nav a', { hasText: 'Events' }).click();
+    await page.waitForSelector('#moves table');
+    const e = await page.locator('main').innerText();
+    note(e.includes('4 Dec 2026') && e.includes('5.50% → 6.00%'), `${name}: the real 4 Dec repo change is listed`);
+    note(e.includes('7 Oct 2026'), `${name}: the 7 Oct change is listed`);
+    await page.screenshot({ path: `${OUT}/${name}-4-events.png`, fullPage: true });
+    await page.locator('button[data-date="2026-12-04"]').click();
+    await page.waitForSelector('#cases .badge');
+    await page.waitForFunction(() => /Waiting for your approval|Stopped|Failed/.test(document.querySelector('#cases').innerText), null, { timeout: 60000 });
+    const c = await page.locator('#cases').innerText();
+    note(c.includes('Waiting for your approval') && c.includes('keep the end date, raise the EMI'), `${name}: a case ran to the approval and recommends "keep the end date, raise the EMI"`);
+    await page.screenshot({ path: `${OUT}/${name}-5-case.png`, fullPage: true });
+
+    const beforeDeliberate = errors.slice(); // everything so far is a real error if it shows up
+    // the bonus must ask for the return, never assume it
+    await page.fill('#bonus', '200000');
+    await page.locator('#go-bonus').click();
+    note((await page.locator('#err-bonus').innerText()).includes('never assumed'), `${name}: a bonus without a return is refused on the page`);
+    await page.fill('#ret', '999');
+    await page.locator('#go-bonus').click();
+    await page.waitForFunction(() => document.querySelector('#err-bonus').innerText.length > 0, null, { timeout: 10000 });
+    note((await page.locator('#err-bonus').innerText()).toLowerCase().includes('return'), `${name}: an impossible return is refused by the engine`, await page.locator('#err-bonus').innerText());
+
+    // an unknown borrower is not a blank screen and not a loop
+    await page.goto(BASE + '/#/portfolio/B9999');
+    await page.waitForSelector('.notice.bad');
+    note((await page.locator('main').innerText()).includes('there is no borrower'), `${name}: unknown borrower shows a clear message`);
+    await page.locator('a', { hasText: 'Back to the start' }).click();
+    await page.waitForSelector('.pick');
+    note(true, `${name}: "back to the start" returns to the cards, no loop`);
+
+    // a second visit, with the borrower remembered, goes straight to the portfolio; the bar lets a typed id work
+    await page.fill('#borrower-id', 'b0007');
+    await page.locator('#picker button').click();
+    await page.waitForSelector('table');
+    note((await page.locator('main').innerText()).includes('Borrower B0007'), `${name}: typing an id in the bar opens it`);
+
+    // overflow: the page must not scroll sideways
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+    note(!wide, `${name}: no sideways scrolling on the page`);
+    note(beforeDeliberate.length === 0, `${name}: no console errors in normal use`, beforeDeliberate.join(' | '));
+    const later = errors.slice(beforeDeliberate.length);
+    note(later.length === 2 && later.every((t) => /status of (422|404)/.test(t)), `${name}: the only console lines after that are the two failures caused on purpose (422, 404)`, later.join(' | '));
+    note(external.length === 0, `${name}: nothing loaded from the internet`, external.join(' '));
+    await ctx.close();
+  }
+  await browser.close();
+  const failed = results.filter((r) => !r[0]);
+  console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
+  process.exit(failed.length ? 1 : 0);
+})().catch((e) => { console.error('SCRIPT ERROR', e); process.exit(2); });
