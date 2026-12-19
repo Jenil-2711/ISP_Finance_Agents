@@ -102,6 +102,10 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 - [x] Screen 9 joined the website: it has the shared top bar and footer (`shell.js`, used by every screen), a borrower picker and links back into the website; run on its own it is unchanged; a phone overflow in screen 9 fixed (browser check now 90 checks, including screen 9 and the standalone reader)
 - [x] Moved after the build: every screen's code, screen 9's page included, now lives in one folder, `src/loanpilot/screens/` (with a README); re-tested end to end on a real server and in a real browser (screens 1 to 3: 50 checks; screen 9 at `/upload` and in the standalone reader: 18 checks)
 
+## Rupees only everywhere (19 Dec)
+- [x] **Rupees only everywhere** (D-051): the AI-cost display, the cost caps, `.env.example`, the setup and architecture docs; `/api/health` says `"currency": "rupees"`. The prices (3 and 15 per million tokens) and the caps (2 per case, 20 per day) are placeholders in rupees, not a real price list, and understate a real AI's cost
+- [ ] Open: **a live rupee-dollar rate checker, to convert a provider's dollar prices automatically** (not built; D-051)
+
 ## L3 Document Reader (agent 1)
 - [x] 3.1 Dataset v1.1: 60 sample sanction letters (not 58: the data has 60), with checksums and tests
 - [x] 3.2 and 3.3 Difficult and adversarial letters: missing field, two loans, hidden instruction, not a loan, corrupt, empty, scanned (307 cases, built in code)

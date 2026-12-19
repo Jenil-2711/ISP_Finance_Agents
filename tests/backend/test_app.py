@@ -91,6 +91,7 @@ def test_health_says_it_is_in_demo_mode_with_no_key_and_never_shows_a_key(svc, t
     h = client.get("/api/health").json()
     assert h["status"] == "ok" and h["mode"] == "demo" and "scripted stand-in" in h["mode_note"] and h["dataset_version"] and h["cost_today"] == "0"
     assert h["prices"].startswith("placeholder") and set(h["cases"]) >= {"waiting_for_approval", "handed_over"}
+    assert h["currency"] == "rupees"  # the system uses rupees only (D-051)
 
 
 def test_a_key_in_the_environment_selects_live_mode_and_never_appears_in_any_response(svc, tmp_path, monkeypatch):
