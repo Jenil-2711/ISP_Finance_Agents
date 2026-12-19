@@ -107,7 +107,7 @@ Day 2: the 49 repeated tasks the agents will use are written down as skills in [
 
 Day 5: the first agent, the **Document Reader**, was built with the spec-driven procedure (grill, prototype, spec, tickets, build, review, look back): it reads a sanction-letter PDF, shows 16 loan details with proof from the paper, and stops and asks when anything is missing. It runs on a scripted demo reader until the live AI is connected. See [Agents/document-reader](Agents/document-reader/README.md). The Roast Room verdict on how to build it so that it sells is in [Agents/document-reader/roast-room](Agents/document-reader/roast-room/README.md).
 
-Day 6: foundations for the other agents (the case state machine where only a person decides, agent-chosen routing inside code-enforced limits, chart data), the 25 read-only tools offered through an MCP server, and safety layers (output gates, hidden-instruction screening, least-power tool access). 702 tests. See [docs/mcp](docs/mcp/README.md), [demo cases results](docs/demo-cases-results.md), [independent reviews](docs/reviews/README.md) and [how the project follows the course](docs/course-map.md).
+Day 6: foundations for the other agents (the case state machine where only a person decides, agent-chosen routing inside code-enforced limits, chart data), the read-only tools offered through an MCP server (25 that day, 26 since 18 Dec), and safety layers (output gates, hidden-instruction screening, least-power tool access). 702 tests. See [docs/mcp](docs/mcp/README.md), [demo cases results](docs/demo-cases-results.md), [independent reviews](docs/reviews/README.md) and [how the project follows the course](docs/course-map.md).
 
 ## Getting started
 
