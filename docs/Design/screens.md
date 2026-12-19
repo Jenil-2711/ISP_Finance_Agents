@@ -13,11 +13,11 @@ Twelve screens, drawn as low-fidelity wireframes in [`docs/wireframes/index.html
 | 1 | Portfolio home | Pick a borrower; see loans, balances, EMI burden, warnings | Borrower picker, loans table, EMI share of income, spare money, affordability, next-reset warnings | **Built** (19 Dec) |
 | 2 | Loan detail | Where one loan stands and how it runs | Rate as benchmark plus spread, EMI, balance, months left, total cost, three charts | **Built** (19 Dec) |
 | 3 | Event simulator | Start a case with one click | The real benchmark changes the engine found (each with an Analyse button), income input, bonus with expected return, switch-or-stay for a loan, which loan first, letter upload | **Built** (19 Dec) |
-| 4 | Live agent trace | Watch the agents work, with cost | Step, agent, tool and result, time and cost, "blocked" marker, case state, cost so far against the cap | To build |
-| 5 | Scenario comparison | "What if" options side by side | Base case first, then each scenario: EMI, months left, total interest, change, affordability | To build |
-| 6 | Refinance view | Is switching worth it? | Verdict, switching cost lines, break-even month, margin check, break-even curve, teaser tag, estimate wording | To build |
-| 7 | Explanation panel | Plain words with proof | Explanation with each number marked "✓ engine", assumptions list, estimate warning | To build |
-| 8 | Approval bar | Only the person decides | Recommended option, other options, reason box, Approve · Change… · Reject… | To build |
+| 4 | Live agent trace | Watch the agents work, with cost | Step, agent, tool and result, time and cost, "blocked" marker, case state, cost so far against the cap | **Built** (19 Dec) |
+| 5 | Scenario comparison | "What if" options side by side | Base case first, then each scenario: EMI, months left, total interest, change, affordability | **Built** (19 Dec) |
+| 6 | Refinance view | Is switching worth it? | Verdict, switching cost lines, break-even month, margin check, break-even curve, teaser tag, estimate wording | **Built** (19 Dec) |
+| 7 | Explanation panel | Plain words with proof | Explanation with each number marked "✓ engine", assumptions list, estimate warning | **Built** (19 Dec) |
+| 8 | Approval bar | Only the person decides | Recommended option, other options, reason box, Approve · Change… · Reject… | **Built** (19 Dec) |
 | 9 | Upload a letter and confirm | The Document Reader's screen | Letter beside 16 fields, statuses, citations, Confirm, Cancel | **Built** (nine states captured) |
 | 10 | Rules panel | Which RBI rule applied and how sure we are | Rules R1 to R8 with status, allowed charges for the loan, contract breaches | To build |
 | 11 | Hand-over and error states | Never a blank screen | "I stopped and need you to take over", what stopped it, what is needed, checkpoint, Resume or Take over | Document Reader part built |
@@ -33,6 +33,17 @@ Differences from the wireframes, all chosen on 19 December:
 - **Added to the simulator:** "Which loan should I pay down first?" (the question with topic `loan_order`, DC07) and a short "Cases you started" list. The full trace, comparison and approval are screens 4 to 8.
 - **Months left** shows the engine's projected figure (171 for DC05, not 162).
 - **Screen 9** moved from `/` to `/upload`, its page file moved into the `screens/` folder, and it now has the shared top bar and footer (it keeps its own title strip below the bar); the home page is now the portfolio. Run on its own (the Document Reader's small app) the page is unchanged.
+
+## Screens 4 to 8 as built (19 December, decisions D-051 and D-052)
+
+Each is its own page (`#/trace/<case>`, `#/scenarios/<case>`, `#/refinance/<case>`, `#/explanation/<case>`, `#/approval/<case>`), but they are one system: the same top bar (which now has a **Trace** item that opens the last case), the same case header (title, state, borrower, loan, demo-mode tag) and a sub-menu across them. A page the case has no data for is greyed out (a rate change has no switch-or-stay answer, a case that stopped early has no options). While a proposal waits, a compact bar fixed to the bottom of every case page says what is recommended and opens the Approval page, where the person approves, changes or rejects. Starting a case from the simulator opens its trace.
+
+- **4 Trace:** live, step by step: each agent, each tool, how long it took, anything blocked, the number check, and the cost so far in rupees against the two caps (the prices are placeholders). A tool's name is always shown; its result only when the person asks ("Show the engine's result"), never paraphrased. If the case stopped, it shows why, the form for what only the person can give (the return they expect from investing; the lender's conversion fee) and **Resume**; a missing event detail links to the simulator.
+- **5 Scenarios:** the options you can choose and the what-if changes, as tables and bars. Base case first; recommended and flagged ("stretched", "not affordable") options marked; the assumptions listed.
+- **6 Refinance:** the Monitor's verdict, the evidence (switching cost lines and the engine's total, what you get back, the margin check), the teaser tag and a break-even chart.
+- **7 Explanation:** the Explainer's sentences, with every figure marked as the engine's own, the estimate note, assumptions, the Planner's reasons, and how the number check went (tries, each figure and its source). If the explanation could not be written, only the engine's figures are shown.
+- **8 Approval:** the recommended option and the others, Approve, Change… (choose an option, or your own plan, with a reason) and Reject… (reason needed); a refusal (for example personal data in a reason) is shown and nothing is saved. A decided case shows the decision record and its baseline.
+- **Rupees only (D-051).** Every amount is in rupees. The system's AI-cost prices and caps are placeholders in rupees, not a real price list. A live rupee-dollar rate checker is a later item.
 
 ## How the screens connect
 

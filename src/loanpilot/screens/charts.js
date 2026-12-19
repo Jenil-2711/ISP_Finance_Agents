@@ -89,5 +89,56 @@
     return frame(out + label(L - 8, T + PH, '₹0', 'end') + label(L + PW / 2, H - 10, W < 460 ? 'EMI for each tenure in months' : 'Monthly EMI for each possible tenure (months left)', 'middle', 'tl tm'), 'EMI against tenure');
   }
 
-  return { size, balance, interestPrincipal, emiTenure };
+  /* Horizontal bars, one per row: the label on the left (wrapped if long), the bar sized by the value, the engine's own text at the end of the bar.
+     items: [{ label, value (text, used only for the bar's length), text (what is written), mark (a row to colour differently) }] */
+  function hbars(items, title) {
+    if (!items || !items.length) return empty('Nothing to compare.');
+    const top = Math.max(...items.map((i) => num(i.value)), 0);
+    const lab = Math.min(Math.round(W * 0.44), 230), right = 118, rowH = 40, padT = 10, hh = padT * 2 + rowH * items.length + 22;
+    const bw = Math.max(W - lab - right, 40);
+    const wrap = (text) => {  /* two lines at most, split at a space: layout only */
+      const max = Math.max(Math.floor((lab - 12) / 7), 10);
+      if (text.length <= max) return [text];
+      const cut = text.lastIndexOf(' ', max); const at = cut > 4 ? cut : max;
+      const rest = text.slice(at).trim();
+      return [text.slice(0, at), rest.length > max ? rest.slice(0, max - 1) + '…' : rest];
+    };
+    let out = `<line x1="${lab}" y1="${padT}" x2="${lab}" y2="${hh - 22}" class="ax"/>`;
+    items.forEach((it, i) => {
+      const y = padT + rowH * i, v = top > 0 ? Math.max(num(it.value), 0) / top : 0;
+      const lines = wrap(String(it.label));
+      lines.forEach((ln, k) => { out += `<text x="${lab - 8}" y="${y + (lines.length === 1 ? 24 : 17 + k * 14)}" text-anchor="end" class="tl">${Fmt.esc(ln)}</text>`; });
+      out += `<rect x="${lab}" y="${y + 8}" width="${Math.max(bw * v, 2).toFixed(1)}" height="22" rx="3" class="bar${it.mark ? ' mark' : ''}"><title>${Fmt.esc(it.label)}: ${Fmt.esc(it.text)}</title></rect>`;
+      out += `<text x="${(lab + Math.max(bw * v, 2) + 6).toFixed(1)}" y="${y + 24}" class="tl">${Fmt.esc(it.text)}</text>`;
+    });
+    return `<svg viewBox="0 0 ${W} ${hh}" width="${W}" height="${hh}" role="img" aria-label="${Fmt.esc(title)}" class="chart">${out}</svg>`;
+  }
+
+  /* How the saving from switching builds up: the saving so far against what switching costs. Every label is the engine's own text; the numbers only place the lines. */
+  function breakeven(series, info) {
+    if (!series || series.length < 2) return empty('No break-even curve for this offer.');
+    const cost = num(info.switchingCost), n = series.length;
+    const top = Math.max(...series.map((p) => num(p.cumulative_saving)), cost, 1);
+    /* the two labels sit in a key above the plot (its own band), so they never collide with the curve, the cost line or the axis labels */
+    const key = 40, pt = T + key, ph = PH - key, kx = W < 460 ? 6 : L;  /* on a phone the key starts at the left edge, where there is room */
+    const x = (i) => L + (PW * i) / (n - 1), y = (v) => pt + ph - (ph * v) / top;
+    const line = series.map((p, i) => `${x(i).toFixed(1)},${y(Math.max(num(p.cumulative_saving), 0)).toFixed(1)}`).join(' ');
+    const be = info.breakEvenMonth ? series.findIndex((p) => p.month === info.breakEvenMonth) : -1;
+    const last = series[n - 1];
+    const bestRow = series.reduce((a, p) => (num(p.cumulative_saving) > num(a.cumulative_saving) ? p : a), series[0]);
+    const topLabel = cost > num(bestRow.cumulative_saving) ? Fmt.inr(info.switchingCost) : Fmt.inr(bestRow.cumulative_saving);  /* the engine's text for whichever sets the top of the axis */
+    return frame(
+      `<line x1="${L}" y1="${pt}" x2="${L}" y2="${pt + ph}" class="ax"/><line x1="${L}" y1="${pt + ph}" x2="${L + PW}" y2="${pt + ph}" class="ax"/>` +
+      `<line x1="${L}" y1="${y(cost).toFixed(1)}" x2="${L + PW}" y2="${y(cost).toFixed(1)}" class="today"/>` +
+      `<polyline points="${line}" class="ln solid"/>` +
+      (be >= 0 ? `<circle cx="${x(be).toFixed(1)}" cy="${y(cost).toFixed(1)}" r="5" fill="#15803d"/>` : '') +
+      `<line x1="${kx}" y1="${T + 6}" x2="${kx + 18}" y2="${T + 6}" class="today"/>` + label(kx + 24, T + 10, `cost of switching ${Fmt.inr(info.switchingCost)}`, 'start', 'tl tb') +
+      (be >= 0 ? `<circle cx="${kx + 9}" cy="${T + 25}" r="5" fill="#15803d"/>` + label(kx + 24, T + 29, `break-even: month ${info.breakEvenMonth}`, 'start', 'tl tb') : '') +
+      label(L - 8, pt + 12, topLabel, 'end') + label(L - 8, pt + ph, '₹0', 'end') +
+      label(L, H - 36, 'month 1', 'start') + label(L + PW, H - 36, `month ${last.month}`, 'end') +
+      label(L + PW / 2, H - 10, W < 460 ? 'Saving so far against the cost' : 'What switching saves so far, against what it costs', 'middle', 'tl tm'),
+      'Break-even curve');
+  }
+
+  return { size, balance, interestPrincipal, emiTenure, hbars, breakeven };
 });

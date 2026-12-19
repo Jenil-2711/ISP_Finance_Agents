@@ -10,7 +10,7 @@ Made by `python scripts/test_each_skill.py` on 2026-12-19. Each skill's tests ru
 | Skills waiting for the AI model or the interface | 7 (no code yet, so nothing to test) |
 | First review findings, tested on their own | 22 of 22 pass |
 | Second review findings, tested on their own | 18 of 18 pass |
-| Whole test suite | 1164 of 1164 pass |
+| Whole test suite | 1196 of 1196 pass |
 
 ## Each skill
 

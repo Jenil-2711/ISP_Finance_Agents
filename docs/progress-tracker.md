@@ -2,11 +2,11 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Sat 19 Dec 2026. Tests: 1,172 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Sat 19 Dec 2026. Tests: 1,196 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
-We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents are built, and on 19 Dec the orchestrator (L5), the backend (6.1 to 6.3) and screens 1 to 3 (portfolio, loan detail, event simulator) were built and tested. Everything is tested on scripted stand-ins for the AI. Still to do: the live AI connection, screens 4 to 8 and 10 to 12, the 8 demo cases end to end in the app, and everything from hardening on. Gates G0, G2, G3, G4 and G5 each need a live-AI check and have not formally passed.
+We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents are built, and on 19 Dec the orchestrator (L5), the backend (6.1 to 6.3) and screens 1 to 8 (portfolio, loan detail, event simulator, live trace, scenarios, refinance view, explanation, approval) were built and tested. Everything is tested on scripted stand-ins for the AI. Still to do: the live AI connection, screens 10 to 12, the 8 demo cases end to end in the app, and everything from hardening on. Gates G0, G2, G3, G4 and G5 each need a live-AI check and have not formally passed.
 
 | Level | Name | Plan days | Status |
 |---|---|---|---|
@@ -17,7 +17,7 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 | L3 | Document Reader | 16–18 Dec | **Done** (ahead of plan; measured with the scripted demo reader) |
 | L4 | The other four agents | 17–19 Dec | Role cards done (4.1); Scenario (4.2), Planner (4.3), Refinance Monitor (4.4) and Explainer (4.5) done: all five agents are built |
 | L5 | Orchestration and approval | 19 Dec | **Built and tested offline** (scripted stand-ins; the live check is still to do) |
-| L6 | Backend and interface | 18–21 Dec | Backend built (6.1 to 6.3); screens 1 to 3 and 9 built; screens 4 to 8 and 10 to 12 to do |
+| L6 | Backend and interface | 18–21 Dec | Backend built (6.1 to 6.3); screens 1 to 9 built; screens 10 to 12 to do |
 | L7 | Integration and 8 demo cases | 20–21 Dec | Not started |
 | L8 | Hardening and freeze | 22 Dec | Not started |
 | L9 | Exhaustive testing and Expo | 23–24 Dec | Not started |
@@ -107,9 +107,14 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 - [ ] Open: **a live rupee-dollar rate checker, to convert a provider's dollar prices automatically** (not built; D-051)
 
 ## L5 follow-up: what the orchestrator saves for screens 4 to 8 (19 Dec)
-- [x] A proposal now saves the options, warnings, assumptions, the Monitor's evidence, the Planner's reasons and the explanation split into text and engine figures; a hand-over saves why it stopped, what is needed (`investment_return`, `conversion_fee`, `event_detail`) and the checkpoint; a `cost` event (in rupees) follows every step
+- [x] A proposal now saves the options, warnings, assumptions, the Monitor's evidence, the Planner's reasons and the explanation split into text and engine figures; a hand-over saves why it stopped, what is needed (`investment_return`, `conversion_fee`, `event_detail`) and the checkpoint; a `cost` event (in rupees) follows every step (D-052)
 - [x] The demo model's explanations now carry real engine figures, so a demo case shows marked figures like a live one
 - [x] 8 new tests (1,172 in all); nothing the agents, the store or the stream did before was changed
+
+## L6 Screens 4 to 8 (19 Dec)
+- [x] Screen 4 live agent trace (live, with reconnection; each tool's engine result on request; cost in rupees against the caps), screen 5 scenario comparison (options and what-if tables with charts), screen 6 refinance view (verdict, cost lines, margin check, break-even chart), screen 7 explanation panel (text with each figure marked as the engine's, assumptions, what the number check did), screen 8 approval (Approve, Change, Reject; a compact bar on every case page) (D-052)
+- [x] Hand-over shown on the trace: why it stopped, a form for the expected return or the lender's fee, Resume; the shared bar has a Trace item
+- [x] 24 new tests (1,196 in all); browser check `scripts/check_case_screens.js`: 1,269 checks at eight sizes from 320 px wide to 1920, every kind of case (switch, stay, negotiate, wait, rate change, bonus, income, loan order, hand-over, cost cap, bad text), the decision flows, a live slow trace with a dropped connection, odd streams; `scripts/check_screens.js` updated (88 checks)
 
 ## L3 Document Reader (agent 1)
 - [x] 3.1 Dataset v1.1: 60 sample sanction letters (not 58: the data has 60), with checksums and tests
@@ -150,7 +155,7 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 - [x] Screens 1 to 3 (portfolio, loan detail, event simulator): done 19 Dec (see Completed)
 
 ## Sun 20 Dec: L6 and L7
-- [ ] Screens 4 to 8 (live agent trace, scenarios, refinance view, explanation panel, approval bar); a case started on screen 3 can for now be seen only as a state and a recommendation
+- [x] Screens 4 to 8 (live agent trace, scenarios, refinance view, explanation panel, approval): done 19 Dec (see Completed)
 - [ ] 7.1 to 7.4 Demo cases DC01 to DC04 end to end
 
 ## Mon 21 Dec: finish the build (code complete 23:00)

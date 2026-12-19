@@ -67,14 +67,20 @@ const results = []; const note = (ok, what, extra = '') => { results.push([ok, w
     note(e.includes('7 Oct 2026'), `${name}: the 7 Oct change is listed`);
     await page.screenshot({ path: `${OUT}/${name}-4-events.png`, fullPage: true });
     await page.locator('button[data-date="2026-12-04"]').click();
-    await page.waitForSelector('#cases .badge');
-    await page.waitForFunction(() => /Waiting for your approval|Stopped|Failed/.test(document.querySelector('#cases').innerText), null, { timeout: 60000 });
-    const c = await page.locator('#cases').innerText();
+    // starting a case now opens its live trace (screen 4); the approval is on its own page
+    await page.waitForURL(/#\/trace\/CASE-/);
+    note(true, `${name}: starting a case opens its live trace`);
+    await page.waitForFunction(() => /Waiting for your approval/.test(document.body.innerText), null, { timeout: 60000 });
+    await page.locator('.subnav a', { hasText: 'Approval' }).click();
+    await page.waitForFunction(() => /keep the end date, raise the EMI/.test(document.querySelector('main').innerText), null, { timeout: 20000 });  // the page itself, not the bar at the bottom
+    const c = await page.locator('main').innerText();
     note(c.includes('Waiting for your approval') && c.includes('keep the end date, raise the EMI'), `${name}: a case ran to the approval and recommends "keep the end date, raise the EMI"`);
     await page.screenshot({ path: `${OUT}/${name}-5-case.png`, fullPage: true });
 
     const beforeDeliberate = errors.slice(); // everything so far is a real error if it shows up
     // the bonus must ask for the return, never assume it
+    await page.locator('.lp-top nav a', { hasText: 'Events' }).click();
+    await page.waitForSelector('#bonus');
     await page.fill('#bonus', '200000');
     await page.locator('#go-bonus').click();
     note((await page.locator('#err-bonus').innerText()).includes('never assumed'), `${name}: a bonus without a return is refused on the page`);
@@ -100,7 +106,7 @@ const results = []; const note = (ok, what, extra = '') => { results.push([ok, w
     // the bar and footer every screen shares
     await page.goto(BASE + '/#/loan/LN00005'); await page.waitForSelector('svg.chart');
     const navItems = await page.locator('.lp-top nav a').allInnerTexts();
-    note(navItems.join('|') === 'Portfolio|Loan|Events|Upload a letter', `${name}: the bar has Portfolio, Loan, Events and Upload a letter`, navItems.join('|'));
+    note(navItems.join('|') === 'Portfolio|Loan|Events|Trace|Upload a letter', `${name}: the bar has Portfolio, Loan, Events, Trace and Upload a letter`, navItems.join('|'));
     note((await page.locator('.lp-top nav a.on').innerText()) === 'Loan', `${name}: the active page is marked (Loan)`);
     note((await page.locator('#lp-foot').innerText()).includes('Demo mode') && (await page.locator('#lp-foot').innerText()).includes('not financial advice'), `${name}: the footer shows the disclaimer and the mode`);
     await page.locator('.lp-top nav a', { hasText: 'Upload a letter' }).click();

@@ -96,7 +96,7 @@ def test_the_home_page_is_the_one_page_and_points_only_at_its_own_files(client):
     page = client.get("/")
     assert page.status_code == 200 and "text/html" in page.headers["content-type"]
     scripts = re.findall(r'<script src="([^"]+)"', page.text) + re.findall(r'<link rel="stylesheet" href="([^"]+)"', page.text)
-    assert scripts == ["/static/format.js", "/static/charts.js", "/static/shell.js", "/static/app.js", "/static/shell.css", "/static/style.css"]
+    assert scripts == ["/static/format.js", "/static/charts.js", "/static/shell.js", "/static/case-logic.js", "/static/cases.js", "/static/app.js", "/static/shell.css", "/static/style.css"]
     for path in scripts:
         r = client.get(path)
         assert r.status_code == 200 and r.headers["cache-control"] == "no-cache" and len(r.text) > 200
@@ -120,7 +120,7 @@ def test_the_document_reader_screen_moved_to_upload_and_still_works(client):
 def test_the_page_files_ask_for_nothing_from_the_internet():
     """The Expo laptop may have no network: no script, style, font or image may be fetched from outside."""
     pages = [p for p in WEB.iterdir() if p.suffix in (".html", ".js", ".css")]
-    assert {p.name for p in pages} >= {"index.html", "confirm.html", "app.js", "charts.js", "format.js", "shell.js", "shell.css", "style.css"}  # every screen is in this one folder
+    assert {p.name for p in pages} >= {"index.html", "confirm.html", "app.js", "charts.js", "format.js", "shell.js", "shell.css", "style.css", "case-logic.js", "cases.js"}  # every screen is in this one folder
     for path in pages:
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"""(?:src|href)\s*=\s*["']\s*(?:https?:)?//""", text), path.name
@@ -130,11 +130,19 @@ def test_the_page_files_ask_for_nothing_from_the_internet():
 
 
 def test_the_pages_do_no_arithmetic_on_money():
-    """Every figure comes from the engine as text. The page code may compare a value with zero or with another, never add, subtract or multiply one."""
+    """Every figure comes from the engine as text. The page code may compare a value with zero or with another, never add, subtract or multiply one.
+    Two small functions in case-logic.js are the only exceptions, and they are not money: `share` sizes a bar and `seconds` measures time between two events."""
     js = (WEB / "app.js").read_text(encoding="utf-8")
     assert not re.search(r"(parseFloat|parseInt|toFixed|Math\.(round|floor|ceil))\s*\(", js)
     assert not re.search(r"Number\([^)]*\)\s*[-+*/]\s*Number\(", js)  # no sums of two values
     assert len(re.findall(r"Number\(", js)) <= 5  # only the "is it zero / has it moved" comparisons
+    pages = (WEB / "cases.js").read_text(encoding="utf-8")
+    assert not re.search(r"(parseFloat|parseInt|toFixed|Number\(|Math\.)", pages)  # the five case pages calculate nothing at all
+    logic = (WEB / "case-logic.js").read_text(encoding="utf-8")
+    for name in ("share", "seconds"):  # take the two layout and time helpers out, and nothing that calculates is left
+        start = logic.index(f"function {name}(")
+        logic = logic[:start] + logic[logic.index("\n  }\n", start) + 5:]
+    assert not re.search(r"(parseFloat|parseInt|toFixed|Number\(|Math\.)", logic)
 
 
 # ================================================================ the display helpers (run through Node)
@@ -202,14 +210,15 @@ def test_charts_survive_empty_and_tiny_series():
 @needs_node
 def test_the_bars_links_follow_the_borrower_and_the_loan_and_mark_the_page():
     out = node("""const S=require('./shell.js');
-      const none={borrower:null,loan:null,active:'home'}, b={borrower:'B0005',loan:null,active:'portfolio'}, l={borrower:'B0005',loan:'LN00005',active:'loan'}, up={borrower:'B0005',loan:'LN00005',active:'upload'};
-      console.log(JSON.stringify([S.navItems(none),S.navItems(b),S.navItems(l),S.navItems(up),S.navItems({borrower:'B0005',loan:null,active:'events'})]))""")
-    none, b, l, up, ev = out
-    assert none == [["Portfolio", "/#/", True], ["Loan", None, False], ["Events", None, False], ["Upload a letter", "/upload", False]]  # nothing to open yet: only the portfolio list and the upload screen
-    assert b == [["Portfolio", "/#/portfolio/B0005", True], ["Loan", None, False], ["Events", "/#/events/B0005", False], ["Upload a letter", "/upload", False]]
+      const none={borrower:null,loan:null,case:null,active:'home'}, b={borrower:'B0005',loan:null,case:null,active:'portfolio'}, l={borrower:'B0005',loan:'LN00005',case:null,active:'loan'}, up={borrower:'B0005',loan:'LN00005',case:'CASE-0003',active:'upload'};
+      console.log(JSON.stringify([S.navItems(none),S.navItems(b),S.navItems(l),S.navItems(up),S.navItems({borrower:'B0005',loan:null,case:null,active:'events'}),S.navItems({borrower:'B0005',loan:null,case:'CASE-0003',active:'case'})]))""")
+    none, b, l, up, ev, case = out
+    assert none == [["Portfolio", "/#/", True], ["Loan", None, False], ["Events", None, False], ["Trace", None, False], ["Upload a letter", "/upload", False]]  # nothing to open yet: only the portfolio list and the upload screen
+    assert b == [["Portfolio", "/#/portfolio/B0005", True], ["Loan", None, False], ["Events", "/#/events/B0005", False], ["Trace", None, False], ["Upload a letter", "/upload", False]]
     assert l[1] == ["Loan", "/#/loan/LN00005", True] and l[0][2] is False
-    assert up[3] == ["Upload a letter", "/upload", True] and up[1] == ["Loan", "/#/loan/LN00005", False]  # screen 9 keeps the loan you were on, and is the marked page
+    assert up[4] == ["Upload a letter", "/upload", True] and up[1] == ["Loan", "/#/loan/LN00005", False] and up[3] == ["Trace", "/#/trace/CASE-0003", False]  # screen 9 keeps the loan and the case you were on, and is the marked page
     assert ev[2] == ["Events", "/#/events/B0005", True]
+    assert case[3] == ["Trace", "/#/trace/CASE-0003", True]  # every case page marks Trace
     for items in out:  # every link goes to a page that exists: the home page (with a hash route) or the upload screen
         assert all(href is None or href == "/upload" or href.startswith("/#/") for _, href, _ in items)
         assert sum(1 for _, _, on in items if on) <= 1  # at most one page is marked

@@ -37,6 +37,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 018 | 19 Dec 2026 (Day 9) | [Screens 1 to 3: portfolio, loan detail, event simulator](018-screens-1-to-3.md) |
 | 019 | 19 Dec 2026 (Day 9) | [Rupees only, everywhere](019-rupees-only.md) |
 | 020 | 19 Dec 2026 (Day 9) | [The orchestrator saves what screens 4 to 8 will show](020-orchestrator-saves-case-data.md) |
+| 021 | 19 Dec 2026 (Day 9) | [Screens 4 to 8: trace, scenarios, refinance, explanation, approval](021-screens-4-to-8.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 

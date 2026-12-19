@@ -9,7 +9,7 @@
     DC01: 'A switch that pays', DC02: 'A switch that does not pay', DC03: 'Expensive prepayment on a fixed loan', DC04: 'A bonus: prepay or invest',
     DC05: 'Tenure stretched after a rate hike', DC06: 'A low headline rate (a teaser)', DC07: 'Several loans: which first', DC08: 'A business loan with charges',
   };
-  const state = { borrower: null, loan: null, demo: [], health: null, active: 'home' };
+  const state = { borrower: null, loan: null, case: null, demo: [], health: null, active: 'home' };
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },  /* storage may be off: the bar still works */
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } },
@@ -29,11 +29,12 @@
 
   /* the bar's links for a given state: [name, where it goes (null: not available yet), is it the page you are on] */
   function navItems(st) {
-    const b = st.borrower, l = st.loan, a = st.active;
+    const b = st.borrower, l = st.loan, c = st.case, a = st.active;
     return [
       ['Portfolio', b ? `/#/portfolio/${b}` : '/#/', a === 'home' || a === 'portfolio'],
       ['Loan', l ? `/#/loan/${l}` : null, a === 'loan'],
       ['Events', b ? `/#/events/${b}` : null, a === 'events'],
+      ['Trace', c ? `/#/trace/${c}` : null, a === 'case'],  /* the latest case; every case page (trace, scenarios, refinance, explanation, approval) marks it */
       ['Upload a letter', '/upload', a === 'upload'],
     ];
   }
@@ -77,6 +78,8 @@
 
   function setBorrower(id) { state.borrower = id; store.set('lp.borrower', id); }
   function setLoan(id) { state.loan = id; store.set('lp.loan', id); }
+  function setCase(id) { state.case = id; store.set('lp.case', id); }
+  function clearCase() { state.case = null; store.del('lp.case'); }
   function clearBorrower() { state.borrower = null; store.del('lp.borrower'); }
 
   /* change what the bar shows (the active screen, the borrower, the loan) without rebuilding it */
@@ -90,6 +93,7 @@
     state.active = (opts && opts.active) || 'home';
     state.borrower = store.get('lp.borrower');
     state.loan = store.get('lp.loan');
+    state.case = store.get('lp.case');
     const top = ensure('lp-top', 'header', true), foot = ensure('lp-foot', 'footer', false);
     top.className = 'lp-top'; foot.className = 'lp-foot';
     top.innerHTML = `<a class="lp-brand" href="/#/">LoanPilot</a><nav id="lp-nav" aria-label="Main"></nav>
@@ -107,5 +111,5 @@
     renderNav(); renderPicker(); renderFoot();
   }
 
-  return { mount, update, state, DEMO, setBorrower, setLoan, clearBorrower, openBorrower, navItems, borrowerId };
+  return { mount, update, state, DEMO, setBorrower, setLoan, setCase, clearCase, clearBorrower, openBorrower, navItems, borrowerId };
 });

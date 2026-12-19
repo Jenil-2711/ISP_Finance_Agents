@@ -43,7 +43,7 @@ LIVE_NOTE = "Live mode: the agents use the Claude API. Every figure still comes 
 ACTIVE = ("new", "analysing")
 DOCS_PATHS = {"/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}
 WEB = Path(__file__).resolve().parents[1] / "screens"  # every page of the website, screen 9 (confirm.html) included
-STATIC = {"app.js": "text/javascript", "style.css": "text/css", "charts.js": "text/javascript", "format.js": "text/javascript", "shell.js": "text/javascript", "shell.css": "text/css"}  # the only files served under /static
+STATIC = {"app.js": "text/javascript", "style.css": "text/css", "charts.js": "text/javascript", "format.js": "text/javascript", "shell.js": "text/javascript", "shell.css": "text/css", "case-logic.js": "text/javascript", "cases.js": "text/javascript"}  # the only files served under /static
 
 
 class EventIn(BaseModel):

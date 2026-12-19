@@ -2,18 +2,14 @@
    Nothing is calculated here: every figure is the engine's own text, shown through Fmt (₹, Indian grouping, dates). Text from the server is always escaped. */
 (function () {
   'use strict';
-  const F = window.Fmt, C = window.Charts, Shell = window.Shell;
+  const F = window.Fmt, C = window.Charts, Shell = window.Shell, CaseLogic = window.CaseLogic;
   const $ = (id) => document.getElementById(id);
   const main = () => $('main');
 
   const DEMO = Shell.DEMO;
-  const STATE_TEXT = {
-    new: 'Starting', analysing: 'The agents are working', waiting_for_approval: 'Waiting for your approval', approved: 'Approved', changed: 'Changed by you',
-    rejected: 'Rejected', handed_over: 'Stopped: needs you', failed: 'Failed',
-  };
-  const STATE_CLASS = { waiting_for_approval: 'warn', handed_over: 'warn', approved: 'ok', changed: 'ok', rejected: 'bad', failed: 'bad' };
+  const STATE_TEXT = CaseLogic.STATE_TEXT, STATE_CLASS = CaseLogic.STATE_TONE;
 
-  const state = { cases: [], view: 'home', token: 0 };  /* the borrower, the loan and the demo list belong to the shared shell: Shell.state */
+  const state = { view: 'home', token: 0, resizers: [] };  /* the borrower, the loan and the demo list belong to the shared shell: Shell.state */
 
   // ---------------------------------------------------------------- talking to the backend
   async function api(path, body) {
@@ -36,6 +32,14 @@
           <p><a href="#/">Back to the start</a></p>`);
     const b = $('retry');
     if (b) b.onclick = retry;
+  }
+
+  /* every case of a borrower, each leading to its trace; a case waiting for you leads to its approval page */
+  function casesTable(list) {
+    if (!list.length) return '<p class="muted">No cases yet.</p>';
+    return `<div class="table-wrap"><table><thead><tr><th>Case</th><th>What</th><th>State</th><th></th></tr></thead><tbody>${list.map((c) => `<tr><td>${F.esc(c.case_id)}</td>
+      <td>${F.esc(F.words(c.event_type))}${c.loan_id ? ' · ' + F.esc(c.loan_id) : ''}</td><td><span class="badge ${STATE_CLASS[c.state] || ''}">${F.esc(STATE_TEXT[c.state] || c.state)}</span></td>
+      <td>${c.state === 'waiting_for_approval' ? `<a href="#/approval/${F.esc(c.case_id)}">Decide →</a> · ` : ''}<a href="#/trace/${F.esc(c.case_id)}">Open →</a></td></tr>`).join('')}</tbody></table></div>`;
   }
 
   // ---------------------------------------------------------------- screen 1: the home page and the portfolio
@@ -76,6 +80,7 @@
           <td class="num">${F.pct(l.status.rate_now_pct)}</td><td class="num">${F.inr(l.status.emi)}</td><td class="num">${F.inr(l.status.balance)}</td>
           <td class="num" title="As rates stand today, with the EMI unchanged">${F.esc(l.status.months_left_projected)}</td><td><a href="#/loan/${F.esc(l.loan_id)}">Open →</a></td></tr>`).join('')}
         </tbody></table></div>` : '<p class="muted">This borrower has no open loans.</p>'}</div>
+      <div class="panel"><h2>Cases</h2>${casesTable(d.cases)}</div>
       <p><a href="#/events/${F.esc(id)}">Simulate an event for this borrower →</a></p>`);
   }
 
@@ -118,6 +123,7 @@
       <p><a href="#/events/${F.esc(owner)}">Simulate an event for this borrower →</a></p>`);
     state.charts = { ch, startLabel: F.date(l.sanction_date) };
     drawCharts();
+    onResize(drawCharts);
   }
 
   /* The charts are drawn at the real width of their box, so text is its true size on a laptop and on a phone. */
@@ -129,8 +135,10 @@
     $('chart-split').innerHTML = C.interestPrincipal(data.ch.interest_principal, data.ch.emis_paid);
     $('chart-tenure').innerHTML = C.emiTenure(data.ch.emi_vs_tenure);
   }
+  /* pages that draw charts ask to be redrawn when the window changes size; the list is cleared whenever the page changes */
+  const onResize = (fn) => { state.resizers.push(fn); };
   let resizing = null;
-  window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => { if (state.view === 'loan') drawCharts(); }, 150); });
+  window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => { state.resizers.forEach((f) => f()); }, 150); });
 
   // ---------------------------------------------------------------- screen 3: the event simulator
   async function events(id) {
@@ -161,8 +169,8 @@
           <div class="row"><label>Amount (₹)<input id="order" inputmode="decimal" placeholder="e.g. 300000"></label><button class="go" id="go-order"${loans.length > 1 ? '' : ' disabled'}>Start</button></div><div class="err" id="err-order"></div></div>
         <div class="panel"><h2>Upload a sanction letter</h2><p class="muted small">Read a PDF letter, check each detail, and confirm it.</p><p><a href="/upload">Open the upload screen →</a></p></div>
       </div>
-      <div class="panel" id="cases-panel" style="margin-top:1.1rem"><h2>Cases you started</h2><div id="cases"></div>
-        <p class="muted small">The full agent trace, the comparison and the approval buttons are the next screens. A case waits for your decision.</p></div>`);
+      <div class="panel" id="cases-panel" style="margin-top:1.1rem"><h2>Your cases</h2><div id="cases">${casesTable(d.cases)}</div>
+        <p class="muted small">Starting a case opens its live trace. A case waits for your decision before anything is saved.</p></div>`);
 
     const loanOf = (sel) => $(sel).value;
     function drawMoves() {
@@ -188,38 +196,12 @@
       try {
         if (before) await before();
         const r = await api('/api/events', body);
-        state.cases.unshift({ id: r.case_id, borrower: id, label, state: r.state, note: '' });
-        drawCases();
-        poll(r.case_id);
+        Shell.setCase(r.case_id);
+        location.hash = `#/trace/${r.case_id}`;  /* the case starts running: watch the agents work */
       } catch (e) { err.textContent = e.message; }
     }
 
-    function drawCases() {
-      const mine = state.cases.filter((c) => c.borrower === id);
-      $('cases').innerHTML = mine.length ? `<div class="table-wrap"><table><thead><tr><th>Case</th><th>What</th><th>State</th><th>Where it stands</th></tr></thead><tbody>${mine.map((c) =>
-        `<tr><td>${F.esc(c.id)}</td><td>${F.esc(c.label)}</td><td><span class="badge ${STATE_CLASS[c.state] || ''}">${F.esc(STATE_TEXT[c.state] || c.state)}</span></td><td style="white-space:normal">${F.esc(c.note)}</td></tr>`).join('')}</tbody></table></div>`
-        : '<p class="muted">None yet. Press a button above.</p>';
-    }
-
-    async function poll(caseId) {
-      for (let i = 0; i < 400 && state.token === token; i++) {
-        let c;
-        try { c = await api(`/api/cases/${caseId}`); } catch (e) { return; }
-        const row = state.cases.find((x) => x.id === caseId);
-        if (row) {
-          row.state = c.case.state;
-          const last = c.case.history[c.case.history.length - 1];
-          row.note = c.case.state === 'waiting_for_approval' ? `Recommended: ${c.case.proposal.recommended}` : c.case.state === 'handed_over' ? last.note : c.case.state === 'failed' ? last.note : '';
-          if (state.token === token && $('cases')) drawCases();
-        }
-        if (!c.running && !['new', 'analysing'].includes(c.case.state)) return;
-        await new Promise((r) => setTimeout(r, 700));
-      }
-    }
-
-    $('rate-loan').onchange = drawMoves;
-    drawMoves(); drawCases();
-    state.cases.filter((c) => c.borrower === id && ['new', 'analysing'].includes(c.state)).forEach((c) => poll(c.id));
+    drawMoves();
 
     $('go-income').onclick = () => startCase('income', 'Income changed', { event_type: 'income_change', borrower_id: id, detail: { new_monthly_income: $('income').value.trim() } });
     $('go-bonus').onclick = () => {
@@ -232,29 +214,39 @@
     $('go-order').onclick = () => { const amount = $('order').value.trim(); startCase('order', `Which loan first, with ${F.inr(amount)}`, { event_type: 'borrower_question', borrower_id: id, detail: { topic: 'loan_order', amount } }); };
   }
 
+  const Cases = window.CasePages({ api, show, failure, loading, token: () => state.token, onResize });
+
   // ---------------------------------------------------------------- routing
   const routes = {
     home: () => home(),
     portfolio: (id) => portfolio(id),
     loan: (id) => loanView(id),
     events: (id) => events(id),
+    trace: (id) => Cases.trace(id),
+    scenarios: (id) => Cases.scenarios(id),
+    refinance: (id) => Cases.refinance(id),
+    explanation: (id) => Cases.explanation(id),
+    approval: (id) => Cases.approval(id),
   };
+  const CASE_VIEWS = ['trace', 'scenarios', 'refinance', 'explanation', 'approval'];  /* the five pages of a case share one place in the bar */
 
   async function route() {
     state.token += 1;
+    state.resizers = [];
     const [view, rawId] = location.hash.replace(/^#\/?/, '').split('/');
     const id = rawId ? decodeURIComponent(rawId) : null;
     state.view = routes[view] ? view : 'home';
     if (state.view !== 'home' && !id) state.view = 'home';
     if (state.view === 'portfolio' || state.view === 'events') Shell.state.borrower = id;
-    Shell.update({ active: state.view });
+    Shell.update({ active: CASE_VIEWS.includes(state.view) ? 'case' : state.view });
     try { await routes[state.view](id); } catch (err) {
+      if (err.status === 404 && CASE_VIEWS.includes(state.view)) Shell.clearCase();
       if (err.status === 404 && (state.view === 'portfolio' || state.view === 'events')) {  // an unknown borrower: forget it, so "back to the start" does not loop
         Shell.clearBorrower();
       }
       failure(err, route);
     }
-    Shell.update({ active: state.view });
+    Shell.update({ active: CASE_VIEWS.includes(state.view) ? 'case' : state.view });
   }
 
   async function boot() {
