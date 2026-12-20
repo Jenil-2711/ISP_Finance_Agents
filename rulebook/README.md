@@ -8,7 +8,7 @@ The master rule book for LoanPilot's AI model and its five agents (Document Read
 
 ## Status
 
-**Written, not yet implemented** (20 Dec 2026, decision D-059). Many rules are already enforced by existing code (masking, the injection screen, output gates, slots, the case state machine, the route). Some are new and are not enforced anywhere yet. Wiring the whole book into the agents is a later task: see "Agent rule book: implementation (later)" in [docs/progress-tracker.md](../docs/progress-tracker.md).
+**Written, not yet implemented** (20 Dec 2026, decision D-059). Many rules are already enforced by existing code (masking, the injection screen, output gates, slots, the case state machine, the route). Some are new and are not enforced anywhere yet. Wiring the whole book into the agents was taken off the to-do list at the owner's request (D-063, 20 Dec 2026).
 
 Until then this folder is a reference. No agent prompt or code reads it.
 

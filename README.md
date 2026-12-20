@@ -44,7 +44,7 @@ LoanPilot uses one synthetic dataset for the whole project, because real loan da
 - The only real data is the public RBI repo rate history. A floating loan's rate is that benchmark plus its own made-up spread.
 - Dataset v1 is in [`data/v1/`](data/v1/): 1,000 borrowers, 1,483 loans, 16 lenders and 216 offers on 11 December 2026.
 - It is generated once from a fixed seed and frozen, with checksums so it cannot change by accident. 36 tests check it.
-- There is no live feed of bank loan rates.
+- There is no live feed of bank loan rates. The Refinance Monitor's **news search engine** reads real RBI, bank and newspaper news every 15 minutes, checks every number in code and has the engine apply it to the made-up loans: the news is real, the loans are not ([D-062](Agents/refinance-monitor/news-search-engine/README.md)).
 
 Full details: [data dictionary](docs/data-dictionary.md) and [demo cases](docs/demo-cases.md).
 

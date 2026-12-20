@@ -3,7 +3,7 @@
 Every 15 minutes (backend/news_loop) it:
   1. reads every source in sources.json (a failing source is skipped and logged; the others carry on);
   2. keeps only articles whose URL is new AND that were published within the last 7 days AND that pass the keyword filter (code, no AI);
-  3. drops any article with text aimed at the AI, then asks the AI (claude-haiku-5-5) for each rate number with its exact sentence;
+  3. drops any article with text aimed at the AI, then asks the live AI (the one LOANPILOT_PROVIDER chooses; never the demo fallback) for each rate number with its exact sentence;
   4. checks every number in code (checks.py), turns a level into a change by subtraction in code, ranks tier 1 above tier 2;
   5. applies each move to the demo borrowers' loans through the engine (engine/market_move.py) and, where it touches a loan, starts a
      case through the orchestrator (Monitor, Scenario, Planner, Explainer, number check), so the person still opens it and decides;

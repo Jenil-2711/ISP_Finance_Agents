@@ -42,6 +42,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 023 | 20 Dec 2026 (Day 10) | [Real prices and caps, screen 12, the estimate label and the batch run](023-prices-caps-screen-12-batch-run.md) |
 | 024 | 20 Dec 2026 (Day 10) | [The master rule book for the AI and the agents (written, not yet implemented)](024-agent-rulebook.md) |
 | 025 | 20 Dec 2026 (Day 10) | [Scanned letters read by OCR](025-scanned-letters-ocr.md) |
+| 026 | 20 Dec 2026 (Day 10) | [The news search engine inside the Refinance Monitor](026-news-search-engine.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 

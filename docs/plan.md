@@ -365,11 +365,8 @@ Tick each item in the tracking board. An item is only ticked when its check pass
 - [ ] Slides updated with the working demo and the results
 - [ ] Backup demo video (full run)
 - [ ] Recorded-run mode (the app replays a saved run with no internet)
-- [ ] `v1.0` zip on two USB drives and in cloud storage
 - [ ] Second laptop with the app installed and tested
 - [ ] Printed one-pager; business-card-sized QR link to the repository
-- [ ] Chargers, extension cord, phone hotspot, HDMI/USB-C adapter
-- [ ] The API key available on the day without being shown on screen
 
 ## 8. Buffer and contingency
 
@@ -476,7 +473,7 @@ Scanned letters are read by OCR on the borrower's computer since 20 Dec (D-060, 
 Why synthetic data; how it is different from the lender apps; why the AI never does arithmetic; how you know a number is right; what happens when the model is wrong; how personal data is protected; what the rules are and how they were verified; what is not verified yet (GST); who would pay; what is next (scanned letters, real lender data, mobile app).
 
 ## 11. Known limitations to state honestly
-- Synthetic data only; no live lender rates.
+- Synthetic data only; no live lender rates. The news search engine applies real news to the made-up loans: the news is real, the loans are not (D-062).
 - GST at 18% rests on secondary sources until an official notice is checked.
 - NBFC layers for the made-up lenders are the group's proposal.
 - Dates limited to days 1 to 28.

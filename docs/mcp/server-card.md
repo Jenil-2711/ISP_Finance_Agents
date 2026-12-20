@@ -19,4 +19,5 @@ The five questions to ask before plugging in any MCP server, answered for ours.
 ## Honest limits
 
 - It was tested with an MCP client we wrote (FastMCP) over a real server process. Connecting Claude Code uses the documented command in [README.md](README.md); we have not yet run that on a laptop.
+- The news search engine (D-062) reads real news from the web, but it is **not** an MCP tool: it runs inside the web server, not this server. The 26 tools still see only the made-up data and stay closed-world.
 - It serves one user on one machine over stdio. It has no login, because it exposes no secrets and changes nothing.
