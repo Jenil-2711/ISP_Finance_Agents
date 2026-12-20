@@ -1,4 +1,4 @@
-"""The Document Reader (agent 1): sanction-letter PDF in, draft loan record out.
+"""The Document Reader (agent 1): a sanction letter in (a text PDF, a scanned PDF, or photos of the pages), draft loan record out.
 
 The AI reads and cites; code sets the limits (ADR 0001, skills 01, 02, 03, 44):
   * personal data is hidden before the model sees the text (the borrower's name is taken from the
@@ -165,22 +165,69 @@ def to_loan_record(fields: dict[str, FieldReading]) -> dict[str, str]:
 
 
 # ---------------------------------------------------------------- reading the file
-def pdf_text(source: Path | bytes | str) -> str:
-    """Text of a text-based PDF, or the string itself if given text. Raises HandOverNeeded for an unreadable file."""
-    if isinstance(source, str):
+@dataclass(frozen=True)
+class Letter:
+    """The letter's text, and whether it was read from a scan (OCR) rather than from a text PDF."""
+
+    text: str
+    scanned: bool = False
+    confidence: float | None = None  # the OCR engine's mean confidence, for a scan
+    pages: int = 1
+
+
+def letter_text(source: "Letter | Path | bytes | str | list[bytes] | tuple[bytes, ...]") -> Letter:
+    """Read a letter: text given as a string, a text PDF, a scanned PDF, one photo (JPG or PNG), or several photos of its pages
+    (a list, in order). Raises HandOverNeeded for anything it cannot read reliably; never guesses (D-059)."""
+    from . import ocr
+
+    if isinstance(source, Letter):
         return source
+    if isinstance(source, str):
+        return Letter(source)
+    if isinstance(source, (list, tuple)):
+        pages = [bytes(p) for p in source]
+        if len(pages) == 1 and not ocr.is_image(pages[0]):
+            return letter_text(pages[0])
+        if not all(ocr.is_image(p) for p in pages):
+            raise HandOverNeeded("several pages must all be photos (JPG or PNG); a PDF is uploaded on its own", "read-loan-document", "upload the photos together, or the PDF alone")
+        read = ocr.read_images(pages)
+        return Letter(read.text, True, read.confidence, read.pages)
     data = Path(source).read_bytes() if isinstance(source, Path) else source
+    if ocr.is_image(data):
+        read = ocr.read_images([data])
+        return Letter(read.text, True, read.confidence, 1)
+    if len(data) > ocr.MAX_BYTES:
+        raise HandOverNeeded("the file is larger than 15 MB", "read-loan-document", "upload a smaller file")
     try:
         reader = pypdf.PdfReader(io.BytesIO(data))
         text = "\n".join((p.extract_text() or "") for p in reader.pages)
     except Exception as exc:  # a corrupt file: stop, never guess
-        raise HandOverNeeded("the file could not be read as a PDF", "read-loan-document", "upload another file") from exc
-    if not text.strip():
-        has_images = any(len(p.images) for p in reader.pages) if reader.pages else False
-        if has_images:
-            raise HandOverNeeded("this looks like a scanned image: version 1 reads text-based PDFs only", "read-loan-document", "upload a text-based PDF")
-        raise HandOverNeeded("the PDF has no readable text (version 1 reads text-based PDFs only)", "read-loan-document", "upload a text-based PDF")
-    return text
+        raise HandOverNeeded("the file could not be read as a PDF or a photo", "read-loan-document", "upload a PDF, or a JPG or PNG photo of the letter") from exc
+    if text.strip():
+        return Letter(text, False, None, len(reader.pages))
+    try:  # no text layer: a scanned PDF; read the pictures on its pages, in order
+        images = [img.data for p in reader.pages for img in p.images]
+    except Exception as exc:
+        raise HandOverNeeded("the pictures in this PDF could not be read", "read-loan-document", ocr.CLEARER) from exc
+    if not images:
+        raise HandOverNeeded("the PDF has no readable text and no scanned pages", "read-loan-document", "upload the letter as a PDF or a photo")
+    read = ocr.read_images(images)
+    return Letter(read.text, True, read.confidence, len(reader.pages))
+
+
+def pdf_text(source) -> str:
+    """The letter's text, whatever the source (see letter_text). Kept for the callers that only need the text."""
+    return letter_text(source).text
+
+
+_PERSONAL_LABEL = re.compile(r"(?im)^[ \t]*(?:pan(?:\s*no\.?)?|aadhaa?r(?:\s*no\.?)?|uid|(?:loan\s*)?account\s*(?:no\.?|number)?|a/c(?:\s*no\.?)?"
+                             r"|mobile(?:\s*no\.?)?|phone(?:\s*no\.?)?|tel\.?|e-?mail|address)\b[ \t]*[:.\-]?[ \t]*(.+?)[ \t]*$")
+
+
+def scanned_personal_values(text: str) -> tuple[str, ...]:
+    """For a scan only: what follows a personal label (PAN, Aadhaar, account, mobile, phone, email, address), masked whatever its shape.
+    OCR can turn a PAN's 0 into O, and then the PAN pattern would no longer see it."""
+    return tuple(sorted({v for v in _PERSONAL_LABEL.findall(text) if len(v) >= 4}))
 
 
 LOAN_WORDS = ("loan", "sanction", "tenure", "interest", "emi")
@@ -263,15 +310,22 @@ def _norm(s: str) -> str:
 
 
 # ---------------------------------------------------------------- the reader
+def known_personal_data(letter: Letter) -> KnownPersonalData:
+    """The names (and, for a scan, the labelled personal values) the masker must hide before the AI sees the letter."""
+    extra = scanned_personal_values(letter.text) if letter.scanned else ()
+    return KnownPersonalData(names=tuple(sorted(set(header_names(letter.text)) | set(extra))))
+
+
 def read_loan_papers(source: Path | bytes | str, make_runtime, run_id: str) -> Draft:
     """Read one sanction letter.
 
     `make_runtime(known)` returns an AgentRuntime built with the borrower's known names, so every
     saved record and log is masked too.
     """
-    text = pdf_text(source)
+    letter = letter_text(source)
+    text = letter.text
     check_is_one_loan_document(text)
-    known = KnownPersonalData(names=header_names(text))
+    known = known_personal_data(letter)
     runtime: AgentRuntime = make_runtime(known)
     captured: dict[str, list] = {}
 
@@ -307,9 +361,9 @@ def read_or_hand_over(source, make_runtime, run_id: str, store, log, asked: str 
 
     known = KnownPersonalData()
     try:
-        text = pdf_text(source)
-        known = KnownPersonalData(names=header_names(text))
-        return ReadOutcome(draft=read_loan_papers(text, make_runtime, run_id))
+        letter = letter_text(source)
+        known = known_personal_data(letter)
+        return ReadOutcome(draft=read_loan_papers(letter, make_runtime, run_id))
     except HandOverNeeded as err:
         h = hand_over(store, log, run_id, asked, {"done": [], "skill": "01 read-loan-document"}, err, known=known)
         return ReadOutcome(handover=h)

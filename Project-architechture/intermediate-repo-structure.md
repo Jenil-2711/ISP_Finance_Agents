@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 595 tracked files in 147 folders.
+Totals: 598 tracked files in 147 folders.
 
 ## Top level
 
@@ -1163,9 +1163,11 @@ Agent 1 code: reader, confirmation state machine, offline reader, evaluation, an
 |---|---|
 | [`__init__.py`](../src/loanpilot/agents/document_reader/__init__.py) | Agent 1, the Document Reader: a sanction-letter PDF in, loan details for the borrower to confirm out. |
 | [`confirmation.py`](../src/loanpilot/agents/document_reader/confirmation.py) | Confirmation (skill 04): the borrower settles every field before anything is calculated. |
+| [`ocr.py`](../src/loanpilot/agents/document_reader/ocr.py) | Reading a scanned sanction letter (photos or a scanned PDF): images in, letter text out, on this computer only (D-059). |
 | [`offline_reader.py`](../src/loanpilot/agents/document_reader/offline_reader.py) | A scripted stand-in for the AI model: reads the specimen sanction letters with patterns. |
-| [`reader.py`](../src/loanpilot/agents/document_reader/reader.py) | The Document Reader (agent 1): sanction-letter PDF in, draft loan record out. |
+| [`reader.py`](../src/loanpilot/agents/document_reader/reader.py) | The Document Reader (agent 1): a sanction letter in (a text PDF, a scanned PDF, or photos of the pages), draft loan record out. |
 | [`reader_eval.py`](../src/loanpilot/agents/document_reader/reader_eval.py) | Accuracy of the Document Reader over all 60 sample letters and a set of difficult ones (ticket 07). |
+| [`scans.py`](../src/loanpilot/agents/document_reader/scans.py) | Scanned versions of the sample letters, made in code for the tests and the accuracy report (D-059); dataset v1.1 stays as it is. |
 | [`webapp.py`](../src/loanpilot/agents/document_reader/webapp.py) | The Document Reader's confirmation screen: a small web app (version B, 'paper beside the details'). |
 
 ### `src/loanpilot/agents/explainer/`
@@ -1319,6 +1321,7 @@ Tests, mirroring `src/`.
 
 | File | What it is |
 |---|---|
+| [`test_ocr.py`](../tests/agents/document_reader/test_ocr.py) | Ticket 08 (D-059): scanned letters, photos and scanned PDFs, read by OCR on this computer. |
 | [`test_reader.py`](../tests/agents/document_reader/test_reader.py) | Document Reader ticket 02: read a clean letter end to end, offline. |
 | [`test_reader_accuracy.py`](../tests/agents/document_reader/test_reader_accuracy.py) | Document Reader ticket 07: accuracy over all 60 letters and the difficult set. |
 | [`test_webapp.py`](../tests/agents/document_reader/test_webapp.py) | Document Reader ticket 06: the confirmation screen's backend, end to end. |
