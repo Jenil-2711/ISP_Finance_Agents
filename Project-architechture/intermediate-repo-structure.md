@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 614 tracked files in 151 folders.
+Totals: 615 tracked files in 151 folders.
 
 ## Top level
 
@@ -396,6 +396,7 @@ The whole project described in two files: a mirror of every file, and everything
 | File | What it is |
 |---|---|
 | [`README.md`](../Project-architechture/gemini-live-ai/README.md) | Live AI on Google Gemini's free tier |
+| [`TESTING-GUIDE.md`](../Project-architechture/gemini-live-ai/TESTING-GUIDE.md) | Test LoanPilot with the live AI on your own laptop |
 
 ### `data/`
 

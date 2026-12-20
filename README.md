@@ -123,7 +123,9 @@ pip install -e ".[dev,web,mcp,ocr]"
 pytest
 ```
 
-To run the backend (one app for all the agents; with no `ANTHROPIC_API_KEY` it runs on a clearly labelled demo model):
+(The OCR engine for scanned letters needs Python 3.13 or older; on a newer Python, install with `".[dev,web,mcp]"`.)
+
+To run the backend (one app for all the agents). With no live AI set it runs on a clearly labelled demo model. The live AI is **Google Gemini's free tier** (D-061): to test it on your laptop, follow [Project-architechture/gemini-live-ai/TESTING-GUIDE.md](Project-architechture/gemini-live-ai/TESTING-GUIDE.md).
 
 ```bash
 uvicorn loanpilot.backend.app:app

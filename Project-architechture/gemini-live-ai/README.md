@@ -1,6 +1,6 @@
 # Live AI on Google Gemini's free tier
 
-**Date:** 20 December 2026 · **Decision:** D-061 in the [decisions log](../../project-evolution/decisions.md) (moves the live mode away from D-032, Claude models) · **Status:** built and tested offline; the first live call and DC01 live are next
+**Date:** 20 December 2026 · **Decision:** D-061 in the [decisions log](../../project-evolution/decisions.md) (moves the live mode away from D-032, Claude models) · **Status:** built, tested offline, and **smoke-tested live on the team's Mac** (one live call and DC01, 20 Dec 2026, reported by the team) · **Test it yourself:** [TESTING-GUIDE.md](TESTING-GUIDE.md)
 
 We have no money for a Claude key, so the live AI is **Google Gemini's free tier**, model `gemini-3.5-flash-lite`. The **demo model stays the default and the fallback**, and the Claude connection is kept, unchanged, for later.
 
@@ -61,7 +61,9 @@ During tool calling, Gemini's earlier turns must go back **exactly as they came*
 | `LOANPILOT_GEMINI_RPM`, `LOANPILOT_GEMINI_REQUESTS_PER_DAY` | The limits the app keeps to (third-party figures; check AI Studio) | 10, 500 |
 | `LOANPILOT_GEMINI_API_VERSION` | Gemini API version | `v1beta` |
 
-## Run it on your own computer (Mac)
+## Run it on your own computer
+
+The full step-by-step guide for Mac, Windows and Linux, with what to check and what to do when something goes wrong, is [TESTING-GUIDE.md](TESTING-GUIDE.md). The short version, on a Mac:
 
 ```bash
 cd ~/ISP_Finance_Agents
@@ -83,7 +85,7 @@ Then open http://localhost:8000, pick **B0001 · DC01**, go to **Events** and st
 
 ## Next (in this order; stop and report after the smoke test)
 
-1. **Smoke test:** one live call, then DC01 live, with any errors.
+1. ~~Smoke test: one live call, then DC01 live~~: done on the team's Mac on 20 Dec 2026 (reported working by the team).
 2. All 8 demo cases live; compare the Planner, Monitor and Explainer with the engine's figures; a report.
 3. The Document Reader accuracy report live: a few letters first, then all 60 over two days (to stay under 500 requests a day).
 4. Real token use per case, and anything that needs changing.
