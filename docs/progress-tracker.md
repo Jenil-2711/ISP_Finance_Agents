@@ -200,5 +200,13 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [ ] Re-run the Document Reader accuracy report with the live AI
 - [ ] 4.6 Recorded live-model checks on the 8 demo cases
 
+## Agent rule book: implementation (later, not started)
+The master rule book for the AI and the agents is in [rulebook/AGENT-RULEBOOK.md](../rulebook/AGENT-RULEBOOK.md) (D-059). It is written but not wired in. To do later:
+- [ ] Put the core block (the rule book's appendix) at the top of every agent's system prompt (Document Reader, Refinance Monitor, Scenario, Planner, Explainer)
+- [ ] Check each agent's section (Part 10) against its role card and its code; fix any difference
+- [ ] Back with code and tests the rules the prompt alone cannot guarantee: screen the person's free text for hidden instructions (Part 3); a prepay-or-invest recommendation that can say investing came out ahead (Part 8.5); one shared daily cost total for every agent, the Document Reader included; person-given values shown back before reuse (Part 4.6); calm-tone and judging phrases added to the forbidden list (Part 9); distress and out-of-scope handling (Part 9.1)
+- [ ] A test for every rule the code enforces, which fails when the rule is removed
+- [ ] Re-run the eight demo cases and the accuracy sweeps after the change
+
 ## Later, after the Expo
 - [ ] Scanned letters; real lender data; the employer pilot

@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 595 tracked files in 147 folders.
+Totals: 598 tracked files in 148 folders.
 
 ## Top level
 
@@ -38,6 +38,7 @@ Totals: 595 tracked files in 147 folders.
 | `presentation/` | The project presentation. |
 | `project-evolution/` | A numbered entry for every change, a decisions log, and images. |
 | `pyproject.toml` | Package, dependencies and extras (dev, web, mcp), test settings. |
+| `rulebook/` |  |
 | `scripts/` | Runnable helpers: secret scan, per-skill tests, sweeps, reports, screenshot tools. |
 | `skills/` | The 49 skills (repeated tasks) the agents use. Each has a SKILL.md and names the engine function that does it. |
 | `src/` | Source code (src layout). |
@@ -751,6 +752,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`021-screens-4-to-8.md`](../project-evolution/021-screens-4-to-8.md) | 021. Screens 4 to 8: trace, scenarios, refinance, explanation, approval |
 | [`022-demo-cases-and-rules-panel.md`](../project-evolution/022-demo-cases-and-rules-panel.md) | 022. The eight demo cases end to end, and the rules panel (screen 10) |
 | [`023-prices-caps-screen-12-batch-run.md`](../project-evolution/023-prices-caps-screen-12-batch-run.md) | 023. Real prices and caps, screen 12, the estimate label and the batch run |
+| [`024-agent-rulebook.md`](../project-evolution/024-agent-rulebook.md) | 024. The master rule book for the AI and the agents (written, not yet implemented) |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -783,6 +785,13 @@ A numbered entry for every change, a decisions log, and images.
 | File | What it is |
 |---|---|
 | [`.gitkeep`](../project-evolution/assets/005-agent-skills/.gitkeep) | Keeps the empty folder in git (images for this entry go here). |
+
+### `rulebook/`
+
+| File | What it is |
+|---|---|
+| [`AGENT-RULEBOOK.md`](../rulebook/AGENT-RULEBOOK.md) | LoanPilot Master Rule Book for the AI |
+| [`README.md`](../rulebook/README.md) | Rulebook |
 
 ### `scripts/`
 
