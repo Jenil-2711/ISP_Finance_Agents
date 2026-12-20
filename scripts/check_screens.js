@@ -15,6 +15,10 @@ const BASE = process.argv[2] || 'http://127.0.0.1:8766';
 const OUT = process.argv[3] || 'screenshots-check';
 const STANDALONE = process.argv[4] || null;
 const fs = require('fs'); fs.mkdirSync(OUT, { recursive: true });
+// two photos of sample letter SL0002's pages, made by the project's own scan generator (ticket 08), for the upload check on screen 9
+const PAGES = JSON.parse(require('child_process').execFileSync('python3', ['-c', 'import base64, json; from loanpilot.agents.document_reader.reader import pdf_text; '
+  + 'from loanpilot.agents.document_reader.scans import letter_image, split_pages; from loanpilot.dataset.letters import LETTERS; '
+  + 'print(json.dumps([base64.b64encode(p).decode() for p in split_pages(letter_image(pdf_text(LETTERS / "SL0002.pdf"), "clean"))]))']).toString());
 const results = []; const note = (ok, what, extra = '') => { results.push([ok, what]); console.log((ok ? 'PASS ' : 'FAIL ') + what + (extra ? '  → ' + extra : '')); };
 
 (async () => {
@@ -159,6 +163,16 @@ const results = []; const note = (ok, what, extra = '') => { results.push([ok, w
     await page.locator('button:has-text("Confirm these details")').click();
     await page.waitForFunction(() => /confirmed/i.test(document.querySelector('#app').innerText), null, { timeout: 15000 });
     note(true, `screen 9 ${name}: Confirm works`);
+    // ticket 08: a scanned photo (the demo) and two photos of a letter's pages (a real upload), both read by OCR on this computer
+    note((await page.locator('#file').getAttribute('accept')).includes('image/jpeg') && (await page.locator('#file').getAttribute('multiple')) !== null, `screen 9 ${name}: the upload takes a PDF or several photos`);
+    await page.selectOption('#demo', 'scan'); await page.locator('.bar0 button', { hasText: 'Go' }).click();
+    await page.waitForSelector('.banner.scan', { timeout: 30000 });
+    note(/Read from a scan\./.test(await page.locator('.banner.scan').innerText()) && await page.locator('button:has-text("Confirm these details")').isEnabled(), `screen 9 ${name}: the scan demo is read, says it was a scan, and can be confirmed`);
+    await page.setInputFiles('#file', PAGES.map((b, i) => ({ name: `page${i + 1}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(b, 'base64') })));
+    await page.waitForFunction(() => /Read from a scan \(2 pages\)/.test((document.querySelector('.banner.scan') || {}).innerText || ''), null, { timeout: 30000 });
+    const two = await page.locator('#app').innerText();
+    note(/Tamarind Bank/.test(two) && await page.locator('button:has-text("Confirm these details")').isEnabled(), `screen 9 ${name}: two photos of SL0002 are read as one letter (Tamarind Bank) and can be confirmed`);
+    await page.screenshot({ path: `${OUT}/${name}-screen9-scan.png`, fullPage: true });
     // the borrower picker on the bar opens a portfolio from screen 9
     await page.fill('#lp-id', 'nonsense'); await page.locator('.lp-picker button').click();
     note((await page.locator('#lp-err').innerText()).includes('looks like B0005'), `screen 9 ${name}: a bad borrower id is explained on the bar`);
