@@ -53,8 +53,4 @@ Why synthetic data; how it is different from lender apps; why the AI never does 
 
 Synthetic data only, no live rates; GST rests on secondary sources; NBFC layers are the group's proposal; dates on days 1 to 28; PDFs must be text-based; floating rates held at today's benchmark; the Document Reader was measured on a scripted reader; educational project, not financial advice.
 
-## Roast Room conditions that shape what we claim
-
-The verdict (GO WITH CONDITIONS, Option B) asks for: 5 real messy letters read at 90% or better by 22 Dec (below 80%, ship the reader alone); 10 conversations with at least 3 payments or signed intents; 8 of 8 demo switch-or-stay answers correct, any figure not traceable to a letter line and tested code not shown; the switch answer shown as an estimate and a founder reviewing real-letter output; a test price of Rs 999 per employee who holds a loan or a Rs 4,999 to 9,999 pilot. See [roast-room](../../Agents/document-reader/roast-room/README.md).
-
 Existing material: Week 1 presentation `presentation/LoanPilot_Presentation.pptx`.

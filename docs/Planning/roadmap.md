@@ -40,11 +40,11 @@ The next level does not start until its gate passes, except where marked paralle
 | **Tue 15 Dec** (done) | L0. Decisions D-032 to D-037; Document Reader built first with the spec-driven procedure; letters, reader, confirmation screen, Roast Room |
 | **Wed 16 Dec** (done) | L1 finished, L2 built. Chart data, case state machine, routing (D-039), 25 tools, MCP server, safety layers, role cards, architecture v2, wireframes, secret scanner |
 | **Thu 17 Dec** | Scenario agent (skills 29, 30, 31) and Planner agent (skills 14, 28, 49) with route choice, tests on the fake client |
-| **Fri 18 Dec** | Refinance Monitor (skills 15 to 20, 32 to 36); Explainer with the number-check loop (skills 39, 40); backend endpoints, live stream, SQLite storage; Roast Room condition: 5 real redacted letters read at 90% or better |
+| **Fri 18 Dec** | Refinance Monitor (skills 15 to 20, 32 to 36); Explainer with the number-check loop (skills 39, 40); backend endpoints, live stream, SQLite storage |
 | **Sat 19 Dec** | L5: orchestrator, approval flow, approved plan saved as baseline, checkpoint and resume, hand-over on every failure, kill-and-resume and failure-injection tests; screens 1 to 3 |
 | **Sun 20 Dec** | Screens 4 to 8 (trace, scenarios, refinance, explanation, approval); demo cases DC01 to DC04 end to end |
 | **Mon 21 Dec** | Screens 10 to 12 and the upload screen joined to the rest; DC05 to DC08 (DC06 per D-038); Monitor run over all 1,000 borrowers; demo script of 8 minutes or less; code complete 23:00 |
-| **Tue 22 Dec** | Catch up on anything slipped; security and secret scan; fresh-clone install test; full regression; documentation final; backup demo video; tag `rc1` at 18:00; Roast Room conditions (ten conversations, decide B, reader-only or C); known-bugs list |
+| **Tue 22 Dec** | Catch up on anything slipped; security and secret scan; fresh-clone install test; full regression; documentation final; backup demo video; tag `rc1` at 18:00; known-bugs list |
 | **Wed 23 Dec** | Edge-case matrix, chaos tests (API down, cost cap, corrupt PDF, restart mid-run), UI on two sizes, three timed rehearsals, fix bugs by severity, tag `v1.0` by 20:00, Expo kit and backups |
 | **Thu 24 Dec** | Smoke test, set up, demo, collect feedback |
 

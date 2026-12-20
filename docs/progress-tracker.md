@@ -156,7 +156,6 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 - [x] 4.4 Refinance Monitor agent: done 18 Dec (see Completed)
 - [x] 4.5 Explainer agent: done 18 Dec (see Completed)
 - [x] 6.1 to 6.3 Backend for all agents: done 19 Dec (see Completed)
-- [ ] Roast Room condition: 5 real, redacted sanction letters read at 90% of fields or better, every figure with a quoted line
 
 ## Sat 19 Dec: L5
 - [x] 5.1 to 5.5 Orchestrator, approval flow, checkpoint and resume, hand-over, tests: done 19 Dec (see Completed)
@@ -175,7 +174,6 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 ## Tue 22 Dec: buffer, close, freeze (hard deadline 18:00)
 - [ ] Catch up on anything that slipped; security and secret scan; fresh-clone install test; full regression
 - [ ] Documentation final; backup demo video; tag `rc1`; feature freeze
-- [ ] Roast Room conditions: ten conversations (5 borrowers, 5 HR contacts), at least 3 prepayments or signed intents; decide B, reader-only or C
 - [ ] The switch answer shown as an estimate to confirm with the bank; a founder reviews every real-letter output before a real borrower sees it
 
 ## Wed 23 Dec: exhaustive testing (L9)
