@@ -57,7 +57,9 @@
   function renderFoot() {
     const h = state.health;
     const mode = h ? `<span class="lp-mode ${h.mode === 'live' ? 'live' : ''}">${h.mode === 'live' ? 'Live AI' : 'Demo mode'}</span>: ${Fmt.esc(h.mode_note.replace(/^(Demo|Live) mode: /, ''))}${h.fallback ? ` <strong>${Fmt.esc(h.fallback)}</strong>` : ''}${h.requests_per_day ? ` AI requests today: ${Fmt.esc(h.requests_today)} of ${Fmt.esc(h.requests_per_day)}.` : ''} Rates and balances are as of ${Fmt.esc(Fmt.date(h.as_of))}.` : '';
-    $('lp-foot').innerHTML = `Educational project, not financial advice. All data is made up. Names, addresses and numbers are hidden before any AI reads anything. ${mode} ${ABOUT}`;
+    const n = state.news;
+    const news = n ? ` <span class="lp-news ${n.state === 'running' ? 'ok' : ''}">${Fmt.esc(n.message)}</span> The news is real; the loans and rates it is applied to are made up.` : '';
+    $('lp-foot').innerHTML = `Educational project, not financial advice. All data is made up. Names, addresses and numbers are hidden before any AI reads anything. ${mode}${news} ${ABOUT}`;
   }
 
   /* "b0007 " -> "B0007"; anything that is not a borrower id -> null */
@@ -109,6 +111,7 @@
     try {
       const [demo, health] = await Promise.all([fetch('/api/borrowers?demo_only=true').then((r) => r.json()), fetch('/api/health').then((r) => r.json())]);
       state.demo = demo.borrowers || []; state.health = health;
+      try { const r = await fetch('/api/news/status'); if (r.ok) state.news = await r.json(); } catch (e) { /* the footer works without it */ }
     } catch (e) { /* the page shows its own errors; the bar still works */ }
     renderNav(); renderPicker(); renderFoot();
   }

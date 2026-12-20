@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 615 tracked files in 151 folders.
+Totals: 627 tracked files in 154 folders.
 
 ## Top level
 
@@ -1250,6 +1250,7 @@ Agent 1 code: reader, confirmation state machine, offline reader, evaluation, an
 | [`__init__.py`](../src/loanpilot/backend/__init__.py) | The backend: one FastAPI app for every agent (plan items 6.1 to 6.3). |
 | [`app.py`](../src/loanpilot/backend/app.py) | The backend: one FastAPI app for every agent (plan items 6.1 to 6.3, architecture section 8). |
 | [`demo_model.py`](../src/loanpilot/backend/demo_model.py) | The demo model: a scripted stand-in for the AI, used only when no AI key is set. |
+| [`news_routes.py`](../src/loanpilot/backend/news_routes.py) | The news search engine inside the web server: a background check every 15 minutes, the notices (banners), the status for the |
 
 ### `src/loanpilot/dataset/`
 
@@ -1275,6 +1276,7 @@ The calculation engine: every number a person sees comes from here, in decimal a
 | [`chartdata.py`](../src/loanpilot/engine/chartdata.py) | Chart data for the screens (plan item 1.3): ready-to-plot series, all from the engine. |
 | [`costs.py`](../src/loanpilot/engine/costs.py) | Skill 10, calculate-total-cost: what a loan really costs, fees included. |
 | [`errors.py`](../src/loanpilot/engine/errors.py) | Errors the engine raises when it cannot go on and a person must look (not an ordinary refusal). |
+| [`market_move.py`](../src/loanpilot/engine/market_move.py) | A market-wide rate move reported by trusted news, applied by the engine (the news search engine, Refinance Monitor). |
 | [`monitor.py`](../src/loanpilot/engine/monitor.py) | Group C: watching loans (skills 15, 16, 17, 18). |
 | [`offers.py`](../src/loanpilot/engine/offers.py) | Skill 13, compare-loan-offers: rank the offers a borrower can get by total cost, not headline rate. |
 | [`position.py`](../src/loanpilot/engine/position.py) | Where a loan stands on a date, and how it runs from there. |
@@ -1296,6 +1298,24 @@ The MCP server offering the 26 read-only tools.
 | [`__main__.py`](../src/loanpilot/mcp_server/__main__.py) | Starts the MCP server: python3 -m loanpilot.mcp_server. |
 | [`demo_client.py`](../src/loanpilot/mcp_server/demo_client.py) | Our own product code using the same tools through MCP (the workshop's `product.py` idea). |
 | [`server.py`](../src/loanpilot/mcp_server/server.py) | The MCP server: every read-only LoanPilot tool, with its card, behind the same gates as our own agents. |
+
+### `src/loanpilot/news/`
+
+| File | What it is |
+|---|---|
+| [`__init__.py`](../src/loanpilot/news/__init__.py) | The news search engine: the "brain" of the Refinance Monitor (agent 2). See engine.py. |
+| [`checks.py`](../src/loanpilot/news/checks.py) | Code checks on what the AI reported, and the code filters before it. Numbers are never invented; code does every subtraction. |
+| [`engine.py`](../src/loanpilot/news/engine.py) | The news search engine: the "brain" of the Refinance Monitor. Not a new agent. |
+| [`fetch.py`](../src/loanpilot/news/fetch.py) | Reading the sources: feeds (feedparser), pages (compared with the last copy) and an article's text. No AI here. |
+| [`read.py`](../src/loanpilot/news/read.py) | The only AI step of the news engine: read one new, relevant article and report each rate number with its exact quote. |
+| [`sources.json`](../src/loanpilot/news/sources.json) | Data |
+| [`store.py`](../src/loanpilot/news/store.py) | The news engine's run state, in the app's SQLite file (separate tables): seen URLs, the last copy of each page, each source's |
+
+### `src/loanpilot/news/recorded/`
+
+| File | What it is |
+|---|---|
+| [`articles.json`](../src/loanpilot/news/recorded/articles.json) | Data |
 
 ### `src/loanpilot/screens/`
 
@@ -1414,6 +1434,13 @@ Tests, mirroring `src/`.
 | File | What it is |
 |---|---|
 | [`test_server.py`](../tests/mcp_server/test_server.py) | MCP server (plan idea A, B): our tools behind one standard plug, read-only, with the same gates. |
+
+### `tests/news/`
+
+| File | What it is |
+|---|---|
+| [`__init__.py`](../tests/news/__init__.py) |  |
+| [`test_news_engine.py`](../tests/news/test_news_engine.py) | The news search engine (the Refinance Monitor's brain): code filters, code checks, the engine's market move, the recorded replay and the backend. |
 
 ### `tests/workflow/`
 

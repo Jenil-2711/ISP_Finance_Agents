@@ -36,6 +36,7 @@ from ..agents.refinance_monitor.monitor import MonitorOutcome, MonitorRequest, s
 from ..agents.refinance_monitor.verdict import FEE_NEEDED, STAY
 from ..agents.scenario.scenario import RETURN_NEEDED, ScenarioOutcome, ScenarioRequest, run_or_hand_over as run_scenario, scenario_runtime
 from ..dataset.config import DATASET_VERSION
+from ..engine.market_move import MarketMove
 from ..llm import LLMClient, Pricing
 from ..privacy import mask
 from ..service import LoanPilotService
@@ -85,6 +86,7 @@ class _Run:
     scenario: ScenarioOutcome | None = None
     planner: PlannerOutcome | None = None
     extra: dict = field(default_factory=dict)
+    svc: LoanPilotService | None = None  # the service the agents use: the shared one, or a copy carrying a move from verified news
 
 
 class Orchestrator:
@@ -187,6 +189,7 @@ class Orchestrator:
         budget = Budget(self.cap_per_run, self.cap_per_day, spent_day=self.store.spent_today())
         run = _Run(case, self._run_id(case), R.Route(case.event_type), self.client_factory(), budget, self.log, lambda agent: self._observer(case.case_id, agent))
         try:
+            run.svc = self._service_for(case)
             self._check_event(case, run)
             self._route_and_run(run)
             return self._propose(run)
@@ -199,6 +202,18 @@ class Orchestrator:
         finally:
             self.store.set_spent_today(budget.spent_day)  # a KeyboardInterrupt skips the handlers above on purpose: the case stays 'analysing' for `recover`
             self._note_ai(case, run)
+
+    def _service_for(self, case: Case) -> LoanPilotService:
+        """The shared service, or, for a case started by the news search engine, a copy in which the engine applies the verified market move."""
+        m = case.detail.get("news_move")
+        if not m:
+            return self.svc
+        try:
+            move = MarketMove(Decimal(str(m["delta_pct"])), date.fromisoformat(m["from_date"]), frozenset(m.get("benchmarks") or ()), bool(m.get("fixed_offers")),
+                              str(m.get("source_url") or ""), str(m.get("quote") or ""))
+        except (KeyError, TypeError, ValueError, InvalidOperation) as exc:
+            raise _Stop(f"the news move in this case is not valid: {exc}", "orchestrator", "a person must look at this case") from exc
+        return self.svc.with_market_move(move)
 
     # ---------------------------------------------------------------- what the event needs
     def _check_event(self, case: Case, run: _Run) -> None:
@@ -283,7 +298,7 @@ class Orchestrator:
         case, d = run.case, run.case.detail
         since = self._date(d.get("effective_date")) if case.event_type == "rate_change" else None
         req = MonitorRequest(case.event_type, case.borrower_id, case.loan_id, since=since, question=str(d.get("text") or ""))
-        session = start_monitor(run.client, self.svc, req, run.log, run.budget, self.known, observer=run.observer_for("monitor"), **self.model_kw)
+        session = start_monitor(run.client, run.svc, req, run.log, run.budget, self.known, observer=run.observer_for("monitor"), **self.model_kw)
         out = session.run_or_hand_over(f"{run.run_id}-monitor", self.store, run.log, self.known)
         self._after("the Refinance Monitor", out, run)
         run.monitor = out
@@ -293,8 +308,8 @@ class Orchestrator:
         req = ScenarioRequest(case.event_type, case.borrower_id, case.loan_id, question=str(d.get("text") or ""),
                               amounts=(self._money(d["amount"]),) if case.event_type == "bonus" else (),
                               new_monthly_income=self._money(d["new_monthly_income"]) if case.event_type == "income_change" else None)
-        rt = scenario_runtime(run.client, self.svc, req, run.log, run.budget, self.known, observer=run.observer_for("scenario"), **self.model_kw)
-        out = run_scenario(req, self.svc, rt, f"{run.run_id}-scenario", self.store, run.log, self.known)
+        rt = scenario_runtime(run.client, run.svc, req, run.log, run.budget, self.known, observer=run.observer_for("scenario"), **self.model_kw)
+        out = run_scenario(req, run.svc, rt, f"{run.run_id}-scenario", self.store, run.log, self.known)
         self._after("the Scenario agent", out, run)
         run.scenario = out
 
@@ -303,7 +318,7 @@ class Orchestrator:
         amount = self._money(d.get("amount"))
         req = PlannerRequest(case.event_type, case.borrower_id, case.loan_id, goal=d.get("goal"), question=str(d.get("text") or ""),
                              amounts=(amount,) if amount else (), scenario=run.scenario)
-        session = start_planner(run.client, self.svc, req, run.route, run.log, run.budget, self.known, observer=run.observer_for("planner"), **self.model_kw)
+        session = start_planner(run.client, run.svc, req, run.route, run.log, run.budget, self.known, observer=run.observer_for("planner"), **self.model_kw)
         out = session.run_or_hand_over(f"{run.run_id}-planner", self.store, run.log, self.known)
         self._after("the Planner", out, run)
         if out.status == "wants_more_options":

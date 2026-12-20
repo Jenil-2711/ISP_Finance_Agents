@@ -17,6 +17,8 @@
 .lp-foot { border-top: 1px solid var(--lp-line); background: #fff; padding: .8rem 1.2rem; font-size: 14.4px; color: var(--lp-muted); text-align: center; }
 .lp-foot .lp-mode { font-weight: 700; color: var(--lp-warn); }
 .lp-foot .lp-mode.live { color: var(--lp-ok); }
+.lp-foot .lp-news { font-weight: 700; color: var(--lp-warn); }
+.lp-foot .lp-news.ok { color: var(--lp-ok); }
 @media (max-width: 640px) {
   .lp-top { font-size: 16px; }
   .lp-picker { width: 100%; }

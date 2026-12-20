@@ -54,7 +54,7 @@
   async function portfolio(id) {
     Shell.setBorrower(id);
     loading(`borrower ${id}`);
-    const d = await api(`/api/borrowers/${encodeURIComponent(id)}`);
+    const [d, banners] = await Promise.all([api(`/api/borrowers/${encodeURIComponent(id)}`), newsBanners(`borrower_id=${encodeURIComponent(id)}`)]);
     const b = d.borrower, a = b.affordability, demo = Shell.state.demo.find((x) => x.borrower_id === id);
     const tone = a.status === 'ok' ? 'ok' : a.status === 'stretched' ? 'warn' : 'bad';
     const warnings = [];
@@ -74,6 +74,7 @@
         <div class="card"><div class="k">Savings</div><div class="v">${F.inr(b.liquid_savings)}</div><div class="n">ready to use</div></div>
         <div class="card"><div class="k">Affordability</div><div class="v"><span class="badge ${tone}">${F.esc(F.words(a.status))}</span></div><div class="n">the engine's own check</div></div>
       </div>
+      ${banners}
       ${warnings.map((w) => `<div class="notice warn">⚠ ${w}</div>`).join('')}
       <div class="panel"><h2>Loans</h2>${d.loans.length ? `<div class="table-wrap"><table><thead><tr><th>Loan</th><th>Type</th><th class="num">Rate now</th><th class="num">EMI</th><th class="num">Balance</th><th class="num">Months left</th><th></th></tr></thead><tbody>
         ${d.loans.map((l) => `<tr><td><a href="#/loan/${F.esc(l.loan_id)}">${F.esc(l.loan_id)}</a></td><td>${F.esc(F.words(l.loan_type))}, ${F.esc(l.rate_type)}</td>
@@ -82,6 +83,45 @@
         </tbody></table></div>` : '<p class="muted">This borrower has no open loans.</p>'}</div>
       <div class="panel"><h2>Cases</h2>${casesTable(d.cases)}</div>
       <p><a href="#/events/${F.esc(id)}">Simulate an event for this borrower →</a></p>`);
+    wireDismiss();
+  }
+
+  // ---------------------------------------------------------------- news banners (the news search engine, on screens 1 and 2)
+  /* One banner per notice. Every figure is the engine's own (from the notice's `figures`); the article's sentence is shown only on request,
+     marked as the source's own words, with its link. The banner never shows a number taken from the article. */
+  async function newsBanners(query) {
+    try {
+      const r = await fetch(`/api/news/notices?${query}`);
+      if (!r.ok) return '';
+      return ((await r.json()).notices || []).map(newsBanner).join('');
+    } catch (e) { return ''; }
+  }
+
+  function newsBanner(n) {
+    const f = n.figures || {}, s = n.news || {};
+    const chips = [s.recorded ? '<span class="chip warn">Recorded news</span>' : '', s.confidence === 'low' ? '<span class="chip warn">Low confidence: a published "starting from" rate</span>' : '',
+      s.tier === 2 ? '<span class="chip">Newspaper only (lower priority)</span>' : '<span class="chip">Official source</span>'].join('');
+    const engine = f.kind === 'rate'
+      ? `The engine says: your rate is ${F.pct(f.rate_now_pct)} now; at its next reset on ${F.esc(F.date(f.next_reset))} it becomes ${F.pct(f.next_rate_with_news_pct)} with this change (${F.pct(f.next_rate_without_news_pct)} without it).`
+      : `The engine says: offer ${F.esc(f.offer_id)} at ${F.pct(f.offer_rate_pct)} would now save ${F.inr(f.net_saving)} after switching costs of ${F.inr(f.switching_cost)} (your rate is ${F.pct(f.current_rate_pct)}).`;
+    return `<div class="notice warn news-banner" data-notice="${F.esc(n.notice_id)}">
+      <strong>📰 ${F.esc(n.message)}</strong> ${chips}<br>
+      <span>${F.esc(n.loan_id)}: ${F.esc(s.title)} <span class="muted">(${F.esc(s.source_name)})</span></span><br>
+      <span>${engine}</span>
+      ${s.conflict ? `<br><span class="muted small">Sources disagree: ${F.esc(s.conflict)}</span>` : ''}
+      <details class="small"><summary>Show the source's own sentence</summary><blockquote>${F.esc(s.quote)}</blockquote>
+        <a href="${F.esc(/^https?:\/\//.test(s.url || '') ? s.url : '#')}" target="_blank" rel="noopener noreferrer">Open the source</a></details>
+      <a href="#/trace/${F.esc(n.case_id)}">Open the case and decide →</a>
+      <button type="button" class="linkish" data-dismiss="${F.esc(n.notice_id)}">Dismiss</button></div>`;
+  }
+
+  function wireDismiss() {
+    document.querySelectorAll('[data-dismiss]').forEach((b) => b.addEventListener('click', async () => {
+      const id = b.getAttribute('data-dismiss');
+      try { await fetch(`/api/news/notices/${encodeURIComponent(id)}/dismiss`, { method: 'POST' }); } catch (e) { return; }
+      const box = document.querySelector(`[data-notice="${CSS.escape(id)}"]`);
+      if (box) box.remove();
+    }));
   }
 
   // ---------------------------------------------------------------- screen 2: loan detail
@@ -98,7 +138,7 @@
   async function loanView(id) {
     Shell.setLoan(id);
     loading(`loan ${id}`);
-    const [d, ch] = await Promise.all([api(`/api/loans/${encodeURIComponent(id)}`), api(`/api/loans/${encodeURIComponent(id)}/charts`)]);
+    const [d, ch, banners] = await Promise.all([api(`/api/loans/${encodeURIComponent(id)}`), api(`/api/loans/${encodeURIComponent(id)}/charts`), newsBanners(`loan_id=${encodeURIComponent(id)}`)]);
     const l = d.loan, s = l.status, owner = l.borrower_id;
     if (Shell.state.borrower !== owner) Shell.setBorrower(owner);
     Shell.update({ active: 'loan', borrower: owner, loan: id });
@@ -113,6 +153,7 @@
         <div class="card"><div class="k">Months left</div><div class="v">${F.esc(s.months_left_projected)}</div><div class="n">as rates stand today, with the EMI unchanged</div></div>
         <div class="card"><div class="k">Interest paid so far</div><div class="v">${F.inr(s.interest_paid_so_far)}</div><div class="n">over the whole loan: ${F.inr(ch.total_interest)}</div></div>
       </div>
+      ${banners}
       ${base ? `<div class="notice ok"><strong>Your approved plan:</strong> ${F.esc(base.plan.chosen)} <span class="muted small">(saved ${F.esc(F.date(base.saved_at))}, decision ${F.esc(base.decision_id)})</span></div>` : ''}
       <div class="charts">
         <div><h2>Balance over time</h2><div class="slot" id="chart-balance"></div></div>
@@ -121,6 +162,7 @@
       </div>
       <p class="muted small">${F.esc(ch.assumption)} Rule category: ${F.esc(l.rule_category)}. <a href="#/rules/${F.esc(id)}">See the rules for this loan →</a></p>
       <p><a href="#/events/${F.esc(owner)}">Simulate an event for this borrower →</a></p>`);
+    wireDismiss();
     state.charts = { ch, startLabel: F.date(l.sanction_date) };
     drawCharts();
     onResize(drawCharts);

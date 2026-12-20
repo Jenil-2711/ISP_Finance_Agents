@@ -147,8 +147,13 @@ class MonitorSession:
         for r in changes:
             res = r["result"]
             for c in res["changes"]:
-                label = {"repo": "repo rate", "mclr": f"MCLR of lender {c['lender_id']}"}.get(c["benchmark_type"], f"reference rate of lender {c['lender_id']}")
-                lines.append(f"The {label} changed from {c['old_pct']}% to {c['new_pct']}% on {c['effective_date']}; it reaches {c['loans_affected']} open loans.")
+                if c.get("from_news"):  # a market move from verified news, applied by the engine from today (the news search engine)
+                    label = {"repo": "repo rate", "mclr": "MCLR of every lender"}.get(c["benchmark_type"], "reference rate of every lender")
+                    lines.append(f"Verified news moves the {label} by {c['change_pct']} points from {c['effective_date']} (source: {c['source_url']}); "
+                                 f"it reaches {c['loans_affected']} open loans.")
+                else:
+                    label = {"repo": "repo rate", "mclr": f"MCLR of lender {c['lender_id']}"}.get(c["benchmark_type"], f"reference rate of lender {c['lender_id']}")
+                    lines.append(f"The {label} changed from {c['old_pct']}% to {c['new_pct']}% on {c['effective_date']}; it reaches {c['loans_affected']} open loans.")
                 for l, row in mine.items():
                     if row["rate_type"] == "floating" and row["benchmark_type"] == c["benchmark_type"] and (c["lender_id"] is None or row["lender_id"] == c["lender_id"]):
                         affected.add(l)

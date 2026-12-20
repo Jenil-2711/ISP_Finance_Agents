@@ -40,6 +40,7 @@ from ..workflow.orchestrator import ENGINE_VERSION, Event, Orchestrator, Unsuppo
 from ..workflow.sqlite_store import SqliteStore
 from .demo_model import DemoModel
 from .. import providers
+from .news_routes import add_news
 
 DEMO_NOTE = "Demo mode: no AI key is set, so the agents run on a scripted stand-in. Every figure still comes from the calculation engine, and every check still runs."
 LIVE_NOTE = "Live mode: the agents use the Claude API. Every figure still comes from the calculation engine, and every check still runs."
@@ -95,7 +96,8 @@ def pricing_from_environment() -> Pricing | None:
 
 
 def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | None = None, client_factory=None, mode: str | None = None,
-               cap_per_run: Decimal | None = None, cap_per_day: Decimal | None = None, workers: int = 4) -> FastAPI:
+               cap_per_run: Decimal | None = None, cap_per_day: Decimal | None = None, workers: int = 4, news_loop: bool | None = None,
+               news_fetcher=None, news_client_factory=None) -> FastAPI:
     data = Path(data_dir or os.environ.get("LOANPILOT_DATA_DIR") or ".loanpilot")
     svc = svc or LoanPilotService()
     store = SqliteStore(data / "loanpilot.db")
@@ -107,6 +109,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         from ..gemini import shared_limits
 
         counter = shared_limits(data)[1]
+    real_ai = client_factory is None and choice.live and mode == "live"  # the news loop runs only with the real AI, never with a test's stand-in
     if client_factory is None:
         client_factory = providers.client_factory(choice, lambda: DemoModel(svc))
     cap_run = cap_per_run if cap_per_run is not None else Decimal(os.environ.get("LOANPILOT_COST_CAP_PER_RUN") or COST_CAP_PER_RUN)
@@ -244,6 +247,8 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     # ================================================================ events and cases
     @app.post("/api/events", status_code=202)
     def post_event(body: EventIn):
+        if {"news_move", "news"} & set(body.detail):  # only the news engine, after its code checks, may start a case with a market move
+            raise HTTPException(422, "a news move cannot be given through this endpoint")
         try:
             case = orchestrator.create(Event(body.event_type, body.borrower_id, body.loan_id, body.detail))
         except NotFound as exc:
@@ -355,6 +360,11 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
             raise HTTPException(404, "not found")
         return FileResponse(WEB / name, media_type=STATIC[name], headers={"Cache-Control": "no-cache"})
 
+    # ================================================================ the news search engine (the Refinance Monitor's brain); before the Document Reader's /api/{session}/... routes, which would catch /api/news/check
+    add_news(app, data=data, svc=svc, store=store, orchestrator=orchestrator, start=start, json_response=json_response, mode=mode, cap_run=cap_run,
+             cap_day=cap_day, pricing=pricing, loop=real_ai if news_loop is None else news_loop, fetcher=news_fetcher,
+             client_factory=news_client_factory if news_client_factory is not None else ((lambda: providers.live_client(choice)) if real_ai else None))  # the live AI only, never the demo fallback: news needs the live AI
+
     # ================================================================ the Document Reader's routes, part of the same app and unchanged
     from ..agents.document_reader.webapp import app as reader
 
@@ -366,6 +376,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     for route in reader.router.routes:
         if getattr(route, "path", None) not in DOCS_PATHS:
             app.router.routes.append(route)
+
     return app
 
 

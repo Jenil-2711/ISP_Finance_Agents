@@ -4,6 +4,7 @@ Agents never hold raw tables. They name a borrower or loan; this service looks i
 rule-checked position and calls the engine. It adds no calculation of its own.
 """
 
+import copy
 from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
@@ -19,6 +20,7 @@ from .engine import (
     scan_offers, standard_scenarios,
 )
 from .engine import Scenario
+from .engine.market_move import MarketMove, ShiftedRateSource
 from .simulation import MAX_TENURE_MONTHS
 from .profile import BorrowerProfile, build_profile
 from .dates import add_months
@@ -49,6 +51,23 @@ class LoanPilotService:
         self.prepayments = prepayments_by_loan(self.t["life_events"])
         self.person_facts: dict[tuple[str, str], object] = {}  # values only the person can give (ADR 0001): never filled in by an agent
         self.premiums = {(p["lender_type"], p["credit_score_band"]): Decimal(p["premium_pct"]) for p in self.t["pricing_adjustments"]}
+        self.market_move: MarketMove | None = None  # a move from verified news, set only on a copy for one case (with_market_move)
+
+    def with_market_move(self, move: MarketMove) -> "LoanPilotService":
+        """A copy of this service in which the engine applies a market move found in verified news (the news search engine).
+
+        Only this copy sees the move, so one case can look at the news while every other screen and case keeps the data as it is.
+        The person's own facts are shared with the original, so a fee the person gives counts everywhere."""
+        if self.market_move is not None:
+            raise ValueError("this service already carries a market move")
+        other = copy.copy(self)
+        other.base_rates = ShiftedRateSource(self.base_rates, move)
+        other.rates = PlanningRates(other.base_rates, self.as_of)
+        other.market_move = move
+        return other
+
+    def _fixed_move(self) -> Decimal:
+        return self.market_move.fixed_offer_move if self.market_move else Decimal(0)
 
     # ---------------------------------------------------------------- lookups
     def loan_row(self, loan_id: str) -> dict:
@@ -203,7 +222,8 @@ class LoanPilotService:
 
     def better_offers(self, loan_id: str, top: int = 3) -> dict:
         b = self.borrower_row(self.borrower_of(loan_id))
-        scan = scan_offers(self.position(loan_id), self.base_rates, self.as_of, int(b["credit_score"]), self.t["loan_offers"], self.lender_type, self.premiums)
+        scan = scan_offers(self.position(loan_id), self.base_rates, self.as_of, int(b["credit_score"]), self.t["loan_offers"], self.lender_type, self.premiums,
+                           self._fixed_move())
         return {"loan_id": loan_id, "scan": replace(scan, candidates=scan.candidates[:top])}
 
     def prepayment_priority(self, borrower_id: str, amount: Decimal) -> dict:
@@ -246,7 +266,8 @@ class LoanPilotService:
     def refinance_chart(self, loan_id: str, offer_id: str) -> dict:
         """The break-even curve for one offer on one loan."""
         b = self.borrower_row(self.borrower_of(loan_id))
-        scan = scan_offers(self.position(loan_id), self.base_rates, self.as_of, int(b["credit_score"]), self.t["loan_offers"], self.lender_type, self.premiums)
+        scan = scan_offers(self.position(loan_id), self.base_rates, self.as_of, int(b["credit_score"]), self.t["loan_offers"], self.lender_type, self.premiums,
+                           self._fixed_move())
         cand = next((c for c in scan.candidates if c.offer_id == offer_id), None)
         if cand is None:
             raise NotFound(f"{offer_id} is not a switch that passes the checks for {loan_id}")
@@ -273,7 +294,8 @@ class LoanPilotService:
         """Skill 13: offers for a new loan (or a balance transfer), cheapest total cost first."""
         first = add_months(self.as_of.replace(day=5), 1)
         c = compare_offers(amount=amount, months=months, loan_type=loan_type, balance_transfer=balance_transfer, credit_score=credit_score,
-                           on=self.as_of, first_emi=first, offers=self.t["loan_offers"], lender_types=self.lender_type, premiums=self.premiums, rates=self.base_rates)
+                           on=self.as_of, first_emi=first, offers=self.t["loan_offers"], lender_types=self.lender_type, premiums=self.premiums, rates=self.base_rates,
+                           fixed_move_pct=self._fixed_move())
         return {"ranked": c.ranked[:top], "total_eligible": len(c.ranked), "dropped": c.dropped[:10], "assumption": c.assumption}
 
     def tenure_for(self, principal: Decimal, annual_rate_pct: Decimal, emi: Decimal) -> dict:
@@ -291,11 +313,15 @@ class LoanPilotService:
             raise ValueError("`since` must not be later than `until`")
         all_changes = sorted(benchmark_changes(since, until, self.t["benchmark_rates"], self.t["lender_internal_rates"], self.t["loans"]),
                              key=lambda c: (c.effective_date, c.benchmark_type, c.lender_id or ""), reverse=True)
+        m = self.market_move
+        news = [{"benchmark_type": bt, "lender_id": None, "effective_date": m.from_date, "change_pct": m.delta_pct, "from_news": True, "source_url": m.source_url,
+                 "loans_affected": sum(1 for l in self.t["loans"] if l["rate_type"] == "floating" and l["benchmark_type"] == bt and Decimal(l["outstanding_principal_inr"]) > 0)}
+                for bt in sorted(m.benchmarks)] if m and since < m.from_date <= until else []  # a move from verified news, applied by the engine from today
         ch = all_changes[:limit]
         return {"since": since, "until": until, "total_changes": len(all_changes), "truncated": len(all_changes) > len(ch),
                 "changes": [{"benchmark_type": c.benchmark_type, "lender_id": c.lender_id, "effective_date": c.effective_date, "old_pct": c.old_pct,
                              "new_pct": c.new_pct, "change_pct": c.change_pct, "loans_affected": len(c.affected_loans), "example_loans": c.affected_loans[:5]}
-                            for c in ch]}
+                            for c in ch] + news}
 
     def rate_story(self, loan_id: str) -> dict:
         """Where the loan's rate comes from, for the loan screen: the benchmark and the spread behind today's rate, and what the next reset brings.

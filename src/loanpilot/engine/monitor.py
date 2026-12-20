@@ -158,6 +158,7 @@ def scan_offers(
     offers: list[dict[str, str]],
     lender_types: dict[str, str],
     premiums: dict[tuple[str, str], Decimal],
+    fixed_move_pct: Decimal = Decimal(0),
 ) -> ScanResult:
     """Balance-transfer offers that would save money after costs and pass the break-even margin.
 
@@ -173,6 +174,7 @@ def scan_offers(
     comparison = compare_offers(
         amount=pos.balance, months=months_left, loan_type=pos.loan_type, balance_transfer=True, credit_score=credit_score,
         on=as_of, first_emi=pos.next_due, offers=offers, lender_types=lender_types, premiums=premiums, rates=base_rates,
+        fixed_move_pct=fixed_move_pct,
     )
     found = []
     cheaper = [o for o in comparison.ranked if o.rate_pct < current]

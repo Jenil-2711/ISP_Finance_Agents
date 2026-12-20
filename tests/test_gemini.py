@@ -326,7 +326,7 @@ def test_the_website_on_gemini_falls_back_to_the_demo_model_says_so_and_never_sh
     monkeypatch.setattr(P, "BREAKER", P._Breaker())
     monkeypatch.setattr(G, "_SHARED", {})
     monkeypatch.setattr(P, "live_client", lambda choice: Failing(LLMError("the Gemini API key was refused")))
-    app = TestClient(create_app(data_dir=tmp_path / "a", svc=LoanPilotService()))
+    app = TestClient(create_app(data_dir=tmp_path / "a", svc=LoanPilotService(), news_loop=False))  # no news check against real sites in a test
     h = app.get("/api/health").json()
     assert h["mode"] == "live" and h["provider"] == "gemini" and "Gemini" in h["mode_note"] and h["prices"] == "Gemini free tier: 0 rupees"
     assert (h["requests_today"], h["requests_per_day"]) == (0, 500)
