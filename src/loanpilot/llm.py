@@ -26,8 +26,8 @@ class LLMError(RuntimeError):
 
 @dataclass(frozen=True)
 class Pricing:
-    """Rupees per million tokens: the system uses rupees only, everywhere (D-051). The provider lists prices in dollars, so for now the person converts them
-    when setting the prices; a mechanism that checks the current rupee-dollar rate and converts them automatically is planned for later."""
+    """Rupees per million tokens: the system uses rupees only, everywhere (D-051). The provider lists prices in dollars, so they are converted at a
+    fixed rate (USD_TO_INR below); a mechanism that checks the current rupee-dollar rate and converts them automatically is planned for later."""
 
     input_per_mtok: Decimal
     output_per_mtok: Decimal
@@ -36,10 +36,13 @@ class Pricing:
         return (Decimal(usage.input_tokens) * self.input_per_mtok + Decimal(usage.output_tokens) * self.output_per_mtok) / Decimal(1_000_000)
 
 
-# PLACEHOLDER prices, in rupees per million tokens, used only so the cost cap has something to count with until the real
-# prices are entered. These numbers are NOT the real price list and are NOT converted from dollars, so every cost shown while they
-# stand is only a placeholder and understates what the live AI would cost. Replace through the environment or the constructor.
-PLACEHOLDER_PRICING = Pricing(Decimal("3"), Decimal("15"))
+# The real prices of MODEL_STRONG, the model every agent uses: Anthropic's list price for Claude Sonnet 5.5 is $2 per million input tokens and
+# $10 per million output tokens, converted at a fixed 90 rupees per dollar (the rate the owner set on 20 Dec 2026). Change USD_TO_INR when the
+# rate moves; the environment (LOANPILOT_PRICE_*) or the constructor can still override the result. MODEL_FAST (Haiku 5.5) is not used by any
+# agent yet: give it its own prices before it is.
+USD_TO_INR = Decimal("90")
+SONNET_5_5_USD_PER_MTOK = (Decimal("2"), Decimal("10"))  # (input, output)
+DEFAULT_PRICING = Pricing(SONNET_5_5_USD_PER_MTOK[0] * USD_TO_INR, SONNET_5_5_USD_PER_MTOK[1] * USD_TO_INR)  # ₹180 and ₹900 per million tokens
 
 
 @dataclass(frozen=True)

@@ -38,12 +38,12 @@ Differences from the wireframes, all chosen on 19 December:
 
 Each is its own page (`#/trace/<case>`, `#/scenarios/<case>`, `#/refinance/<case>`, `#/explanation/<case>`, `#/approval/<case>`), but they are one system: the same top bar (which now has a **Trace** item that opens the last case), the same case header (title, state, borrower, loan, demo-mode tag) and a sub-menu across them. A page the case has no data for is greyed out (a rate change has no switch-or-stay answer, a case that stopped early has no options). While a proposal waits, a compact bar fixed to the bottom of every case page says what is recommended and opens the Approval page, where the person approves, changes or rejects. Starting a case from the simulator opens its trace.
 
-- **4 Trace:** live, step by step: each agent, each tool, how long it took, anything blocked, the number check, and the cost so far in rupees against the two caps (the prices are placeholders). A tool's name is always shown; its result only when the person asks ("Show the engine's result"), never paraphrased. If the case stopped, it shows why, the form for what only the person can give (the return they expect from investing; the lender's conversion fee) and **Resume**; a missing event detail links to the simulator.
+- **4 Trace:** live, step by step: each agent, each tool, how long it took, anything blocked, the number check, and the cost so far in rupees against the two caps (real prices, D-055; in demo mode the box says it is not real spending). A tool's name is always shown; its result only when the person asks ("Show the engine's result"), never paraphrased. If the case stopped, it shows why, the form for what only the person can give (the return they expect from investing; the lender's conversion fee) and **Resume**; a missing event detail links to the simulator.
 - **5 Scenarios:** the options you can choose and the what-if changes, as tables and bars. Base case first; recommended and flagged ("stretched", "not affordable") options marked; the assumptions listed.
 - **6 Refinance:** the Monitor's verdict, the evidence (switching cost lines and the engine's total, what you get back, the margin check), the teaser tag and a break-even chart.
 - **7 Explanation:** the Explainer's sentences, with every figure marked as the engine's own, the estimate note, assumptions, the Planner's reasons, and how the number check went (tries, each figure and its source). If the explanation could not be written, only the engine's figures are shown.
 - **8 Approval:** the recommended option and the others, Approve, Change… (choose an option, or your own plan, with a reason) and Reject… (reason needed); a refusal (for example personal data in a reason) is shown and nothing is saved. A decided case shows the decision record and its baseline.
-- **Rupees only (D-051).** Every amount is in rupees. The system's AI-cost prices and caps are placeholders in rupees, not a real price list. A live rupee-dollar rate checker is a later item.
+- **Rupees only (D-051).** Every amount is in rupees. The AI's prices are converted from dollars at a fixed 90 rupees per dollar, and the caps are ₹50 a case and ₹500 a day (D-055). A live rupee-dollar rate checker is a later item.
 
 ## Screen 10 as built, and the demo cases (19 December, decision D-053)
 
@@ -117,3 +117,9 @@ States captured as screenshots in `Agents/document-reader/screenshots/`: 01 star
 - A scenario that failed is shown as failed, never hidden.
 - The switch answer is shown as an estimate to confirm with the bank.
 - Floating-rate results show the assumption "Floating rates stay at today's benchmark for the rest of the loan."
+
+## Screens 11 and 12 as built (20 December, decision D-056)
+
+- **11 Hand-over and error states** stay on the trace page (why the case stopped, a form for what only the person can give, **Resume**); a page that fails says so plainly and offers to try again. No page of its own.
+- **12 Disclaimer and privacy** is its own page, `#/about`, linked from the footer of every screen (screen 9 included when served at `/upload`). It says: educational project, not financial advice, not a bank, lender or broker; every answer is an estimate to confirm with the bank; nothing can move money, apply for or switch a loan; every figure comes from the engine; floating rates stay at today's benchmark; R1 to R7 checked against RBI sources, R8 on secondary sources only; the data is made up (dataset version and as-of date from `/api/health`); what is hidden before any text reaches the AI or a log; the mode; where cases and uploads are kept.
+- The **Refinance view** now says "An estimate: confirm with your bank before you act." right under the verdict, as well as the full note at the bottom.

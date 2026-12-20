@@ -57,14 +57,14 @@
     const KINDS = ['case_state', 'step', 'model_call', 'tool_call', 'tool_result', 'tool_error', 'blocked', 'answer', 'number_check', 'cost'];
 
     function costBox(cost) {
-      const placeholder = Shell.state.health && String(Shell.state.health.prices || '').startsWith('placeholder');
+      const demo = Shell.state.health && Shell.state.health.mode !== 'live';
       if (!cost) return `<div class="panel costbox"><h2>Cost</h2><p class="muted">Nothing has been spent yet.</p></div>`;
       return `<div class="panel costbox"><h2>Cost, in rupees</h2>
         <div class="coststat"><div><div class="k">This run so far</div><div class="v">${F.inr(cost.run_total)}</div><div class="n">cap ${F.inr(cost.cap_per_run)} a run</div>
           <div class="meter" role="img" aria-label="Share of the cap for this run used"><span style="width:${L.share(cost.run_total, cost.cap_per_run)}%"></span></div></div>
         <div><div class="k">Today so far</div><div class="v">${F.inr(cost.day_total)}</div><div class="n">cap ${F.inr(cost.cap_per_day)} a day</div>
           <div class="meter" role="img" aria-label="Share of the daily cap used"><span style="width:${L.share(cost.day_total, cost.cap_per_day)}%"></span></div></div></div>
-        ${placeholder ? '<p class="muted small">The model prices are still placeholders, so this cost is only a placeholder, not what the live AI would charge.</p>' : ''}</div>`;
+        ${demo ? '<p class="muted small">Demo mode: no AI is called, so this is not real spending. With the live AI, the same meters count what each call really costs.</p>' : ''}</div>`;
     }
 
     function toolRow(t, step, open) {
@@ -276,7 +276,7 @@
         const o = v.best_offer, be = o && o.break_even;
         const tone = v.verdict === 'Switch' ? 'ok' : v.verdict === 'Stay' ? '' : 'warn';
         if (o) charts.push({ i, loan: v.loan_id, offer: o.offer_id });
-        return `<div class="panel verdictpanel"><div class="verdicthead"><div><div class="k">The answer for <a href="#/loan/${esc(v.loan_id)}">${esc(v.loan_id)}</a></div><div class="verdict ${tone}">${esc(v.verdict)}</div></div>
+        return `<div class="panel verdictpanel"><div class="verdicthead"><div><div class="k">The answer for <a href="#/loan/${esc(v.loan_id)}">${esc(v.loan_id)}</a></div><div class="verdict ${tone}">${esc(v.verdict)}</div><div class="verdict-est">An estimate: confirm with your bank before you act.</div></div>
             ${o ? `<div>${o.is_teaser ? '<span class="chip warn">Teaser offer</span> ' : ''}<span class="chip">Offer ${esc(o.offer_id)}</span> <span class="chip">${F.pct(o.rate_pct)} a year</span></div>` : ''}</div>
           <ul class="reasons">${v.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
           ${v.lock_in_end ? `<p>The loan's lock-in ends on <strong>${esc(F.date(v.lock_in_end))}</strong>.</p>` : ''}

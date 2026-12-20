@@ -107,7 +107,7 @@ Given `agent="<name>"`, a run receives exactly the tools on that agent's role ca
 | Part | File | Note |
 |---|---|---|
 | Model interface | `llm.py` | `AnthropicClient` (key read from `ANTHROPIC_API_KEY`) and `FakeClient`, which replays scripted answers and records exactly what it was sent, so tests can prove personal data never reaches the model |
-| Model names | `llm.py` | `MODEL_STRONG` for Planner and Explainer, `MODEL_FAST` for extraction and classification checks. The prices in code are placeholders until the real price list is entered |
+| Model names | `llm.py` | `MODEL_STRONG` for Planner and Explainer, `MODEL_FAST` for extraction and classification checks. `DEFAULT_PRICING` is Claude Sonnet 5.5's list price at a fixed 90 rupees per dollar (₹180 and ₹900 per million tokens, D-055) |
 | Tool registry | `tools.py` | Strict schema check, effects limited to `read_only` and `run_state`, output gates on every result |
 | Role cards | `role_cards.py` | Reads the `Tools:` line of each card; tested against real tools and skills |
 | Retry, hand-over, log, cost cap | `agent.py` | Three tries with waits of 2, 4, 8 seconds; masked JSON-lines run log; `Budget` per run and per day |

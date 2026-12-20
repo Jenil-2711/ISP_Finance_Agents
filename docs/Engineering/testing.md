@@ -1,6 +1,6 @@
 # Testing
 
-The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 1,029 tests were collected and passed on 18 December 2026 (703 before the Scenario agent and the Planner; the independent reviews, the custom what-ifs and the new tool brought the rest; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
+The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 1,247 tests were collected and passed on 20 December 2026. Earlier: 1,029 on 18 December 2026 (703 before the Scenario agent and the Planner; the independent reviews, the custom what-ifs and the new tool brought the rest; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
 
 ## Test layers
 
@@ -11,7 +11,7 @@ The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE
 | Agent tests | Agents on the fake client (deterministic, offline) | `tests/agents/document_reader/`, `tests/agents/scenario/`, `tests/agents/planner/`, `tests/test_runtime.py` |
 | Safety tests | Tool gates, MCP, masking, hidden instructions | `tests/test_tool_safety.py`, `tests/mcp_server/` |
 | Independent reviews | A fresh reviewer tries to break each build; every finding gets a test | [docs/reviews/](../reviews/README.md) |
-| Sweeps | All tools on every loan and borrower | `scripts/sweep_tools.py` (14,959 calls, 0 false refusals) |
+| Sweeps | All tools on every loan and borrower; the Refinance Monitor through the whole app for every borrower | `scripts/sweep_tools.py` (14,959 calls, 0 false refusals); `python -m loanpilot.agents.refinance_monitor.batch_run` (1,483 loans, 0 problems, [batch-run.md](../../Agents/refinance-monitor/reports/batch-run.md)) |
 | End to end, live-model checks, chaos tests, UI checks, fresh-clone install | Planned for 21 to 23 Dec | [plan.md](../plan.md) section 9 |
 
 ## Test files
@@ -36,7 +36,7 @@ The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE
 | `workflow/test_cases.py`, `workflow/test_routing.py` | 21 + 12 | Case state machine; route limits |
 | `agents/document_reader/` | 103 + 1 + 18 | Reader, confirmation, accuracy run, web screen |
 | `agents/scenario/` | 51 | Priced options equal the engine's, the person's own what-ifs, stops, guards, personal data |
-| `agents/refinance_monitor/` | 51 | The engine's verdict only, the evidence rules, the fee asked for, what changed, guards, stops, Negotiate on made-up results |
+| `agents/refinance_monitor/` | 56 | The engine's verdict only, the evidence rules, the fee asked for, what changed, guards, stops, Negotiate on made-up results; the batch run over every borrower and what counts as an unexplained Switch (`test_batch_run.py`, D-057) |
 | `agents/explainer/` | 127 | Slots filled by code, 20 ways round the number check and 30 round the forbidden phrases, the sentence rules, fixed sentences, hand-over table, DC08 with its real rule note |
 | `agents/planner/` | 85 | Only the engine's first choice, reasons in words only, flagged options, income, loan order, route, stops |
 | `test_secret_scan.py` | 31 | The secret scanner and a clean repository |

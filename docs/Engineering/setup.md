@@ -103,8 +103,8 @@ Copy `.env.example` to `.env` and fill it in (`.env` is git-ignored; never commi
 | Name | Meaning |
 |---|---|
 | `ANTHROPIC_API_KEY` | The AI model. Without it the Document Reader runs on its scripted demo reader and says so on screen |
-| `LOANPILOT_PRICE_INPUT_PER_MTOK`, `LOANPILOT_PRICE_OUTPUT_PER_MTOK` | Prices in rupees per million tokens, used for the cost cap (the system uses rupees only; convert the provider's dollar prices when you set them) |
-| `LOANPILOT_COST_CAP_PER_RUN`, `LOANPILOT_COST_CAP_PER_DAY` | The most one run and one day may cost, in rupees (the file's example values, 2 and 20, are placeholders until the real prices are set) |
+| `LOANPILOT_PRICE_INPUT_PER_MTOK`, `LOANPILOT_PRICE_OUTPUT_PER_MTOK` | Prices in rupees per million tokens, used for the cost cap. Left empty: Claude Sonnet 5.5's list price at 90 rupees per dollar, ₹180 and ₹900 (D-055). Set them only to override that |
+| `LOANPILOT_COST_CAP_PER_RUN`, `LOANPILOT_COST_CAP_PER_DAY` | The most one run and one day may cost, in rupees. Left empty: ₹50 a run and ₹500 a day (D-055) |
 
 The key is never stored in the repository or written to a log. `python scripts/secret_scan.py` checks this.
 

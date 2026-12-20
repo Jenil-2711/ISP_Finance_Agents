@@ -2,11 +2,11 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Sat 19 Dec 2026. Tests: 1,235 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Sun 20 Dec 2026. Tests: 1,247 passing. Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
-We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents are built, and on 19 Dec the orchestrator (L5), the backend (6.1 to 6.3) and screens 1 to 8 (portfolio, loan detail, event simulator, live trace, scenarios, refinance view, explanation, approval) were built and tested. Everything is tested on scripted stand-ins for the AI. Still to do: the live AI connection, screens 10 to 12, the 8 demo cases end to end in the app, and everything from hardening on. Gates G0, G2, G3, G4 and G5 each need a live-AI check and have not formally passed.
+Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 screens are built and tested (screen 11 lives on the trace page, screen 12 is its own page), the eight demo cases run end to end in the app, the Monitor batch over all 1,000 borrowers is clean, and the real AI prices and cost caps are set. Everything is tested on scripted stand-ins for the AI. Still to do: the live AI connection, the demo script, and everything from hardening on. Gates G0, G2, G3, G4 and G5 each need a live-AI check and have not formally passed.
 
 | Level | Name | Plan days | Status |
 |---|---|---|---|
@@ -17,8 +17,8 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 | L3 | Document Reader | 16–18 Dec | **Done** (ahead of plan; measured with the scripted demo reader) |
 | L4 | The other four agents | 17–19 Dec | Role cards done (4.1); Scenario (4.2), Planner (4.3), Refinance Monitor (4.4) and Explainer (4.5) done: all five agents are built |
 | L5 | Orchestration and approval | 19 Dec | **Built and tested offline** (scripted stand-ins; the live check is still to do) |
-| L6 | Backend and interface | 18–21 Dec | Backend built (6.1 to 6.3); screens 1 to 9 built; screens 10 to 12 to do |
-| L7 | Integration and 8 demo cases | 20–21 Dec | Not started |
+| L6 | Backend and interface | 18–21 Dec | **Done**: backend (6.1 to 6.3) and screens 1 to 12 (11 on the trace page, 12 at `#/about`, D-056) |
+| L7 | Integration and 8 demo cases | 20–21 Dec | **Done except 7.10**: 8 demo cases end to end (7.1 to 7.8), batch over all 1,000 borrowers (7.9); demo script to write |
 | L8 | Hardening and freeze | 22 Dec | Not started |
 | L9 | Exhaustive testing and Expo | 23–24 Dec | Not started |
 
@@ -90,7 +90,7 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 - [x] Recovery after a restart hands over a case cut off while "analysing" and one cut off while still "new" (opened, never run); checked on real killed servers
 - [x] The repo map was regenerated (its test had been failing on `main` since the previous merge)
 - [x] New tests: a store hammered by nine threads, id allocation, recovery of a case that never ran; the concurrency test prints each case's state if it fails
-- [ ] Open: one intermittent test failure in a full run (a concurrency test) was not reproduced and its cause is unknown; the store was hardened and the test now explains itself if it fails again
+- [ ] Open: one intermittent test failure in a full run (a concurrency test) was not reproduced and its cause is unknown; the store was hardened and the test now explains itself if it fails again. Re-tried on 20 Dec: 210 runs and four full runs under load, all passing
 
 ## L6 Screens 1 to 3 (19 Dec)
 - [x] Screen 1, portfolio home: pick a borrower, income, EMI burden, spare money, savings, the engine's affordability check, rate-reset warnings, the loans table
@@ -124,6 +124,15 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 - [x] **One meaning of a prepayment's amount in every tool** (D-054, the owner agreed): all the money spent, charge included; `replan_part_prepayment` now takes the charge out of the amount, so DC03 shows one charge (₹3,966.19) everywhere; skill 22, the calculations doc and the DC03 figures in the docs were updated
 - [x] DC07 keeps the owner's ₹1,00,000 (16.86%, the free home loan ranks before the car loan within 0.10 points); the plan's 15.65% is for ₹3,00,000 into each loan, and `docs/demo-cases.md` says so
 
+## Prices, caps, screen 12 and the batch run (20 Dec)
+- [x] 0.6 **Real AI prices and cost caps** (D-055): Claude Sonnet 5.5's list price at a fixed 90 rupees per dollar, ₹180 and ₹900 per million tokens (`llm.DEFAULT_PRICING`); caps ₹50 a case and ₹500 a day, set from the demo cases' measured input (about 8,000 to 20,000 tokens a case; a case should cost about ₹5 to ₹25). The environment still overrides both; an empty setting counts as not set. In demo mode the cost box says it is not real spending. The demo records changed by one line each (the demo cost). Provisional until the first live cases are measured
+- [x] **Screen 12, the disclaimer and privacy page** (`#/about`, D-056), linked from every footer; screen 11 stays on the trace page
+- [x] **The switch answer shown as an estimate**: "An estimate: confirm with your bank before you act." right under the verdict on the Refinance view (the full note was already at the bottom of the refinance, explanation and approval pages)
+- [x] 7.9 **Monitor batch over all 1,000 borrowers** (D-057, `python -m loanpilot.agents.refinance_monitor.batch_run`): 1,483 open loans through the whole app on the demo model in 94 s; 1,354 waiting for approval (Stay 1,054, Switch 22, Wait 278), 129 handed over asking for the lender's fee; 0 crashes, 0 unexplained alerts; median 44 ms a case ([batch-run.md](../Agents/refinance-monitor/reports/batch-run.md))
+- [x] The intermittent concurrency failure: not reproduced in 210 runs of the three concurrency tests (150 of them six at a time) and four full runs under load; no change made
+- [x] Roast Room conditions removed from the plan (D-058)
+- [x] 8 new tests (1,247 in all); browser checks: `check_screens.js` 100/100 (screen 12 added), `check_case_screens.js` 1,582/1,582 (the estimate label added), `check_demo_cases.js` 535/535 (screenshots refreshed)
+
 ## L3 Document Reader (agent 1)
 - [x] 3.1 Dataset v1.1: 60 sample sanction letters (not 58: the data has 60), with checksums and tests
 - [x] 3.2 and 3.3 Difficult and adversarial letters: missing field, two loans, hidden instruction, not a loan, corrupt, empty, scanned (307 cases, built in code)
@@ -156,7 +165,6 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 - [x] 4.4 Refinance Monitor agent: done 18 Dec (see Completed)
 - [x] 4.5 Explainer agent: done 18 Dec (see Completed)
 - [x] 6.1 to 6.3 Backend for all agents: done 19 Dec (see Completed)
-- [ ] Roast Room condition: 5 real, redacted sanction letters read at 90% of fields or better, every figure with a quoted line
 
 ## Sat 19 Dec: L5
 - [x] 5.1 to 5.5 Orchestrator, approval flow, checkpoint and resume, hand-over, tests: done 19 Dec (see Completed)
@@ -168,15 +176,16 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 
 ## Mon 21 Dec: finish the build (code complete 23:00)
 - [x] Screen 10 (rules panel): done 19 Dec (see Completed)
-- [ ] Screens 11 and 12 as pages of their own (the hand-over states are already on the trace page and the disclaimer is in every footer; decide whether anything more is needed)
+- [x] Screens 11 and 12: done 20 Dec (see Completed; D-056)
 - [x] 7.5 to 7.8 Demo cases DC05 to DC08 (DC06 per D-038): done 19 Dec (see Completed)
-- [ ] 7.9 Monitor run over all 1,000 borrowers; 7.10 demo script (8 minutes or less)
+- [x] 7.9 Monitor run over all 1,000 borrowers: done 20 Dec (see Completed)
+- [ ] 7.10 demo script (8 minutes or less)
 
 ## Tue 22 Dec: buffer, close, freeze (hard deadline 18:00)
 - [ ] Catch up on anything that slipped; security and secret scan; fresh-clone install test; full regression
 - [ ] Documentation final; backup demo video; tag `rc1`; feature freeze
-- [ ] Roast Room conditions: ten conversations (5 borrowers, 5 HR contacts), at least 3 prepayments or signed intents; decide B, reader-only or C
-- [ ] The switch answer shown as an estimate to confirm with the bank; a founder reviews every real-letter output before a real borrower sees it
+- [x] The switch answer shown as an estimate to confirm with the bank: done 20 Dec (see Completed)
+- [ ] A founder reviews every real-letter output before a real borrower sees it
 
 ## Wed 23 Dec: exhaustive testing (L9)
 - [ ] Full edge-case matrix, failure drills (API down, cost cap, corrupt PDF, restart mid-run), every screen on two sizes
@@ -187,7 +196,7 @@ We are on Day 5 of the build plan (Sat 19 Dec), one day behind. All five agents 
 
 ## Needs the live AI connected (cannot be finished on the scripted reader)
 - [ ] 0.3 to 0.5, 2.10 One successful live call from the project and the first live test of the runtime (the app switches from the demo model to the live AI when `ANTHROPIC_API_KEY` is set; that path has never been run)
-- [ ] 0.6 Real model prices and the cost cap
+- [x] 0.6 Real model prices and the cost cap: done 20 Dec (see Completed; D-055)
 - [ ] Re-run the Document Reader accuracy report with the live AI
 - [ ] 4.6 Recorded live-model checks on the 8 demo cases
 

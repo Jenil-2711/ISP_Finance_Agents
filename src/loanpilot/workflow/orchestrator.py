@@ -89,7 +89,7 @@ class _Run:
 
 class Orchestrator:
     def __init__(self, svc: LoanPilotService, store: SqliteStore, client_factory: Callable[[], LLMClient], log: RunLog, *,
-                 cap_per_run: Decimal = Decimal(2), cap_per_day: Decimal = Decimal(20), known: KnownPersonalData = KnownPersonalData(),
+                 cap_per_run: Decimal = Decimal(50), cap_per_day: Decimal = Decimal(500), known: KnownPersonalData = KnownPersonalData(),
                  observer: Callable[[dict], None] | None = None, model: str | None = None, pricing: Pricing | None = None):
         self.svc, self.store, self.client_factory, self.log, self.known = svc, store, client_factory, log, known
         self.cap_per_run, self.cap_per_day, self.observer = cap_per_run, cap_per_day, observer

@@ -151,6 +151,7 @@ table.scn tr.rec td { background: #f0faf3; }
 .verdict { font-size: 2rem; font-weight: 800; color: var(--ink); }
 .verdict.ok { color: var(--ok); }
 .verdict.warn { color: var(--warn); }
+.verdict-est { font-size: .9rem; font-weight: 600; color: var(--warn); margin-top: .15rem; }
 .reasons { margin: .5rem 0 1rem; padding-left: 1.2rem; }
 .two { display: grid; gap: 1rem 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
 table.costs td { padding: .35rem .5rem; border-bottom: 1px solid var(--line); white-space: normal; }

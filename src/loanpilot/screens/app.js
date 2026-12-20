@@ -126,6 +126,29 @@
     onResize(drawCharts);
   }
 
+  // ---------------------------------------------------------------- screen 12: the disclaimer and privacy note (the short form is in every footer)
+  async function about() {
+    loading('the disclaimer and privacy note');
+    const h = await api('/api/health');
+    const live = h.mode === 'live';
+    show(`<h1>Disclaimer and privacy</h1>
+      <div class="notice warn"><strong>Educational project, not financial advice.</strong> LoanPilot is not a bank, a lender or a broker. Every answer is an estimate: confirm every number with your bank before you act.</div>
+      <div class="panel"><h2>What LoanPilot does, and does not do</h2><ul>
+        <li>It suggests. Only you decide: nothing happens without your approval, and your decision is only recorded.</li>
+        <li>It cannot move money, apply for a loan or switch a loan. No part of it can.</li>
+        <li>When it is unsure or something fails, it stops and hands over to you. It never guesses a value only you can give.</li></ul></div>
+      <div class="panel"><h2>Where the numbers come from</h2><ul>
+        <li>Every figure comes from the tested calculation engine, never from the AI. Each figure in an explanation is checked against the engine, and the text is rejected if one does not match.</li>
+        <li>Floating rates are assumed to stay at today's benchmark for the rest of the loan. A switch answer is an estimate, not an offer.</li>
+        <li>RBI rules R1 to R7 were checked against RBI sources. R8 (GST at 18%) rests on secondary sources only.</li></ul></div>
+      <div class="panel"><h2>The data</h2><p>Every borrower, loan, lender and offer here is made up (dataset ${F.esc(h.dataset_version)}). Rates and balances are as of ${F.esc(F.date(h.as_of))}.</p></div>
+      <div class="panel"><h2>Privacy</h2><ul>
+        <li>Before any text reaches the AI or a log, code hides personal data: names and addresses, PAN, Aadhaar, mobile and landline numbers, email and UPI IDs, account numbers, IFSC codes, GSTINs and PIN codes. The AI sees placeholders such as [PAN-1].</li>
+        <li>The table that links a placeholder to the real value stays in the code. It is never shown, logged or sent to the AI.</li>
+        <li>${live ? 'This app is in live mode: the masked text is sent to the Claude API (Anthropic).' : 'This app is in demo mode: no AI is called, and nothing is sent anywhere.'}</li>
+        <li>Cases, decisions and the run log are saved on the computer that runs LoanPilot. A letter you upload is read in a temporary folder on that computer.</li></ul></div>`);
+  }
+
   // ---------------------------------------------------------------- screen 10: the rules panel
   async function rulesView(id) {
     Shell.setLoan(id);
@@ -270,7 +293,9 @@
     refinance: (id) => Cases.refinance(id),
     explanation: (id) => Cases.explanation(id),
     approval: (id) => Cases.approval(id),
+    about: () => about(),
   };
+  const NO_ID = ['home', 'about'];  /* pages that need no borrower, loan or case id */
   const CASE_VIEWS = ['trace', 'scenarios', 'refinance', 'explanation', 'approval'];  /* the five pages of a case share one place in the bar */
 
   async function route() {
@@ -279,7 +304,7 @@
     const [view, rawId] = location.hash.replace(/^#\/?/, '').split('/');
     const id = rawId ? decodeURIComponent(rawId) : null;
     state.view = routes[view] ? view : 'home';
-    if (state.view !== 'home' && !id) state.view = 'home';
+    if (!NO_ID.includes(state.view) && !id) state.view = 'home';
     if (state.view === 'portfolio' || state.view === 'events') Shell.state.borrower = id;
     Shell.update({ active: CASE_VIEWS.includes(state.view) ? 'case' : state.view });
     try { await routes[state.view](id); } catch (err) {

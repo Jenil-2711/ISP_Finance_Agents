@@ -39,6 +39,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 020 | 19 Dec 2026 (Day 9) | [The orchestrator saves what screens 4 to 8 will show](020-orchestrator-saves-case-data.md) |
 | 021 | 19 Dec 2026 (Day 9) | [Screens 4 to 8: trace, scenarios, refinance, explanation, approval](021-screens-4-to-8.md) |
 | 022 | 19 Dec 2026 (Day 9) | [The eight demo cases end to end, and the rules panel](022-demo-cases-and-rules-panel.md) |
+| 023 | 20 Dec 2026 (Day 10) | [Real prices and caps, screen 12, the estimate label and the batch run](023-prices-caps-screen-12-batch-run.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 

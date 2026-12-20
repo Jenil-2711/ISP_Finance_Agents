@@ -110,6 +110,17 @@ const results = []; const note = (ok, what, extra = '') => { results.push([ok, w
     note(navItems.join('|') === 'Portfolio|Loan|Rules|Events|Trace|Upload a letter', `${name}: the bar has Portfolio, Loan, Rules, Events, Trace and Upload a letter`, navItems.join('|'));
     note((await page.locator('.lp-top nav a.on').innerText()) === 'Loan', `${name}: the active page is marked (Loan)`);
     note((await page.locator('#lp-foot').innerText()).includes('Demo mode') && (await page.locator('#lp-foot').innerText()).includes('not financial advice'), `${name}: the footer shows the disclaimer and the mode`);
+
+    // screen 12: the full disclaimer and privacy note, linked from every footer
+    await page.locator('#lp-foot a', { hasText: 'Disclaimer and privacy' }).click();
+    await page.waitForFunction(() => { const h = document.querySelector('main h1'); return h && h.textContent === 'Disclaimer and privacy'; });
+    const about = await page.locator('main').innerText();
+    note(page.url().endsWith('/#/about') && (await page.locator('main h1').innerText()) === 'Disclaimer and privacy', `${name}: the footer link opens screen 12`);
+    note(/not financial advice/i.test(about) && /confirm every number with your bank/i.test(about) && /cannot move money, apply for a loan or switch a loan/.test(about), `${name}: screen 12 says not advice, an estimate to confirm with the bank, and nothing can move money`);
+    note(/PAN, Aadhaar/.test(about) && /\[PAN-1\]/.test(about) && /demo mode: no AI is called/.test(about) && /RBI rules R1 to R7/.test(about) && /made up/.test(about), `${name}: screen 12 lists what is hidden, says the mode, the rules' status and that the data is made up`);
+    note((await page.locator('.lp-top nav a.on').count()) === 0, `${name}: no bar item is marked on screen 12`);
+    await page.screenshot({ path: `${OUT}/${name}-12-about.png`, fullPage: true });
+    await page.goto(BASE + '/#/loan/LN00005'); await page.waitForSelector('svg.chart');
     await page.locator('.lp-top nav a', { hasText: 'Upload a letter' }).click();
     await page.waitForFunction(() => document.querySelectorAll('#sample option').length > 0);
     note(page.url().endsWith('/upload'), `${name}: Upload a letter opens screen 9`);

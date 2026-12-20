@@ -33,13 +33,11 @@ Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started. La
 | Fri 18 Dec | 4.4 Refinance Monitor agent (skills 15 to 20, 32 to 36) and tests | Jenil | [x] done 18 Dec |
 | Fri 18 Dec | 4.5 Explainer agent with the number-check loop (skills 39, 40) | Jenil | [x] done 18 Dec |
 | Fri 18 Dec | 6.1 to 6.3 Backend for all agents: endpoints, live stream, SQLite storage | Jenil | [x] done 19 Dec (demo model until the live AI is connected) |
-| Fri 18 Dec | Roast Room condition: 5 real, redacted sanction letters read at 90% or better, every figure with a quoted line | Jenil | [ ] |
 | Sat 19 Dec | 5.1 Orchestrator running the agent-chosen route; 5.2 approval flow and baseline; 5.3 checkpoint and resume; 5.4 hand-over on every failure; 5.5 tests (kill and resume, failure injection) | Jenil | [x] done 19 Dec |
 | Sat 19 Dec | Screens 1 to 3 (portfolio, loan detail, event simulator) | Jenil | [ ] |
 | Sun 20 Dec | Screens 4 to 8; 7.1 to 7.4 demo cases DC01 to DC04 end to end | Jenil | [ ] |
 | Mon 21 Dec | Screens 10 to 12; 7.5 to 7.8 demo cases DC05 to DC08; 7.9 Monitor run over 1,000 borrowers; 7.10 demo script | Jenil | [ ] |
 | Tue 22 Dec | Catch-up, security and secret scan, fresh-clone test, full regression, docs final, backup video, tag `rc1` | Jenil | [ ] |
-| Tue 22 Dec | Roast Room conditions: ten conversations (5 borrowers, 5 HR contacts), at least 3 prepayments or signed intents; decide B, reader-only or C | Jenil | [ ] |
 | Tue 22 Dec | Switch answer shown as an estimate to confirm with the bank; a founder reviews every real-letter output before a real borrower sees it | Jenil | [ ] |
 | Wed 23 Dec | Edge-case matrix, failure drills, every screen on two sizes, three rehearsals, tag `v1.0` by 20:00, slides, Q&A sheet, one-pager, backups on two USB drives, second laptop | Jenil | [ ] |
 | Thu 24 Dec | Expo | Jenil, Jay | [ ] |
@@ -62,6 +60,4 @@ Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started. La
 | NBFC layers (D-025) | Proposed by Claude; can be changed by the group |
 | Typical lender fees | To verify against published terms |
 | Research table | Open every yellow-status link; run the same prompt in Gemini Deep Research; ask Gemini Notebook "what does nobody offer yet?" |
-| Roast Room decision | "Decided by" and "Date" are blank |
 | Case storage | Architecture says SQLite; `store.py` still writes JSON files |
-| Real prices and cost caps | The code's prices are placeholders |

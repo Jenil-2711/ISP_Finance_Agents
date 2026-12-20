@@ -30,7 +30,7 @@ from pydantic import BaseModel, Field
 
 from ..agent import RunLog
 from ..dataset.config import DATASET_VERSION
-from ..llm import Pricing
+from ..llm import DEFAULT_PRICING, USD_TO_INR, Pricing
 from ..service import LoanPilotService, NotFound
 from ..store import KnownPersonalData, PersonalDataError, _plain
 from ..workflow.cases import CaseError
@@ -41,6 +41,12 @@ from .demo_model import DemoModel
 DEMO_NOTE = "Demo mode: no AI key is set, so the agents run on a scripted stand-in. Every figure still comes from the calculation engine, and every check still runs."
 LIVE_NOTE = "Live mode: the agents use the Claude API. Every figure still comes from the calculation engine, and every check still runs."
 ACTIVE = ("new", "analysing")
+# The cost caps, in rupees (D-051). Set on 20 Dec 2026 from the demo cases' measured input (about 8,000 to 20,000 tokens a case over 5 to 10 model
+# calls) at the real prices: a case should cost about 5 to 25 rupees, so a run may spend up to 50 and a day up to 500 (ten of the costliest cases).
+# Measure the first live cases and change these if they cost more. The environment (LOANPILOT_COST_CAP_PER_*) overrides both.
+COST_CAP_PER_RUN, COST_CAP_PER_DAY = "50", "500"
+DEFAULT_PRICES_NOTE = (f"Claude Sonnet 5.5 list price at {USD_TO_INR} rupees per dollar: {DEFAULT_PRICING.input_per_mtok} per million input tokens, "
+                       f"{DEFAULT_PRICING.output_per_mtok} per million output tokens")
 DOCS_PATHS = {"/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}
 WEB = Path(__file__).resolve().parents[1] / "screens"  # every page of the website, screen 9 (confirm.html) included
 STATIC = {"app.js": "text/javascript", "style.css": "text/css", "charts.js": "text/javascript", "format.js": "text/javascript", "shell.js": "text/javascript", "shell.css": "text/css", "case-logic.js": "text/javascript", "cases.js": "text/javascript"}  # the only files served under /static
@@ -82,7 +88,7 @@ def money(value, what: str) -> Decimal:
 
 def pricing_from_environment() -> Pricing | None:
     a, b = os.environ.get("LOANPILOT_PRICE_INPUT_PER_MTOK"), os.environ.get("LOANPILOT_PRICE_OUTPUT_PER_MTOK")
-    return Pricing(Decimal(a), Decimal(b)) if a and b else None  # else the placeholder prices stand, and the cost cap says they are placeholders
+    return Pricing(Decimal(a), Decimal(b)) if a and b else None  # else the real Sonnet 5.5 prices in llm.DEFAULT_PRICING stand
 
 
 def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | None = None, client_factory=None, mode: str | None = None,
@@ -98,8 +104,8 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
             client_factory = lambda: AnthropicClient()  # noqa: E731
         else:
             client_factory = lambda: DemoModel(svc)  # noqa: E731
-    cap_run = cap_per_run if cap_per_run is not None else Decimal(os.environ.get("LOANPILOT_COST_CAP_PER_RUN", "2"))
-    cap_day = cap_per_day if cap_per_day is not None else Decimal(os.environ.get("LOANPILOT_COST_CAP_PER_DAY", "20"))
+    cap_run = cap_per_run if cap_per_run is not None else Decimal(os.environ.get("LOANPILOT_COST_CAP_PER_RUN") or COST_CAP_PER_RUN)
+    cap_day = cap_per_day if cap_per_day is not None else Decimal(os.environ.get("LOANPILOT_COST_CAP_PER_DAY") or COST_CAP_PER_DAY)  # empty counts as not set
     pricing = pricing_from_environment()
     orchestrator = Orchestrator(svc, store, client_factory, RunLog(data / "run.jsonl", KnownPersonalData()), cap_per_run=cap_run, cap_per_day=cap_day, pricing=pricing)
 
@@ -160,7 +166,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     @app.get("/api/health")
     def health():
         return json_response({"status": "ok", "mode": mode, "mode_note": LIVE_NOTE if mode == "live" else DEMO_NOTE, "cost_today": store.spent_today(),
-                              "currency": "rupees", "cap_per_run": cap_run, "cap_per_day": cap_day, "prices": "set" if pricing else "placeholder (not the real price list)",
+                              "currency": "rupees", "cap_per_run": cap_run, "cap_per_day": cap_day, "prices": "from the environment" if pricing else DEFAULT_PRICES_NOTE,
                               "dataset_version": DATASET_VERSION, "engine_version": ENGINE_VERSION, "as_of": svc.as_of,
                               "cases": {state: len(store.case_ids(state=state)) for state in ("new", "analysing", "waiting_for_approval", "approved", "changed", "rejected", "handed_over", "failed")}})
 
