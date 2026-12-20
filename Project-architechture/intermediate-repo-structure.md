@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 591 tracked files in 147 folders.
+Totals: 593 tracked files in 148 folders.
 
 ## Top level
 
@@ -275,6 +275,13 @@ Step 4: the build tickets, in order.
 | [`grilling-log.md`](../Agents/refinance-monitor/grilling-log.md) | Grilling log: how the Refinance Monitor's design was decided |
 | [`role-card.md`](../Agents/refinance-monitor/role-card.md) | Role card: Refinance Monitor (agent 2) |
 | [`spec.md`](../Agents/refinance-monitor/spec.md) | Spec: Refinance Monitor (agent 2), version 1 |
+
+### `Agents/refinance-monitor/news/`
+
+| File | What it is |
+|---|---|
+| [`summary.md`](../Agents/refinance-monitor/news/summary.md) | News capability for the Refinance Monitor: main summary |
+| [`todo.md`](../Agents/refinance-monitor/news/todo.md) | News capability for the Refinance Monitor: to-do list |
 
 ### `Agents/refinance-monitor/prototype/`
 
