@@ -112,10 +112,11 @@ def test_an_absolute_rate_becomes_a_change_by_subtraction_in_code():
     assert C.to_change(Decimal("7.50"), None) is None
 
 
-def test_follow_up_needs_both_the_ai_and_the_code_check():
+def test_follow_up_is_found_by_code_whether_or_not_the_article_cites_the_repo_move():  # D-065
     repo = [(date(2026, 10, 7), Decimal("0.25"))]
     assert C.follow_up(True, Decimal("0.25"), date(2026, 10, 18), repo) == repo[0]
-    assert C.follow_up(False, Decimal("0.25"), date(2026, 10, 18), repo) is None  # the AI does not say it follows the repo
+    assert C.follow_up(False, Decimal("0.25"), date(2026, 10, 18), repo) == repo[0]  # the article does not say so: still the same move (D-065)
+    assert C.follow_up(False, Decimal("-0.25"), date(2026, 10, 18), repo) is None  # the opposite direction is a different move
     assert C.follow_up(True, Decimal("0.50"), date(2026, 10, 18), repo) is None  # a different size
     assert C.follow_up(True, Decimal("0.25"), date(2026, 10, 23), repo) is None  # 16 days later
     assert C.follow_up(True, Decimal("0.25"), date(2026, 10, 22), repo) == repo[0]  # 15 days later

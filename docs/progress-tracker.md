@@ -146,7 +146,7 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 
 ## News search engine inside the Refinance Monitor (20 Dec, D-062; built offline)
 - [x] **The Monitor's "brain", not a new agent**: every 15 minutes the web server reads 29 sources (17 official, 12 newspaper, `news/sources.json`); code filters first (new link, last 7 days, loan-type keywords); the live AI reports each number with its exact sentence; code checks the sentence, number, direction and loan type and does any subtraction; official sources outrank newspapers; the engine applies the move (`engine/market_move.py`); a case opens through the normal route for the demo borrowers; a banner on the portfolio and loan screens; the footer says running, partly paused or paused ([news-search-engine/](../Agents/refinance-monitor/news-search-engine/README.md), ticket 08)
-- [x] Recorded news (the RBI repo hike of 7 Oct 2026, SBI's home-loan rise, and one planted article) replays through the same steps and says "Recorded news"; replayed on the demo model: the planted article stopped, 11 cases, all waiting for approval
+- [x] Recorded news (the RBI repo hike of 7 Oct 2026, SBI's home-loan rise, and one planted article) replays through the same steps and says "Recorded news"; replayed on the demo model: the planted article stopped, 6 cases (one per affected loan, since D-065), all waiting for approval
 - [x] Merged onto the Gemini work: uses the chosen live AI directly, never the demo fallback; `httpx` and `feedparser` in the `web` extra; `POST /api/events` refuses a market move given by hand; 31 new tests (1,359 in all)
 
 ## L3 Document Reader (agent 1)
@@ -200,7 +200,7 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [ ] Gates G6 and G7: every screen on the live model; the demo end to end in 8 minutes or less
 
 ## Tue 22 Dec: buffer, close, freeze (hard deadline 18:00)
-- [ ] Make `test_a_scanned_pdf_with_nothing_to_read_hands_over_asking_for_a_clearer_scan` skip when the OCR engine is not installed (it fails on a fresh install without the `ocr` extra)
+- [x] `test_a_scanned_pdf_with_nothing_to_read_hands_over_asking_for_a_clearer_scan` skips when the OCR engine is not installed: done 20 Dec (full suite green: 1,359 passed, 12 skipped)
 - [ ] Security review, prompt-injection review, secret scan; masking confirmed everywhere
 - [ ] Fresh-clone install test on a clean machine, from the README only
 - [ ] Full regression: pytest, `scripts/test_each_skill.py`, dataset v1 and v1.1 checksums, the three `scripts/check_*.js` browser checks
@@ -235,9 +235,9 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 ## News search engine (Refinance Monitor, D-062)
 - [ ] One live check against the real sites (`POST /api/news/check` with the Gemini key set)
 - [ ] Watch Gemini's free limit: the news check and the cases share the 500 requests a day
-- [ ] Decide the SBI-after-RBI double count (LN00002, LN00004, LN00005, LN00007 get two cases; LN00001 two banners): swap the recorded article or widen the follow-up rule
-- [ ] Confirm the four choices the plan left open: one move from several sources within 7 days; "partly paused" after 4 failed checks; a repo move does not shift fixed offers; a repo level with no earlier figure compared with the data's repo rate
-- [ ] Email: build it (mail service, team address, credentials in `.env`) or keep banner only for the Expo
+- [x] The SBI-after-RBI double count: fixed by widening the follow-up rule (D-065); one case and one banner per loan
+- [x] The four choices the plan left open: confirmed as they are (D-065)
+- [x] Notification: the banner for the Expo; SMS to the person's phone after the Expo (D-065)
 - [ ] Short independent review of the news search engine
 - [ ] Add the news replay (and the planted article) to the demo script; add it to the edge-case matrix and the Expo-morning smoke test
 

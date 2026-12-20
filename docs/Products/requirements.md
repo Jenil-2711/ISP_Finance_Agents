@@ -75,7 +75,7 @@ Also listed after the Expo: real lender data and an employer pilot.
 - Tax benefits on loan interest (not modelled in version 1).
 - Loans from before 1 April 2016 (base-rate system).
 - Handwritten letters, key facts statements and loan statements, several different papers at once. (Scanned letters, photos and scanned PDFs, are read since 20 Dec: D-060.)
-- Email notifications (the news search engine shows an in-app banner only, D-062).
+- SMS or email notifications (the news search engine shows an in-app banner; SMS comes after the Expo, D-065).
 - Servers that act in the world (browser-driving, payment or trading MCP servers), because they would break the principle (D-041).
 - Employer billing (the Roast Room verdict advised against building it yet).
 

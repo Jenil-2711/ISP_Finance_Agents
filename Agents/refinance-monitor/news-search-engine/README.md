@@ -41,7 +41,7 @@ Every 15 minutes, inside the web server (`backend/news_routes.py`):
 | Recorded news (the Expo fallback and test fixtures) | `news/recorded/articles.json`: excerpts of the RBI repo hike (7 Oct 2026) and SBI's home-loan rise (Business Today), plus one clearly labelled **planted** article |
 | Tests | `tests/news/test_news_engine.py`: 31 tests (no network, no key) |
 
-**Replayed with the demo model (20 Dec):** the planted article was stopped by the hidden-instruction check; the RBI and SBI moves went through the engine and opened 11 cases for the demo borrowers, all of which reached "waiting for approval". Full suite: 1,359 passing (the one failure, a scanned-letter test, needs the optional OCR engine installed).
+**Replayed with the demo model (20 Dec):** the planted article was stopped by the hidden-instruction check; the RBI and SBI moves went through the engine. Since D-065 the SBI rise is recognised as a follow-up of the RBI hike, so each of the 6 affected demo loans gets **one** case and one banner (it was 11 cases, with duplicates, before), all reaching "waiting for approval". Full suite: 1,359 passing (the one failure, a scanned-letter test, needs the optional OCR engine installed).
 
 ## Differences from the plan, and choices made
 
@@ -49,7 +49,7 @@ Every 15 minutes, inside the web server (`backend/news_routes.py`):
 |---|---|---|
 | Banner **and** email | **Banner only** | The owner's choice. Email needs a mail service and a team address in `.env`; still to decide |
 | The AI is Haiku | **The chosen live AI** (Gemini free tier today, Claude later), directly, never the demo fallback | D-061 moved the live AI to Gemini; a real article must never be "read" by the scripted stand-in |
-| Repo hike plus a bank's follow-up must not count twice | A bank's move is a follow-up only if **the AI says it cites an RBI move and code finds a repo move of the same size up to 15 days before** | The owner's rule (AI and code) |
+| Repo hike plus a bank's follow-up must not count twice | A bank's move is a follow-up when **code finds a repo move of the same size and direction up to 15 days before**; the AI's "cites a repo move" is recorded but no longer required (D-065) | The owner widened the rule on 20 Dec: real articles often don't say the bank follows RBI |
 | (not in the plan) | The same move from several sources within 7 days is **one move** | Otherwise every newspaper would open new cases |
 | (not in the plan) | "News check partly paused" after a source fails **4 checks in a row** (one hour); `LOANPILOT_NEWS_FAIL_LIMIT` | A number the plan left open |
 | (not in the plan) | An RBI repo move does **not** shift fixed offers; only a loan-type move does | A repo move reaches floating loans through their benchmark |
@@ -58,11 +58,11 @@ Every 15 minutes, inside the web server (`backend/news_routes.py`):
 | (not in the plan) | `POST /api/events` **refuses a market move given by hand** | Only the news engine, after its code checks, may start a case with one |
 | With no AI key | The check is **paused** and the footer says so; the recorded news can still be replayed | The plan says the news engine depends on the live AI |
 
-## Open decisions (the owner's)
+## Decisions (20 Dec, D-065)
 
-1. **The SBI article is applied on top of the RBI move.** The Business Today excerpt does not say SBI's rise follows the RBI hike, so under the rule above it is not a follow-up. LN00002, LN00004, LN00005 and LN00007 each get two cases (one per move), and LN00001 shows two banners. Options: swap in a recorded article that does say it follows the hike (bankingfinance.in's does, but it does not name home loans), or widen the rule.
-2. **Confirm the four choices** in the table marked "not in the plan".
-3. **Email:** add it (mail service, team address, credentials in `.env`) or keep banner only for the Expo.
+1. **Double count: fixed by widening the rule.** The Business Today excerpt doesn't say SBI's rise follows the RBI hike; under the old rule LN00002, LN00004, LN00005 and LN00007 got two cases each and LN00001 two banners. Now code alone matches a same-size move within 15 days. The cost: a bank's own rise of the same size in that window is taken as the follow-up and not applied to repo-linked loans again.
+2. **The four choices** marked "not in the plan" are **confirmed** as they are.
+3. **Notification:** the **banner** for the Expo; an **SMS** to the person's phone (not email) comes after the Expo. The borrowers have no phone numbers (the data holds no personal details), and SMS in India needs a paid provider and usually TRAI DLT registration.
 
 ## Honest limits
 

@@ -4,8 +4,8 @@
   * verify(): the quote must be in the article, must contain the number, must say the direction, and must match the loan type;
   * to_change(): an absolute rate becomes a change by comparing it with the same source's previous figure (or, failing that, is kept
     for a per-loan comparison marked LOW CONFIDENCE);
-  * follow_up(): a bank's change that only passes on an RBI repo move (the AI says it cites one AND code finds a repo move of the same
-    size up to 15 days before) is not applied to repo-linked loans again;
+  * follow_up(): a bank's change that only passes on an RBI repo move (code finds a repo move of the same size and direction up to
+    15 days before; D-065) is not applied to repo-linked loans again;
   * pick(): tier 1 outranks tier 2; the same move reported by several sources is one move.
 """
 
@@ -122,10 +122,10 @@ def to_change(level: Decimal, previous: Decimal | None) -> Decimal | None:
 
 
 def follow_up(cites_repo_move: bool, delta: Decimal, published: date, repo_moves: list[tuple[date, Decimal]]) -> tuple[date, Decimal] | None:
-    """The repo move this change only passes on, or None. Both must hold: the AI says the article cites a repo move, and code finds a repo
-    move of exactly the same size and direction published up to FOLLOW_UP_DAYS before the article."""
-    if not cites_repo_move:
-        return None
+    """The repo move this change only passes on, or None: code finds a repo move of exactly the same size and direction published up to
+    FOLLOW_UP_DAYS before the article. The AI's `cites_repo_move` is recorded but no longer required (D-065, the owner's choice): a bank's
+    rise often follows RBI without the article saying so, and applying both would move the same loan twice. The cost: a bank's own move of
+    the same size inside the window is taken as the follow-up and not applied to repo-linked loans again."""
     for d, change in sorted(repo_moves, reverse=True):
         if change == delta and timedelta(0) <= published - d <= timedelta(days=FOLLOW_UP_DAYS):
             return d, change
