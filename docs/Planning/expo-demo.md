@@ -1,6 +1,6 @@
 # Expo demo
 
-The Expo is on **Thursday 24 December 2026**. This is the demo script, the kit and the backup plan, from [plan.md](../plan.md) section 10. The demo needs the agents, orchestrator and screens that are still to build; what exists today is marked.
+The Expo is on **Thursday 24 December 2026**. This is the outline, the kit and the backup plan, from [plan.md](../plan.md) section 10. Everything in it is built. The minute-by-minute script with the clicks is [demo-script.md](demo-script.md), the answers are in [qa-sheet.md](qa-sheet.md), and the slides and printable one-pager are in [presentation/](../../presentation/README.md).
 
 ## Demo script (8 minutes, rehearsed three times)
 
@@ -8,7 +8,7 @@ The Expo is on **Thursday 24 December 2026**. This is the demo script, the kit a
 2. **Pick a borrower**; show the loan and the real rate story (repo plus spread).
 3. **Event simulator:** a repo rate rise. Watch the agents work in the live trace; show the options; show the explanation with the verified numbers; **approve**.
 4. **DC01 versus DC02:** one switch that pays, one that does not.
-5. **Upload a PDF sanction letter** (built today): show extraction and the confirm step; show a planted hidden instruction being stopped.
+5. **Upload a PDF sanction letter**: show extraction and the confirm step; show a planted hidden instruction being stopped.
 6. **DC07 or DC08** as the closing case (rules in action).
    - Or the **news search engine**: replay the recorded RBI and SBI news (live if the network allows), show the banner on the portfolio, open the case; with the planted article, show the hidden instruction being stopped (D-062).
 7. **The safety slide:** the AI reasons, code enforces, humans decide; what happens when an agent fails.
@@ -41,13 +41,14 @@ Also available today: Claude answering from the tools through MCP ("171 months l
 | Slow venue network | Demo mode with pre-fetched answers; phone hotspot |
 | Model gives a wrong number | The number checker rejects it; after 3 tries the case is handed over. This is a feature worth showing |
 | One of us unavailable | The other takes the whole schedule for that day, starting from the cut list |
-| Laptop fails | Second laptop with the app installed, then the video |
+| Laptop fails | The slides and the screenshots in `demo-cases/` |
 | Cost cap hit in rehearsals | Raise the daily cap once and record why in the decisions log |
 
-Kit: git tags `rc1` and `v1.0` and the repository on GitHub; recorded-run mode and a full video of a clean run; screenshots of every screen in the slides; slides as a PDF and printed; a printed one-pager with a QR link to the repository. Do not apologise or explain at length if something fails: switch to the fallback.
+Kit: git tags `rc1` and `v1.0` and the repository on GitHub; recorded-run mode (or the demo model and the recorded news, D-064); screenshots of every screen in the slides; slides as a PDF and printed; a printed one-pager with a QR link to the repository. Do not apologise or explain at length if something fails: switch to the fallback.
 
-## Q&A sheet (prepare on 22 and 23 Dec)
+## Q&A sheet
 
+Written: [qa-sheet.md](qa-sheet.md). Topics: 
 Why synthetic data; how it is different from lender apps; why the AI never does arithmetic; how you know a number is right; what happens when the model is wrong; how personal data is protected; what the rules are and how they were verified; what is not verified yet (GST); who would pay; what is next (real lender data, mobile app, handwritten letters).
 
 ## Honest limits to state

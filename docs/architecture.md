@@ -65,7 +65,7 @@ flowchart LR
 | Screens 1 to 3 (portfolio, loan detail, event simulator) at `/`, and screen 9 (upload and confirm) at `/upload`; every page lives in one folder | `screens/` | Built (D-050) |
 | Screens 4 to 8 (trace, scenarios, refinance, explanation, approval; separate pages with a shared case header, D-052) | `screens/` (`cases.js`, `case-logic.js`) | Built |
 | Screen 10 (rules panel at `#/rules/<loan>`) | `screens/app.js`, `GET /api/rules/{loan}` | Built (D-053) |
-| Screens 11 and 12 as separate pages | `screens/` | To build (the hand-over states are on the trace page, the disclaimer is in the footer of every page) |
+| Screen 11 (hand-over and error states, on the trace page) and screen 12 (disclaimer and privacy, `#/about`) | `screens/` | Built (D-056) |
 | The eight demo cases, run end to end and stored together | `demo-cases/`, `demo_cases.py` | Built (D-053) |
 | The news search engine (the Refinance Monitor's "brain"): real news every 15 minutes, numbers checked in code, moves applied by the engine, banners | `news/`, `engine/market_move.py`, `backend/news_routes.py` | Built, tested offline; not yet run against the live sites (D-062) |
 

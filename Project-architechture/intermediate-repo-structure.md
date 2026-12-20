@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 627 tracked files in 154 folders.
+Totals: 631 tracked files in 155 folders.
 
 ## Top level
 
@@ -294,6 +294,13 @@ Step 4: the build tickets, in order.
 | [`role-card.md`](../Agents/refinance-monitor/role-card.md) | Role card: Refinance Monitor (agent 2) |
 | [`spec.md`](../Agents/refinance-monitor/spec.md) | Spec: Refinance Monitor (agent 2), version 1 |
 
+### `Agents/refinance-monitor/news-search-engine/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../Agents/refinance-monitor/news-search-engine/README.md) | The news search engine (inside the Refinance Monitor) |
+| [`plan.md`](../Agents/refinance-monitor/news-search-engine/plan.md) | Master prompt summary: LoanPilot news search engine |
+
 ### `Agents/refinance-monitor/prototype/`
 
 | File | What it is |
@@ -331,6 +338,7 @@ Step 4: the build tickets, in order.
 | [`05-what-changed.md`](../Agents/refinance-monitor/tickets/05-what-changed.md) | 05: What changed |
 | [`06-stops-words-and-personal-data.md`](../Agents/refinance-monitor/tickets/06-stops-words-and-personal-data.md) | 06: Stops, words and personal data |
 | [`07-accuracy-sweep.md`](../Agents/refinance-monitor/tickets/07-accuracy-sweep.md) | 07: Accuracy over every loan |
+| [`08-news-search-engine.md`](../Agents/refinance-monitor/tickets/08-news-search-engine.md) | 08: The news search engine |
 
 ### `Agents/scenario/`
 
@@ -778,6 +786,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`023-prices-caps-screen-12-batch-run.md`](../project-evolution/023-prices-caps-screen-12-batch-run.md) | 023. Real prices and caps, screen 12, the estimate label and the batch run |
 | [`024-agent-rulebook.md`](../project-evolution/024-agent-rulebook.md) | 024. The master rule book for the AI and the agents (written, not yet implemented) |
 | [`025-scanned-letters-ocr.md`](../project-evolution/025-scanned-letters-ocr.md) | 025. Scanned letters read by OCR (ticket 08) |
+| [`026-news-search-engine.md`](../project-evolution/026-news-search-engine.md) | 026. The news search engine inside the Refinance Monitor |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 

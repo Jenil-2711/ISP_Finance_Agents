@@ -43,6 +43,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 024 | 20 Dec 2026 (Day 10) | [The master rule book for the AI and the agents (written, not yet implemented)](024-agent-rulebook.md) |
 | 025 | 20 Dec 2026 (Day 10) | [Scanned letters read by OCR](025-scanned-letters-ocr.md) |
 | 026 | 20 Dec 2026 (Day 10) | [The news search engine inside the Refinance Monitor](026-news-search-engine.md) |
+| 027 | 20 Dec 2026 (Day 10) | [Expo material: slides, one-pager, demo script, Q&A sheet, known bugs](027-expo-material.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 

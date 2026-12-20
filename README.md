@@ -78,7 +78,8 @@ The documentation is organised in six folders under [`docs/`](docs/):
 - **Design:** [user flow](docs/Design/user-flow.md), [screens](docs/Design/screens.md), [agent responses](docs/Design/agent-responses.md)
 - **Architecture:** [overview](docs/Architecture/overview.md), [agents](docs/Architecture/agents.md), [data model](docs/Architecture/data-model.md)
 - **Engineering:** [setup](docs/Engineering/setup.md), [calculations](docs/Engineering/calculations.md), [synthetic data](docs/Engineering/synthetic-data.md), [testing](docs/Engineering/testing.md)
-- **Planning:** [roadmap](docs/Planning/roadmap.md), [tasks](docs/Planning/tasks.md), [Expo demo](docs/Planning/expo-demo.md)
+- **Planning:** [roadmap](docs/Planning/roadmap.md), [tasks](docs/Planning/tasks.md), [Expo demo](docs/Planning/expo-demo.md), [demo script](docs/Planning/demo-script.md), [Q&A sheet](docs/Planning/qa-sheet.md), [known bugs](docs/known-bugs.md)
+- **Expo material:** [slides](presentation/LoanPilot_Expo_Presentation.pptx) ([PDF](presentation/LoanPilot_Expo_Presentation.pdf)) and the printable [one-pager](presentation/one-pager/LoanPilot-one-pager.pdf)
 - **Decisions:** [001 loan lifecycle agent](docs/decisions/001-loan-lifecycle-agent.md), [002 synthetic data only](docs/decisions/002-synthetic-data-only.md), [003 one fixed dataset](docs/decisions/003-one-fixed-dataset.md)
 
 Detailed source documents:
@@ -109,6 +110,8 @@ Day 2: the 49 repeated tasks the agents will use are written down as skills in [
 Day 5: the first agent, the **Document Reader**, was built with the spec-driven procedure (grill, prototype, spec, tickets, build, review, look back): it reads a sanction-letter PDF, shows 16 loan details with proof from the paper, and stops and asks when anything is missing. It runs on a scripted demo reader until the live AI is connected. See [Agents/document-reader](Agents/document-reader/README.md). The Roast Room verdict on how to build it so that it sells is in [Agents/document-reader/roast-room](Agents/document-reader/roast-room/README.md).
 
 Day 6: foundations for the other agents (the case state machine where only a person decides, agent-chosen routing inside code-enforced limits, chart data), the read-only tools offered through an MCP server (25 that day, 26 since 18 Dec), and safety layers (output gates, hidden-instruction screening, least-power tool access). 702 tests. See [docs/mcp](docs/mcp/README.md), [demo cases results](docs/demo-cases-results.md), [independent reviews](docs/reviews/README.md) and [how the project follows the course](docs/course-map.md).
+
+Days 8 to 10 (18 to 20 Dec): the other four agents (Refinance Monitor, Scenario, Planner, Explainer), the orchestrator with human approval, checkpoints and hand-over, the backend and all 12 screens. The eight demo cases run end to end in the app, and the Monitor batch over all 1,483 loans is clean. The live AI is Google Gemini's free tier, with a labelled demo model as the default and fallback (D-061). Scanned letters are read by OCR (D-060), and the Refinance Monitor's news search engine reads real rate news (D-062). 1,359 tests pass. What is left: the live-AI runs, the freeze and the Expo; see the [progress tracker](docs/progress-tracker.md) and the [known bugs](docs/known-bugs.md).
 
 ## Getting started
 
