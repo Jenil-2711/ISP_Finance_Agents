@@ -37,7 +37,7 @@ Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started. La
 | Sat 19 Dec | Screens 1 to 3 (portfolio, loan detail, event simulator) | Jenil | [x] done 19 Dec |
 | Sun 20 Dec | Screens 4 to 8; 7.1 to 7.4 demo cases DC01 to DC04 end to end | Jenil | [x] done 19 Dec |
 | Mon 21 Dec | Screens 10 to 12; 7.5 to 7.8 demo cases DC05 to DC08; 7.9 Monitor run over 1,000 borrowers | Jenil | [x] done 19 and 20 Dec |
-| Sun 20 Dec | News search engine inside the Refinance Monitor (D-062) | Jenil | [~] built and tested offline; double count fixed (D-065); live check and SMS open |
+| Sun 20 Dec | News search engine inside the Refinance Monitor (D-062) | Jenil | [~] built and tested offline; double count fixed and notification decided (D-065); live check open |
 | Mon 21 Dec | 7.10 demo script | Jenil | [x] done 20 Dec |
 | Mon 21 Dec | Recorded-run mode decided; gates G6 and G7 | Jenil | [ ] |
 | Sun 20 Dec | Slides, one-pager, Q&A sheet, known-bugs list, documentation final | Jenil | [x] done 20 Dec (print the slides and one-pager) |

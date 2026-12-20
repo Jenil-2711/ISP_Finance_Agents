@@ -62,7 +62,7 @@ Every 15 minutes, inside the web server (`backend/news_routes.py`):
 
 1. **Double count: fixed by widening the rule.** The Business Today excerpt doesn't say SBI's rise follows the RBI hike; under the old rule LN00002, LN00004, LN00005 and LN00007 got two cases each and LN00001 two banners. Now code alone matches a same-size move within 15 days. The cost: a bank's own rise of the same size in that window is taken as the follow-up and not applied to repo-linked loans again.
 2. **The four choices** marked "not in the plan" are **confirmed** as they are.
-3. **Notification:** the owner asked for an **SMS** to the person's phone instead of email. Still open: the borrowers have no phone numbers (the data holds no personal details), and SMS needs a provider and its account. See the progress tracker.
+3. **Notification:** the **banner** for the Expo; an **SMS** to the person's phone (not email) comes after the Expo. The borrowers have no phone numbers (the data holds no personal details), and SMS in India needs a paid provider and usually TRAI DLT registration.
 
 ## Honest limits
 

@@ -75,7 +75,7 @@ It is built and tested on recorded news. It has not yet been run against the liv
 ## What is next
 
 **What would you build next?**
-Real lender data with a partner, asking HR teams and borrowers whether they would pay, handwritten letters, email alerts, and explanations in Hindi and Gujarati.
+Real lender data with a partner, asking HR teams and borrowers whether they would pay, handwritten letters, SMS alerts, and explanations in Hindi and Gujarati.
 
 **What did you learn?**
 Checking an AI's sentence is never airtight, so the figures must never pass through the AI. Code that enforces a rule beats asking the AI to remember it.

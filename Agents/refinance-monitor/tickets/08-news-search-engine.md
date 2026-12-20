@@ -20,7 +20,7 @@
 - [x] A market move cannot be given by hand through `POST /api/events`
 - [ ] One live check against the real sites, on the live AI
 - [x] The SBI-after-RBI double count fixed by widening the rule (D-065): one case and one banner per loan
-- [ ] SMS notification (the owner's choice instead of email): provider and phone number to settle
+- [x] Notification decided: the banner for the Expo; SMS after the Expo (D-065)
 
 ## Comments
 

@@ -237,7 +237,7 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [ ] Watch Gemini's free limit: the news check and the cases share the 500 requests a day
 - [x] The SBI-after-RBI double count: fixed by widening the follow-up rule (D-065); one case and one banner per loan
 - [x] The four choices the plan left open: confirmed as they are (D-065)
-- [ ] SMS to the person's phone (the owner's choice instead of email): the provider, the account and whose number receives it are still to settle
+- [x] Notification: the banner for the Expo; SMS to the person's phone after the Expo (D-065)
 - [ ] Short independent review of the news search engine
 - [ ] Add the news replay (and the planted article) to the demo script; add it to the edge-case matrix and the Expo-morning smoke test
 
