@@ -18,6 +18,10 @@ _Avoid_: bot, assistant, chatbot
 The **Agent** that takes the borrower's loan papers, reads out the **Loan details**, and hands them to the borrower to check before anything else happens.
 _Avoid_: extractor, OCR, receptionist
 
+**Scanned letter**:
+A sanction letter given as photos of its pages or as a scanned PDF, rather than a PDF with a text layer. The **Document Reader** reads it with OCR on the borrower's own computer and says so on screen. (OCR names the reading technique, never the **Agent**.)
+_Avoid_: image upload, picture letter
+
 **Refinance Monitor**:
 The **Agent** that keeps watching for things that affect a loan: an RBI rate change, an income change, a bonus, or a better **Offer** from another lender.
 _Avoid_: watchman, tracker, alert bot

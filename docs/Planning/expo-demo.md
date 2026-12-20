@@ -47,10 +47,10 @@ Kit: git tags `rc1` and `v1.0` and the repository on GitHub; a zip on two USB dr
 
 ## Q&A sheet (prepare on 22 and 23 Dec)
 
-Why synthetic data; how it is different from lender apps; why the AI never does arithmetic; how you know a number is right; what happens when the model is wrong; how personal data is protected; what the rules are and how they were verified; what is not verified yet (GST); who would pay; what is next (scanned letters, real lender data, mobile app).
+Why synthetic data; how it is different from lender apps; why the AI never does arithmetic; how you know a number is right; what happens when the model is wrong; how personal data is protected; what the rules are and how they were verified; what is not verified yet (GST); who would pay; what is next (real lender data, mobile app, handwritten letters).
 
 ## Honest limits to state
 
-Synthetic data only, no live rates; GST rests on secondary sources; NBFC layers are the group's proposal; dates on days 1 to 28; PDFs must be text-based; floating rates held at today's benchmark; the Document Reader was measured on a scripted reader; educational project, not financial advice.
+Synthetic data only, no live rates; GST rests on secondary sources; NBFC layers are the group's proposal; dates on days 1 to 28; scanned letters are read by OCR and measured on pictures made in code; floating rates held at today's benchmark; the Document Reader was measured on a scripted reader; educational project, not financial advice.
 
 Existing material: Week 1 presentation `presentation/LoanPilot_Presentation.pptx`.

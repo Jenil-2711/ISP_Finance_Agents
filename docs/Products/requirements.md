@@ -74,7 +74,7 @@ Also listed after the Expo: real lender data and an employer pilot.
 - Personalised financial, tax or legal advice.
 - Tax benefits on loan interest (not modelled in version 1).
 - Loans from before 1 April 2016 (base-rate system).
-- Scanned-image letters (a future update, D-034), key facts statements and loan statements, several papers at once.
+- Handwritten letters, key facts statements and loan statements, several different papers at once. (Scanned letters, photos and scanned PDFs, are read since 20 Dec: D-059.)
 - Notifications.
 - Servers that act in the world (browser-driving, payment or trading MCP servers), because they would break the principle (D-041).
 - Employer billing (the Roast Room verdict advised against building it yet).

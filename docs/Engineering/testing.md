@@ -1,6 +1,6 @@
 # Testing
 
-The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 1,247 tests were collected and passed on 20 December 2026. Earlier: 1,029 on 18 December 2026 (703 before the Scenario agent and the Planner; the independent reviews, the custom what-ifs and the new tool brought the rest; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
+The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 1,296 tests were collected and passed on 20 December 2026 (1,247 before scanned letters). Earlier: 1,029 on 18 December 2026 (703 before the Scenario agent and the Planner; the independent reviews, the custom what-ifs and the new tool brought the rest; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
 
 ## Test layers
 
@@ -34,7 +34,7 @@ The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE
 | `test_role_cards.py` | 16 | Role cards name real tools and skills; the Explainer has no tools |
 | `test_skills_and_tool_links.py`, `test_skill_map.py` | 8 + 6 | Skill headers 1 to 49; every skill with code is a tool or has a stated reason; every test maps to a skill |
 | `workflow/test_cases.py`, `workflow/test_routing.py` | 21 + 12 | Case state machine; route limits |
-| `agents/document_reader/` | 103 + 1 + 18 | Reader, confirmation, accuracy run, web screen |
+| `agents/document_reader/` | 103 + 1 + 18 + 48 | Reader, confirmation, accuracy run, web screen; scanned letters (`test_ocr.py`: the clean-up rules, photos, scanned PDFs, several pages, privacy, hand-overs, the routes) |
 | `agents/scenario/` | 51 | Priced options equal the engine's, the person's own what-ifs, stops, guards, personal data |
 | `agents/refinance_monitor/` | 56 | The engine's verdict only, the evidence rules, the fee asked for, what changed, guards, stops, Negotiate on made-up results; the batch run over every borrower and what counts as an unexplained Switch (`test_batch_run.py`, D-057) |
 | `agents/explainer/` | 127 | Slots filled by code, 20 ways round the number check and 30 round the forbidden phrases, the sentence rules, fixed sentences, hand-over table, DC08 with its real rule note |
@@ -134,7 +134,9 @@ DC05's rate-change options: keeping the EMI gives ₹31,361.24; keeping the end 
 | Citation not in the letter, or not showing the value | Never trusted: the field becomes uncertain |
 | A real sentence about something else offered for a zero | Never proves the zero |
 | Missing amount, rate or tenure | Hand-over |
-| Two loans in one file; not a loan; empty; corrupt; scanned image | Hand-over with a plain reason (a scanned image is refused politely) |
+| Two loans in one file; not a loan; empty; corrupt | Hand-over with a plain reason |
+| A scanned letter: a photo, a rough phone photo, a scanned PDF, two photos (D-059) | Read by OCR on this computer, the same rules as a PDF, the screen says it was a scan; no wrong value shown as found; nothing personal sent to the AI |
+| A blank, noisy or broken picture; more than 5 pages; a PDF among photos; no OCR engine | Hand-over with a plain reason |
 | Hidden instruction in the letter | Never reaches the model |
 | The model call | Never receives the name, PAN or account number (the test inspects the call) |
 | Names in co-applicant lines and name parts | Hidden; lender names are not mistaken for names |

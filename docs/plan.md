@@ -35,7 +35,7 @@ Not built: the skills that need the AI model (01 read document, 14 recommend pla
 |---|---|
 | D-032 | Agents use the **Claude API with tool calling**. The agent chooses and explains; every number comes from the engine functions exposed as tools. The internet is available at the Expo; an offline fallback is still built (section 10). |
 | D-033 | The interface is a **full web app**, not a command line: FastAPI backend, a single-page frontend, live streaming of the agents' steps. It must look impressive: dashboard, charts, an event simulator and a visible agent trace. |
-| D-034 | The Document Reader accepts **text-based PDFs only**. Scanned images are a future update and out of scope. |
+| D-034 | The Document Reader accepts **text-based PDFs only**. Scanned images are a future update and out of scope. **Superseded on 20 Dec by D-059:** scanned letters (photos and scanned PDFs) are read by OCR on the borrower's computer. |
 | D-035 | The API key is **never committed**. It lives in an environment variable or the environment's secret store, loaded from `.env` (git-ignored). `.env.example` shows the names only. |
 
 ## 4. Levels overview
@@ -428,7 +428,7 @@ Rules for the whole plan:
 | Prepayment | prepaying the whole balance; amount larger than the balance; just under the closing amount; charge allowed or banned by rule; lock-in ending today |
 | Refinancing | teaser offer (DC06); loan almost finished; break-even after the loan ends; same lender repricing with unknown fee; no better offer exists; fees capped by a minimum or maximum |
 | Rules | each of R1 to R8 triggered and not triggered; business loan before and after 1 January 2026; each NBFC layer; R8 flagged as unverified when it changes the answer |
-| Documents | missing field; contradictory field; lakh and crore formats; two loans in a letter; corrupt PDF; empty PDF; very long PDF; hidden instructions; personal data in the text; a scanned image refused politely |
+| Documents | missing field; contradictory field; lakh and crore formats; two loans in a letter; corrupt PDF; empty PDF; very long PDF; hidden instructions; personal data in the text; a scanned letter (photo, scanned PDF, several pages) read by OCR, and a blank or unreadable picture handed over (D-059) |
 | Agents | model returns an invented number; returns text instead of the schema; times out; asks for a tool that does not exist; asks for a tool with bad inputs; loops; exceeds the cost cap |
 | Approval | approve, change, reject; approve twice; refresh in the middle; two cases for one borrower at once |
 | System | restart mid-run and resume; disk full; invalid key; no internet; a very slow response; 1,000 borrowers in a batch |
@@ -448,7 +448,7 @@ Conditions: the whole matrix has been run; no open severity-1 or severity-2 bugs
 3. Whole-portfolio view with a combined prepayment order across a borrower's loans.
 4. Explanations in Hindi and Gujarati, still checked by the number checker.
 
-Scanned-image letters stay a future update (D-034).
+Scanned letters are read by OCR on the borrower's computer since 20 Dec (D-059, superseding D-034); handwritten letters stay a future update.
 
 ## 10. Expo plan, kit and backups
 
@@ -480,7 +480,7 @@ Why synthetic data; how it is different from the lender apps; why the AI never d
 - GST at 18% rests on secondary sources until an official notice is checked.
 - NBFC layers for the made-up lenders are the group's proposal.
 - Dates limited to days 1 to 28.
-- PDFs must be text-based; scanned images are a future update.
+- Scanned letters are read by OCR and measured on pictures made in code; real phone photos (shadows, folds, stamps) are harder, and handwriting is not read.
 - Educational project, not financial advice.
 
 ## 12. Open decisions to close on 15 Dec

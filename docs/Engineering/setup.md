@@ -16,7 +16,7 @@ git clone https://github.com/Jenil-2711/ISP_Finance_Agents.git
 cd ISP_Finance_Agents
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev,web,mcp]"
+pip install -e ".[dev,web,mcp,ocr]"
 ```
 
 The extras in `pyproject.toml`:
@@ -44,7 +44,7 @@ All tests should pass (703 were collected on 16 December 2026). Run this before 
 uvicorn loanpilot.agents.document_reader.webapp:app --port 8765
 ```
 
-Open http://localhost:8765. With no `ANTHROPIC_API_KEY` set, the screen uses the scripted demo reader and says "demo reader" in the top corner. Pick a sample letter (`SL0001` to `SL0060`), upload your own text-based PDF, or try the built-in hard cases: missing field, unclear field, two loans, hidden instruction, not a loan.
+Open http://localhost:8765. With no `ANTHROPIC_API_KEY` set, the screen uses the scripted demo reader and says "demo reader" in the top corner. Pick a sample letter (`SL0001` to `SL0060`), upload your own PDF or photos of a letter (JPG or PNG, up to 5 pages; read by OCR on this computer, which needs the `ocr` extra), or try the built-in hard cases: missing field, unclear field, two loans, hidden instruction, not a loan, a scanned photo and a rough phone photo.
 
 ## Run the MCP server
 

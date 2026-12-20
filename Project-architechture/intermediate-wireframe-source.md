@@ -26,7 +26,7 @@ How to read the marks: **[built]** exists and is tested; **[to build]** is plann
 
 **Who it is for:** individual borrowers in India with a home, car, education or personal loan (or comparing offers), and small-business owners with a business term loan.
 
-**Out of scope (never design screens for these):** applying for, approving or moving any loan; live bank rates (the rates are a synthetic table on the real RBI repo history); personalised financial, tax or legal advice; real customer data (all data is synthetic); scanned-image letters (version 1 reads text-based PDFs only; scans are refused politely); tax benefits on interest; several papers at once; notifications.
+**Out of scope (never design screens for these):** applying for, approving or moving any loan; live bank rates (the rates are a synthetic table on the real RBI repo history); personalised financial, tax or legal advice; real customer data (all data is synthetic); handwritten letters (scanned and photographed letters are read by OCR since 20 Dec, D-059); tax benefits on interest; several papers at once; notifications.
 
 **Mode the product runs in (shown on screen 12 and in the footer):** "demo reader" (a scripted reader, used while the live AI is not connected) or "live AI". The person is always told which.
 
@@ -52,7 +52,7 @@ An agent never sees raw data tables, only what its tools return. Each has a role
 
 | # | Agent | Status | Input | Tools it may use | Output (what the person sees) | Ends with |
 |---|---|---|---|---|---|---|
-| 1 | **Document Reader** | [built] (scripted demo reader; live AI not yet measured) | One text-based sanction-letter PDF | `record_loan_details` | 16 loan details, each with its value, the exact sentence it came from (citation) and a status: found, uncertain (with reason) or missing | The borrower's confirmation (screen 9) |
+| 1 | **Document Reader** | [built] (scripted demo reader; live AI not yet measured) | One sanction letter: a PDF, photos of its pages (up to 5) or a scanned PDF; scans read by OCR on this computer (D-059) | `record_loan_details` | 16 loan details, each with its value, the exact sentence it came from (citation) and a status: found, uncertain (with reason) or missing | The borrower's confirmation (screen 9) |
 | 2 | **Refinance Monitor** | [to build] | An event (rate change, income change, bonus, new offer) or a borrower request, with borrower and loan IDs | `detect_benchmark_changes`, `get_next_reset`, `detect_life_events`, `get_loan_overview`, `get_borrower_overview`, `check_rules`, `scan_better_offers`, `compare_loan_offers`, `check_same_lender_repricing`, `should_raise_refinance_alert` | A short "what changed" note, the loans affected, candidate switches with break-even and margin result. For a refinance question, one verdict: **Switch, Stay, Negotiate or Wait**, with the engine's reasons | Hands the event to Scenario or Planner |
 | 3 | **Scenario** | [to build] | The event and the loan or borrower IDs | `run_standard_scenarios`, `replan_rate_change`, `replan_part_prepayment`, `compare_prepay_vs_invest`, `replan_income_change`, `get_minimum_emi`, `get_loan_overview`, `check_rules`, `solve_tenure_for_emi` | Priced options side by side (EMI, months left, total interest, affordability), the standard set plus any the event needs | Hands results to Planner |
 | 4 | **Planner** | [to build] | The priced options, the borrower's profile, the rule result | `get_loan_overview`, `get_borrower_overview`, `check_rules`, `prioritise_prepayment`, `get_minimum_emi`, `choose_next_step` | One recommended option out of those shown, the reasons (quoting engine figures), and what would change the recommendation. It also chooses the next step in the route | Hands the proposal to Explainer |
@@ -61,7 +61,7 @@ An agent never sees raw data tables, only what its tools return. Each has a role
 **Agent behaviour the screens must make visible**
 - May: choose which tools to call; say "stay" when no switch passes; flag a teaser when it is the cheapest; ask the person for a missing value; say two options are close.
 - Never: calculate; fill a missing value (not even with zero); recommend something the engine rejected (lock-in, margin, rule breach); apply for or move a loan; use a number that is not the engine's; call anything "guaranteed"; decide.
-- Stops and hands over when: a tool refuses; a number is missing and the person does not know it; a lock-in blocks a switch (verdict becomes **Wait**); no option is affordable; options disagree with the rules; the explanation fails the number check three times; the cost cap is reached; a file is not a loan paper, is unreadable, is a scanned image, holds two loans, lacks amount/rate/tenure, or holds hidden instructions.
+- Stops and hands over when: a tool refuses; a number is missing and the person does not know it; a lock-in blocks a switch (verdict becomes **Wait**); no option is affordable; options disagree with the rules; the explanation fails the number check three times; the cost cap is reached; a file is not a loan paper, is unreadable, is a picture too unclear to read, holds two loans, lacks amount/rate/tenure, or holds hidden instructions.
 
 ---
 
@@ -171,7 +171,7 @@ For every screen: **Purpose · How you arrive · What is on it (data, source) ·
 - **Buttons:** Edit a value; I checked it; Check again (the engine's checks re-run after every edit); **Confirm** (disabled until every field is settled and valid); Cancel (the loan is not used at all); "Carry on anyway" (always answered with a refusal and the reason: incomplete information would give a false answer).
 - **Confirmation states:** drafted → **needs you** → **settled** → **confirmed**, or **cancelled**. Every change is recorded with a reason.
 - **Screens already built (the nine states):** 01 start; 02 clean letter ready; 03 missing field blocks Confirm; 04 "continue anyway" refused; 05 settled; 06 confirmed; 07 uncertain fields; 08 hidden instruction stopped; 09 two loans in one letter, hand-over.
-- **Stop messages (plain reason each):** not a loan paper; unreadable; empty or corrupt; scanned image (version 1 reads text-based PDFs only); two loans in one file; amount, rate or tenure missing; hidden instruction aimed at the AI (removed and flagged).
+- **Stop messages (plain reason each):** not a loan paper; unreadable; empty or corrupt; a picture too unclear to read (take a clearer photo); two loans in one file; amount, rate or tenure missing; hidden instruction aimed at the AI (removed and flagged).
 - **Privacy shown:** "your name, PAN and account numbers are hidden before any AI reads the letter."
 
 ### Screen 10: Rules panel **[to build]**
@@ -182,7 +182,7 @@ For every screen: **Purpose · How you arrive · What is on it (data, source) ·
 ### Screen 11: Hand-over and error states **[to build; Document Reader part built]**
 - **Purpose:** never a blank screen.
 - **Layout:** a warning box "I stopped and need you to take over." with **What stopped me** and **What I need**; a checkpoint line ("Checkpoint saved: CP-0007 · Done so far: Monitor ✓ Scenario ✓ Planner ✓"); buttons **Resume from checkpoint** and **Take over**.
-- **States to draw:** numbers did not match the engine (3 tries); file is not a loan letter; scanned image refused; two loans in one file; amount/rate/tenure missing; hidden instruction stopped; cost cap reached; model unreachable (falls back to the demo reader and says so); a tool refused; no option affordable; a missing value only the person can give (asks, never assumes).
+- **States to draw:** numbers did not match the engine (3 tries); file is not a loan letter; picture too unclear to read; two loans in one file; amount/rate/tenure missing; hidden instruction stopped; cost cap reached; model unreachable (falls back to the demo reader and says so); a tool refused; no option affordable; a missing value only the person can give (asks, never assumes).
 
 ### Screen 12: Disclaimer and privacy note **[to build]**
 - **Purpose:** a footer on every page.

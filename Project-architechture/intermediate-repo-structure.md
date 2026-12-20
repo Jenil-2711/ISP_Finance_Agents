@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 605 tracked files in 149 folders.
+Totals: 607 tracked files in 149 folders.
 
 ## Top level
 
@@ -190,6 +190,7 @@ Step 4: the build tickets, in order.
 | [`05-confirmation-flow.md`](../Agents/document-reader/tickets/05-confirmation-flow.md) | 05: Confirmation flow |
 | [`06-confirmation-screen.md`](../Agents/document-reader/tickets/06-confirmation-screen.md) | 06: Confirmation screen (version B) |
 | [`07-accuracy-report.md`](../Agents/document-reader/tickets/07-accuracy-report.md) | 07: Accuracy and difficult-letter report |
+| [`08-scanned-letters.md`](../Agents/document-reader/tickets/08-scanned-letters.md) | 08: Read scanned letters (photos and scanned PDFs) |
 
 ### `Agents/explainer/`
 
@@ -767,6 +768,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`021-screens-4-to-8.md`](../project-evolution/021-screens-4-to-8.md) | 021. Screens 4 to 8: trace, scenarios, refinance, explanation, approval |
 | [`022-demo-cases-and-rules-panel.md`](../project-evolution/022-demo-cases-and-rules-panel.md) | 022. The eight demo cases end to end, and the rules panel (screen 10) |
 | [`023-prices-caps-screen-12-batch-run.md`](../project-evolution/023-prices-caps-screen-12-batch-run.md) | 023. Real prices and caps, screen 12, the estimate label and the batch run |
+| [`024-scanned-letters-ocr.md`](../project-evolution/024-scanned-letters-ocr.md) | 024. Scanned letters read by OCR (ticket 08) |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
