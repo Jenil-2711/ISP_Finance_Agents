@@ -19,6 +19,7 @@ dependencies = ["anthropic>=0.40"]
 dev = ["pytest>=8"]
 web = ["fastapi>=0.110", "uvicorn>=0.29", "pypdf>=4", "reportlab>=4"]
 mcp = ["fastmcp>=3"]
+ocr = ["rapidocr-onnxruntime>=1.2.3"]  # scanned letters, read on this computer (D-060); about 460 MB with onnxruntime and OpenCV
 
 [project.scripts]
 loanpilot-mcp = "loanpilot.mcp_server.server:main"

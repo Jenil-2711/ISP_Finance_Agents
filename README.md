@@ -119,7 +119,7 @@ git clone https://github.com/Jenil-2711/ISP_Finance_Agents.git
 cd ISP_Finance_Agents
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev,web,mcp]"
+pip install -e ".[dev,web,mcp,ocr]"
 pytest
 ```
 

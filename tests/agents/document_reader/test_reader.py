@@ -199,7 +199,7 @@ def test_an_empty_pdf_is_handed_over(tmp_path):
     assert "no readable text" in out.handover.reason
 
 
-def test_a_scanned_image_is_refused_politely(tmp_path):
+def test_a_scanned_pdf_with_nothing_to_read_hands_over_asking_for_a_clearer_scan(tmp_path):
     import io
     from reportlab.pdfgen import canvas
     from reportlab.lib.utils import ImageReader
@@ -210,8 +210,8 @@ def test_a_scanned_image_is_refused_politely(tmp_path):
     c.showPage()
     c.save()
     out, _, _ = run_outcome(tmp_path, buf.getvalue(), script=[])
-    assert "scanned image" in out.handover.reason and "text-based PDFs" in out.handover.reason
-    assert "upload a text-based PDF" in out.handover.note
+    assert "no readable text was found in the picture" in out.handover.reason  # the blank page was read by OCR (D-060), not refused
+    assert "clearer photo or scan" in out.handover.note
 
 
 def test_a_letter_with_two_loans_is_handed_over(tmp_path):

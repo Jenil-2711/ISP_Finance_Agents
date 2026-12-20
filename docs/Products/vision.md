@@ -62,7 +62,7 @@ What LoanPilot answers: which offer is cheapest by total cost; how EMI trades of
 - It does not fetch live bank rates. It uses a synthetic rate table built on the real RBI repo-rate history.
 - It gives no personalised financial, tax or legal advice. It is an educational project.
 - It stores no real customer data; all borrowers, loans, lenders and offers are synthetic.
-- Version 1 reads text-based PDFs only; scanned images are refused politely (D-034).
+- The Document Reader reads text PDFs, scanned PDFs and photos of a letter's pages; scans are read by OCR on the borrower's own computer (D-060, superseding D-034). Handwriting is not read.
 
 ## How we will know it works
 

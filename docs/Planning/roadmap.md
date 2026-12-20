@@ -77,4 +77,4 @@ Cannot be finished on the scripted reader: one successful live call and the firs
 
 ## After the Expo
 
-Scanned letters; real lender data; the employer pilot.
+Real lender data; the employer pilot. (Scanned letters were done on 20 Dec: D-060.)

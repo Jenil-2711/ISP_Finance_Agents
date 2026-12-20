@@ -41,6 +41,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 022 | 19 Dec 2026 (Day 9) | [The eight demo cases end to end, and the rules panel](022-demo-cases-and-rules-panel.md) |
 | 023 | 20 Dec 2026 (Day 10) | [Real prices and caps, screen 12, the estimate label and the batch run](023-prices-caps-screen-12-batch-run.md) |
 | 024 | 20 Dec 2026 (Day 10) | [The master rule book for the AI and the agents (written, not yet implemented)](024-agent-rulebook.md) |
+| 025 | 20 Dec 2026 (Day 10) | [Scanned letters read by OCR](025-scanned-letters-ocr.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 

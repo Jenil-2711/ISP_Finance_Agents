@@ -8,7 +8,7 @@
 select,input[type=text]{border:1px solid #9ca3af;border-radius:6px;padding:7px 9px;font-size:14px}
 main{max-width:1180px;margin:20px auto;padding:0 20px}
 .banner{background:#fff7e6;border:1px solid #f0c36d;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:14px;white-space:pre-wrap}
-.banner.ok{background:#e9f8ef;border-color:#7ed3a0}.banner.bad{background:#fdecec;border-color:#f1a3a3}.banner.done{background:#e0ecff;border-color:#9bbcf5}
+.banner.scan{background:#eef2ff;border-color:#a5b4fc}.banner.ok{background:#e9f8ef;border-color:#7ed3a0}.banner.bad{background:#fdecec;border-color:#f1a3a3}.banner.done{background:#e0ecff;border-color:#9bbcf5}
 h2{margin:0 0 4px;font-size:22px}.sub{color:#6b7280;font-size:14px;margin-bottom:14px}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}@media(max-width:900px){.split{grid-template-columns:1fr}}
 .paper{background:#fff;border-radius:10px;padding:22px;font-family:Georgia,serif;font-size:14px;line-height:1.75;box-shadow:0 1px 3px #0001;white-space:pre-wrap}
@@ -31,11 +31,11 @@ a.lk{color:#2563eb;cursor:pointer;font-size:13px}
 <div class="bar0">
   <b>Read:</b>
   <select id="sample"></select><button class="btn sm" onclick="readSample()">Read this sample letter</button>
-  <span>or your own PDF:</span><input type="file" id="file" accept="application/pdf" onchange="readFile()">
+  <span>or your own PDF or photos:</span><input type="file" id="file" accept="application/pdf,image/png,image/jpeg" multiple onchange="readFile()" title="A PDF, or up to 5 photos of the letter's pages, in order">
   <span style="margin-left:auto"><b>Try a hard case:</b>
   <select id="demo"></select><button class="btn sm sec" onclick="readDemo()">Go</button></span>
 </div>
-<main id="app"><div class="banner">Choose a sample letter or upload a text-based sanction-letter PDF. The Document Reader reads out the details; you check them. Nothing is calculated until you confirm.</div></main>
+<main id="app"><div class="banner">Choose a sample letter, or upload your sanction letter: a PDF, or photos of its pages (JPG or PNG, up to 5, in order). Photos and scanned PDFs are read on this computer; the picture never leaves it. The Document Reader reads out the details; you check them. Nothing is calculated until you confirm.</div></main>
 <script>
 /* Website mode: served by the backend at /upload, this screen gets the bar and footer every screen shares (shell.js). Run on its own (the Document Reader's
    small app, at /) it is exactly the page it always was, and asks for nothing else. */
@@ -52,8 +52,14 @@ async function api(path,body){const r=await fetch(path,{method:'POST',headers:bo
 async function init(){const s=await (await fetch('/api/samples')).json();$('sample').innerHTML=s.map(x=>`<option>${x}</option>`).join('');
  const d=await (await fetch('/api/demos')).json();$('demo').innerHTML=Object.entries(d).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
 async function readSample(){take(await api('/api/read-sample/'+$('sample').value))}
-async function readDemo(){take(await api('/api/demo/'+$('demo').value))}
-async function readFile(){const f=$('file').files[0];if(!f)return;try{const r=await fetch('/api/read',{method:'POST',body:await f.arrayBuffer()});take(await r.json())}catch(e){S=null;handover({handover:{reason:'the file could not be read',needed:'upload another text-based PDF'}})}$('file').value=''}
+async function readDemo(){if($('demo').value.includes('scan'))reading(1);take(await api('/api/demo/'+$('demo').value))}
+function reading(n){$('app').innerHTML=`<div class="banner">Reading your letter${n>1?` (${n} pages)`:''}… A photo or a scanned PDF takes a few seconds: it is read on this computer.</div>`}
+const b64=buf=>{let s='';const a=new Uint8Array(buf);for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)};
+async function readFile(){const fs=[...$('file').files];if(!fs.length)return;reading(fs.length);
+ try{const r=fs.length===1?await fetch('/api/read',{method:'POST',body:await fs[0].arrayBuffer()})
+   :await fetch('/api/read-pages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pages:await Promise.all(fs.map(async f=>b64(await f.arrayBuffer())))})});
+  const d=await r.json();if(!r.ok)throw new Error(d.detail||r.statusText);take(d)}
+ catch(e){S=null;handover({handover:{reason:'the file could not be read',needed:'upload the letter as a PDF, or as JPG or PNG photos of its pages'}})}$('file').value=''}
 function take(d){if(!d)return;if(d.handover){S=null;handover(d);return}S=d;render()}
 function handover(d){const h=d.handover;$('app').innerHTML=`<div class="banner bad"><b>I stopped and need you to take over.</b>\n${esc(h.reason)}.\nWhat I need: ${esc(h.needed||'please check and decide')}.\nNothing was calculated and nothing was saved.</div>${d.letter?`<div class="paper" style="position:static">${esc(d.letter)}</div>`:''}`}
 function paper(){const raw=S.letter;const spans=[];
@@ -74,7 +80,8 @@ function render(){$('mode').textContent=S.mode;$('mode').className='mode'+(S.mod
  else if(!S.can_confirm)b=`<div class="banner"><b>Not calculated yet.</b>\n${esc(S.ask)}\nNothing is assumed, not even zero.</div>`;
  else b=`<div class="banner ok"><b>All details settled.</b> Press Confirm and LoanPilot can start. Nothing was assumed.</div>`;
  const live=S.state==='needs_you'||S.state==='settled';
- $('app').innerHTML=`<h2>Check what was read</h2><div class="sub">Your letter is on the left. The highlighted sentences are the proof for each value on the right.</div>${b}
+ const scan=S.scanned?`<div class="banner scan"><b>Read from a scan${S.pages>1?` (${S.pages} pages)`:''}.</b> The text on the left was read from your picture by OCR on this computer, so a digit or a word can be misread. Check every value against your paper before you confirm.</div>`:'';
+ $('app').innerHTML=`<h2>Check what was read</h2><div class="sub">Your letter is on the left${S.scanned?', as read from the picture':''}. The highlighted sentences are the proof for each value on the right.</div>${scan}${b}
  <div class="split"><div class="paper">${paper()}</div><div>${S.fields.map(card).join('')}</div></div>
  ${live?`<div class="act"><button class="btn" ${S.can_confirm?'':'disabled'} onclick="confirmIt()">Confirm these details</button><button class="btn sec" onclick="cancelIt()">Cancel: don't use this loan</button>${S.can_confirm?'':'<a class="lk" onclick="pushOn()">Continue anyway?</a>'}<span class="foot">The Document Reader never calculates and never decides. You do.</span></div><div id="push"></div>`:''}`}
 async function save(k){const v=$('in-'+k).value;take2(await api(`/api/${S.session}/edit`,{key:k,value:v,reason:''}))}
