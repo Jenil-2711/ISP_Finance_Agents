@@ -67,6 +67,7 @@ flowchart LR
 | Screen 10 (rules panel at `#/rules/<loan>`) | `screens/app.js`, `GET /api/rules/{loan}` | Built (D-053) |
 | Screens 11 and 12 as separate pages | `screens/` | To build (the hand-over states are on the trace page, the disclaimer is in the footer of every page) |
 | The eight demo cases, run end to end and stored together | `demo-cases/`, `demo_cases.py` | Built (D-053) |
+| The news search engine (the Refinance Monitor's "brain"): real news every 15 minutes, numbers checked in code, moves applied by the engine, banners | `news/`, `engine/market_move.py`, `backend/news_routes.py` | Built, tested offline; not yet run against the live sites (D-062) |
 
 ## Parts and their contracts
 
@@ -137,6 +138,8 @@ Each runtime event is one JSON object: `{ "run_id", "case_id", "kind", ... }` wi
 | `POST /api/facts/conversion-fee`, `/api/facts/investment-return` | The person gives a value only they can give |
 | `GET /api/rules/{loan_id}` | The rules panel (screen 10): the loan's category, what the rules allow, the contract's terms, the contract terms the rules do not allow, and every rule with its verification status |
 | `GET /api/health` | Mode (live AI or demo reader) and cost so far |
+| `GET /api/news/status`, `GET /api/news/notices`, `POST /api/news/notices/{id}/dismiss` | The news search engine: running, partly paused or paused; the banners for a borrower or loan (D-062) |
+| `POST /api/news/check`, `POST /api/news/replay` | Run one news check now (live AI only); replay the recorded news, marked "recorded news" |
 
 ### 9. Screens (12)
 1 Portfolio · 2 Loan detail · 3 Event simulator · 4 Live agent trace · 5 Scenario comparison · 6 Refinance view · 7 Explanation panel (numbers marked verified, assumptions shown) · 8 Approval bar · 9 Upload and confirm (built) · 10 Rules panel · 11 Hand-over and error states · 12 Disclaimer and privacy note. Wireframes: `docs/wireframes/index.html`.

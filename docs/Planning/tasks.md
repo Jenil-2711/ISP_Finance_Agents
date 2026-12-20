@@ -2,7 +2,7 @@
 
 Owner and status of each task, from the [progress tracker](../progress-tracker.md) and the [master plan](../plan.md). **Owner:** by decision D-040 (16 Dec 2026) **Jenil owns every item** of the remaining plan, with no split with Jay; Claude builds and tests alongside. (The plan's earlier owner split was a proposal: J runtime, agents, orchestration, backend; P letters, Document Reader, UI, Expo kit.)
 
-Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started. Last updated 16 Dec 2026, evening.
+Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started. Last updated 20 Dec 2026. The day-by-day list is kept in the [progress tracker](../progress-tracker.md); this table is the summary.
 
 ## Done
 
@@ -34,20 +34,22 @@ Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started. La
 | Fri 18 Dec | 4.5 Explainer agent with the number-check loop (skills 39, 40) | Jenil | [x] done 18 Dec |
 | Fri 18 Dec | 6.1 to 6.3 Backend for all agents: endpoints, live stream, SQLite storage | Jenil | [x] done 19 Dec (demo model until the live AI is connected) |
 | Sat 19 Dec | 5.1 Orchestrator running the agent-chosen route; 5.2 approval flow and baseline; 5.3 checkpoint and resume; 5.4 hand-over on every failure; 5.5 tests (kill and resume, failure injection) | Jenil | [x] done 19 Dec |
-| Sat 19 Dec | Screens 1 to 3 (portfolio, loan detail, event simulator) | Jenil | [ ] |
-| Sun 20 Dec | Screens 4 to 8; 7.1 to 7.4 demo cases DC01 to DC04 end to end | Jenil | [ ] |
-| Mon 21 Dec | Screens 10 to 12; 7.5 to 7.8 demo cases DC05 to DC08; 7.9 Monitor run over 1,000 borrowers; 7.10 demo script | Jenil | [ ] |
+| Sat 19 Dec | Screens 1 to 3 (portfolio, loan detail, event simulator) | Jenil | [x] done 19 Dec |
+| Sun 20 Dec | Screens 4 to 8; 7.1 to 7.4 demo cases DC01 to DC04 end to end | Jenil | [x] done 19 Dec |
+| Mon 21 Dec | Screens 10 to 12; 7.5 to 7.8 demo cases DC05 to DC08; 7.9 Monitor run over 1,000 borrowers | Jenil | [x] done 19 and 20 Dec |
+| Sun 20 Dec | News search engine inside the Refinance Monitor (D-062) | Jenil | [~] built and tested offline; live check, double count and email open |
+| Mon 21 Dec | 7.10 demo script; recorded-run mode decided; gates G6 and G7 | Jenil | [ ] |
 | Tue 22 Dec | Catch-up, security and secret scan, fresh-clone test, full regression, docs final, backup video, tag `rc1` | Jenil | [ ] |
-| Tue 22 Dec | Switch answer shown as an estimate to confirm with the bank; a founder reviews every real-letter output before a real borrower sees it | Jenil | [ ] |
-| Wed 23 Dec | Edge-case matrix, failure drills, every screen on two sizes, three rehearsals, tag `v1.0` by 20:00, slides, Q&A sheet, one-pager, backups on two USB drives, second laptop | Jenil | [ ] |
+| Tue 22 Dec | Switch answer shown as an estimate (done 20 Dec); a founder reviews every real-letter output before a real borrower sees it | Jenil | [~] |
+| Wed 23 Dec | Edge-case matrix, failure drills, every screen on two sizes, three rehearsals, tag `v1.0` by 20:00, slides, Q&A sheet, one-pager, second laptop | Jenil | [ ] |
 | Thu 24 Dec | Expo | Jenil, Jay | [ ] |
 
 ## Waiting on the live AI
 
 | Task | Status |
 |---|---|
-| 0.3 to 0.5, 2.10: one successful live call and the first live test of the runtime | [ ] |
-| 0.6 Real model prices and the cost cap | [ ] |
+| 0.3 to 0.5, 2.10: one successful live call and the first live test of the runtime | [x] on Gemini, 20 Dec (D-061) |
+| 0.6 Real model prices and the cost cap | [x] 20 Dec (D-055) |
 | Re-run the Document Reader accuracy report with the live AI | [ ] |
 | 4.6 Recorded live-model checks on the 8 demo cases | [ ] |
 

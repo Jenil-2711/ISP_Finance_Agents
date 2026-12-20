@@ -26,7 +26,7 @@ The extras in `pyproject.toml`:
 |---|---|---|
 | (base) | `anthropic>=0.40` | The live model client |
 | `dev` | `pytest>=8` | Running tests |
-| `web` | `fastapi>=0.110`, `uvicorn>=0.29`, `pypdf>=4`, `reportlab>=4` | The Document Reader screen, reading PDFs, generating the sample letters |
+| `web` | `fastapi>=0.110`, `uvicorn>=0.29`, `pypdf>=4`, `reportlab>=4`, `httpx>=0.27`, `feedparser>=6` | The web app and the Document Reader screen, reading PDFs, generating the sample letters, the news search engine (D-062) |
 | `mcp` | `fastmcp>=3` | The MCP server and its tests (`tests/mcp_server/`) |
 
 Install all three extras. Without `mcp`, the MCP test file fails to import.
@@ -109,6 +109,7 @@ Never edit `data/v1/` or `data/v1.1/` by hand; the project permissions block it 
 | `ANTHROPIC_API_KEY` | Claude, kept for later (needs a paid key). With no `LOANPILOT_PROVIDER`, a Claude key alone still selects Claude |
 | `LOANPILOT_PRICE_INPUT_PER_MTOK`, `LOANPILOT_PRICE_OUTPUT_PER_MTOK` | Prices in rupees per million tokens, used for the cost cap. Left empty: Claude Sonnet 5.5's list price at 90 rupees per dollar, ₹180 and ₹900 (D-055). Set them only to override that |
 | `LOANPILOT_COST_CAP_PER_RUN`, `LOANPILOT_COST_CAP_PER_DAY` | The most one run and one day may cost, in rupees. Left empty: ₹50 a run and ₹500 a day (D-055) |
+| `LOANPILOT_NEWS_INTERVAL_MIN`, `LOANPILOT_NEWS_FAIL_LIMIT` | The news search engine (D-062), which runs only with a live AI: minutes between checks (default 15), and how many checks in a row a source may fail before the footer says "news check partly paused" (default 4) |
 
 The key is never stored in the repository or written to a log. `python scripts/secret_scan.py` checks this.
 

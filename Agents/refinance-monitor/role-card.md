@@ -12,6 +12,9 @@ Tools: `detect_benchmark_changes`, `get_next_reset`, `detect_life_events`, `get_
 
 **Records with `record_verdict`:** the verdict is derived by code from the engine's checks (Wait only for a running lock-in; Negotiate if asking the current lender saves at least 90% of the best transfer's saving; Switch if a transfer passes the margin check; else Stay). The agent asks to record one; code accepts only the engine's, and only once the evidence is in (decisions D-044, D-045).
 
+## The news search engine (its "brain", D-062)
+Every 15 minutes code reads real news (`src/loanpilot/news/`), the live AI reports each rate number with its exact sentence, and code checks it; the engine applies a checked move and a case starts through the normal route. The agent's tools do not change: the news reading is not a tool, and a market move cannot be given to it by hand. See [news-search-engine/](news-search-engine/README.md).
+
 ## May
 - Choose which tools to call, and in what order
 - Say 'stay' when no switch passes

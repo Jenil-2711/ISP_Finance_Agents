@@ -10,6 +10,7 @@ The Expo is on **Thursday 24 December 2026**. This is the demo script, the kit a
 4. **DC01 versus DC02:** one switch that pays, one that does not.
 5. **Upload a PDF sanction letter** (built today): show extraction and the confirm step; show a planted hidden instruction being stopped.
 6. **DC07 or DC08** as the closing case (rules in action).
+   - Or the **news search engine**: replay the recorded RBI and SBI news (live if the network allows), show the banner on the portfolio, open the case; with the planted article, show the hidden instruction being stopped (D-062).
 7. **The safety slide:** the AI reasons, code enforces, humans decide; what happens when an agent fails.
 8. Questions.
 
@@ -43,7 +44,7 @@ Also available today: Claude answering from the tools through MCP ("171 months l
 | Laptop fails | Second laptop with the app installed, then the video |
 | Cost cap hit in rehearsals | Raise the daily cap once and record why in the decisions log |
 
-Kit: git tags `rc1` and `v1.0` and the repository on GitHub; a zip on two USB drives and in cloud storage; recorded-run mode and a full video of a clean run; screenshots of every screen in the slides; slides as a PDF and printed; a printed one-pager with a QR link to the repository; chargers, extension cord, phone hotspot, HDMI or USB-C adapter; the API key available without being shown on screen. Do not apologise or explain at length if something fails: switch to the fallback.
+Kit: git tags `rc1` and `v1.0` and the repository on GitHub; recorded-run mode and a full video of a clean run; screenshots of every screen in the slides; slides as a PDF and printed; a printed one-pager with a QR link to the repository. Do not apologise or explain at length if something fails: switch to the fallback.
 
 ## Q&A sheet (prepare on 22 and 23 Dec)
 
@@ -51,6 +52,6 @@ Why synthetic data; how it is different from lender apps; why the AI never does 
 
 ## Honest limits to state
 
-Synthetic data only, no live rates; GST rests on secondary sources; NBFC layers are the group's proposal; dates on days 1 to 28; scanned letters are read by OCR and measured on pictures made in code; floating rates held at today's benchmark; the Document Reader was measured on a scripted reader; educational project, not financial advice.
+Synthetic data only, no live lender rates (the news is real, the loans it is applied to are made up); GST rests on secondary sources; NBFC layers are the group's proposal; dates on days 1 to 28; scanned letters are read by OCR and measured on pictures made in code; floating rates held at today's benchmark; the Document Reader was measured on a scripted reader; educational project, not financial advice.
 
 Existing material: Week 1 presentation `presentation/LoanPilot_Presentation.pptx`.

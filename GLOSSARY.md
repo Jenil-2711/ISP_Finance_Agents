@@ -26,6 +26,14 @@ _Avoid_: image upload, picture letter
 The **Agent** that keeps watching for things that affect a loan: an RBI rate change, an income change, a bonus, or a better **Offer** from another lender.
 _Avoid_: watchman, tracker, alert bot
 
+**News search engine**:
+The **Refinance Monitor**'s "brain", not an **Agent** of its own. It reads real RBI, bank and newspaper news every 15 minutes, has the AI report each rate number with its exact sentence, and lets code check the number before the **Calculation engine** applies it as a **Market move**.
+_Avoid_: news agent, news bot, crawler
+
+**Market move**:
+A rate change for a whole loan type (or for the repo rate) found in checked news. The **Calculation engine** applies it from today to every lender, so a floating loan gets it at its next reset; a fixed loan never moves.
+_Avoid_: news rate, rate tip
+
 **Scenario agent**:
 The **Agent** that, when something changes, sets up the "what if" options and has the **Calculation engine** price each one.
 _Avoid_: simulator

@@ -17,7 +17,7 @@ dependencies = ["anthropic>=0.40"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
-web = ["fastapi>=0.110", "uvicorn>=0.29", "pypdf>=4", "reportlab>=4"]
+web = ["fastapi>=0.110", "uvicorn>=0.29", "pypdf>=4", "reportlab>=4", "httpx>=0.27", "feedparser>=6"]  # httpx and feedparser: the news search engine
 mcp = ["fastmcp>=3"]
 ocr = ["rapidocr-onnxruntime>=1.2.3"]  # scanned letters, read on this computer (D-060); about 460 MB with onnxruntime and OpenCV
 
@@ -29,6 +29,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "loanpilot.screens" = ["*.html", "*.js", "*.css", "*.md"]
+"loanpilot.news" = ["*.json", "recorded/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

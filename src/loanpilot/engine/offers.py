@@ -57,7 +57,10 @@ def compare_offers(
     lender_types: dict[str, str],
     premiums: dict[tuple[str, str], Decimal],
     rates: RateSource,
+    fixed_move_pct: Decimal = Decimal(0),
 ) -> OfferComparison:
+    """`fixed_move_pct` moves every fixed offer by a market-wide move reported by verified news (engine/market_move.py); floating offers
+    move through `rates`. Zero, the default, leaves the offers as the data has them."""
     band = credit_score_band(credit_score)
     ranked: list[OfferResult] = []
     dropped: list[tuple[str, str]] = []
@@ -77,7 +80,7 @@ def compare_offers(
         lender = o["lender_id"]
         premium = premiums[(lender_types[lender], band)]
         if o["rate_type"] == "fixed":
-            base = Decimal(o["fixed_rate_pct"])
+            base = Decimal(o["fixed_rate_pct"]) + fixed_move_pct
         else:
             base = rates.benchmark_on(o["benchmark_type"], lender, on) + Decimal(o["spread_pct"])
         rate = base + premium

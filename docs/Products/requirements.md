@@ -75,13 +75,13 @@ Also listed after the Expo: real lender data and an employer pilot.
 - Tax benefits on loan interest (not modelled in version 1).
 - Loans from before 1 April 2016 (base-rate system).
 - Handwritten letters, key facts statements and loan statements, several different papers at once. (Scanned letters, photos and scanned PDFs, are read since 20 Dec: D-060.)
-- Notifications.
+- Email notifications (the news search engine shows an in-app banner only, D-062).
 - Servers that act in the world (browser-driving, payment or trading MCP servers), because they would break the principle (D-041).
 - Employer billing (the Roast Room verdict advised against building it yet).
 
 ## Fixed limits to state honestly
 
-- Synthetic data only; no live lender rates.
+- Synthetic data only; no live lender rates. The news search engine applies real news to the made-up loans: the news is real, the loans are not (D-062).
 - GST at 18% rests on secondary sources until an official notice is checked (R8).
 - The NBFC layers for the made-up lenders are the group's proposal (D-025).
 - Dates are limited to days 1 to 28 of a month (D-030).
