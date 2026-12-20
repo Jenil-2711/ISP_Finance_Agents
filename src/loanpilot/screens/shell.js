@@ -16,6 +16,7 @@
     del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
   };
   const $ = (id) => document.getElementById(id);
+  const ABOUT = '<a href="/#/about">Disclaimer and privacy</a>';  /* screen 12, linked from every footer */
 
   function ensure(id, tag, atStart) {
     let el = $(id);
@@ -56,7 +57,7 @@
   function renderFoot() {
     const h = state.health;
     const mode = h ? `<span class="lp-mode ${h.mode === 'live' ? 'live' : ''}">${h.mode === 'live' ? 'Live AI' : 'Demo mode'}</span>: ${Fmt.esc(h.mode_note.replace(/^(Demo|Live) mode: /, ''))} Rates and balances are as of ${Fmt.esc(Fmt.date(h.as_of))}.` : '';
-    $('lp-foot').innerHTML = `Educational project, not financial advice. All data is made up. Names, addresses and numbers are hidden before any AI reads anything. ${mode}`;
+    $('lp-foot').innerHTML = `Educational project, not financial advice. All data is made up. Names, addresses and numbers are hidden before any AI reads anything. ${mode} ${ABOUT}`;
   }
 
   /* "b0007 " -> "B0007"; anything that is not a borrower id -> null */
@@ -101,7 +102,7 @@
       <form class="lp-picker" id="lp-picker" autocomplete="off"><label for="lp-select">Borrower</label>
         <select id="lp-select" aria-label="Pick a demo borrower"></select>
         <input id="lp-id" placeholder="or type B0123" aria-label="Type a borrower id" maxlength="8"><button type="submit">Go</button><span class="lp-err" id="lp-err" role="alert"></span></form>`;
-    foot.textContent = 'Educational project, not financial advice. All data is made up.';
+    foot.innerHTML = `Educational project, not financial advice. All data is made up. ${ABOUT}`;
     $('lp-picker').addEventListener('submit', (e) => { e.preventDefault(); const typed = $('lp-id').value.trim(); if (openBorrower(typed || $('lp-select').value) && typed) $('lp-id').value = ''; });
     $('lp-select').addEventListener('change', (e) => { if (e.target.value) openBorrower(e.target.value); });
     renderNav(); renderPicker();

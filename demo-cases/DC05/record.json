@@ -13,7 +13,7 @@
    "Benchmarks stay at today's value after today; options are priced from the EMI period now running.",
    "Each benchmark scenario moves the benchmark by the stated points from today and holds it there; the EMI stays the same unless the minimum-EMI rule raises it. The income scenario changes affordability only."
   ],
-  "cost": "0.000018",
+  "cost": "0.00108",
   "currency": "rupees",
   "estimate": "Estimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
   "figures": [

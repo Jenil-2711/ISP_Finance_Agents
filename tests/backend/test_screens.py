@@ -242,6 +242,19 @@ def test_every_screen_uses_the_one_shared_bar_and_nothing_draws_its_own():
     assert "picker" not in site.lower()  # the picker comes from the shell
 
 
+def test_screen_12_is_linked_from_every_footer_needs_no_id_and_says_what_it_must():
+    """Screen 12, the full disclaimer and privacy note: one link in the shared footer (so every screen has it), a page that needs no id."""
+    shell = (WEB / "shell.js").read_text(encoding="utf-8")
+    app = (WEB / "app.js").read_text(encoding="utf-8")
+    assert '<a href="/#/about">Disclaimer and privacy</a>' in shell and shell.count("${ABOUT}") == 2  # the first footer and the full one
+    assert "about: () => about()," in app and "const NO_ID = ['home', 'about'];" in app and "!NO_ID.includes(state.view) && !id" in app
+    page = app.split("async function about()", 1)[1].split("// ----", 1)[0]
+    for must in ("Educational project, not financial advice.", "confirm every number with your bank", "cannot move money, apply for a loan or switch a loan",
+                 "never from the AI", "R8 (GST at 18%) rests on secondary sources only", "made up", "PAN, Aadhaar", "never shown, logged or sent to the AI"):
+        assert must in page, must
+    assert "F.esc(h.dataset_version)" in page and "F.esc(F.date(h.as_of))" in page  # server text is escaped
+
+
 def test_screen_9_run_on_its_own_asks_for_no_website_file():
     """The Document Reader's small app has no /static route: its page may ask for the shared bar only when the backend serves it at /upload."""
     from loanpilot.agents.document_reader.webapp import app as reader

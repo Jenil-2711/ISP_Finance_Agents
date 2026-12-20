@@ -61,4 +61,3 @@ Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started. La
 | Typical lender fees | To verify against published terms |
 | Research table | Open every yellow-status link; run the same prompt in Gemini Deep Research; ask Gemini Notebook "what does nobody offer yet?" |
 | Case storage | Architecture says SQLite; `store.py` still writes JSON files |
-| Real prices and cost caps | The code's prices are placeholders |

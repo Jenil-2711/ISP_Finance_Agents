@@ -90,7 +90,8 @@ def test_health_says_it_is_in_demo_mode_with_no_key_and_never_shows_a_key(svc, t
     client = TestClient(create_app(data_dir=tmp_path / "a", svc=svc))
     h = client.get("/api/health").json()
     assert h["status"] == "ok" and h["mode"] == "demo" and "scripted stand-in" in h["mode_note"] and h["dataset_version"] and h["cost_today"] == "0"
-    assert h["prices"].startswith("placeholder") and set(h["cases"]) >= {"waiting_for_approval", "handed_over"}
+    assert h["prices"].startswith("Claude Sonnet 5.5 list price at 90 rupees per dollar") and set(h["cases"]) >= {"waiting_for_approval", "handed_over"}
+    assert (h["cap_per_run"], h["cap_per_day"]) == ("50", "500")  # the caps set on 20 Dec 2026, in rupees
     assert h["currency"] == "rupees"  # the system uses rupees only (D-051)
 
 
@@ -431,3 +432,24 @@ def test_importing_the_module_builds_nothing_until_the_app_is_asked_for():
 
     module = importlib.reload(module)
     assert module._APP is None
+
+
+# ================================================================ real prices and caps (set 20 Dec 2026)
+def test_the_default_prices_are_sonnet_5_5s_list_price_at_90_rupees_a_dollar():
+    from loanpilot.llm import DEFAULT_PRICING, MODEL_STRONG, USD_TO_INR, Usage
+
+    assert MODEL_STRONG == "claude-sonnet-5-5" and USD_TO_INR == Decimal("90")  # the model every agent uses, and the owner's rate
+    assert (DEFAULT_PRICING.input_per_mtok, DEFAULT_PRICING.output_per_mtok) == (Decimal("180"), Decimal("900"))  # $2 and $10 per million tokens
+    assert DEFAULT_PRICING.cost(Usage(10_000, 2_000)) == Decimal("3.6")  # 1.80 for the input and 1.80 for the output, in rupees
+
+
+def test_the_caps_default_to_50_a_run_and_500_a_day_and_an_empty_setting_counts_as_not_set(svc, tmp_path, monkeypatch):
+    monkeypatch.setenv("LOANPILOT_COST_CAP_PER_RUN", "")  # as copied from .env.example
+    monkeypatch.setenv("LOANPILOT_COST_CAP_PER_DAY", "")
+    h = TestClient(create_app(data_dir=tmp_path / "e", svc=svc)).get("/api/health").json()
+    assert (h["cap_per_run"], h["cap_per_day"]) == ("50", "500")
+    monkeypatch.setenv("LOANPILOT_COST_CAP_PER_RUN", "10")
+    monkeypatch.setenv("LOANPILOT_PRICE_INPUT_PER_MTOK", "200")
+    monkeypatch.setenv("LOANPILOT_PRICE_OUTPUT_PER_MTOK", "1000")
+    h = TestClient(create_app(data_dir=tmp_path / "f", svc=svc)).get("/api/health").json()
+    assert h["cap_per_run"] == "10" and h["prices"] == "from the environment"  # the environment still overrides both

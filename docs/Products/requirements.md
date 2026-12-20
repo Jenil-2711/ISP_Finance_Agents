@@ -1,6 +1,6 @@
 # Requirements
 
-Status key: **Built** (exists and is tested) · **To build** (planned, not started). Status is as of 16 December 2026, from the [progress tracker](../progress-tracker.md).
+Status key: **Built** (exists and is tested) · **To build** (planned, not started). Status is as of 20 December 2026, from the [progress tracker](../progress-tracker.md).
 
 ## Must have
 
@@ -28,32 +28,32 @@ Status key: **Built** (exists and is tested) · **To build** (planned, not start
 |---|---|
 | Calculate switching cost (processing fee, allowed foreclosure charge, other charges, 18% GST) | Built |
 | Calculate break-even month and apply the margin check | Built |
-| Give one verdict: Switch, Stay, Negotiate or Wait | To build (Refinance Monitor agent) |
-| Alert when break-even is crossed; repeat a declined alert only if the saving grew by more than 20% | Code built; the agent that raises it is to build |
+| Give one verdict: Switch, Stay, Negotiate or Wait | Built (Refinance Monitor); shown as an estimate right under the verdict (D-056) |
+| Alert when break-even is crossed; repeat a declined alert only if the saving grew by more than 20% | Built (code and the Refinance Monitor's tool) |
 | Apply the RBI rules R1 to R8; never apply a charge the rules forbid | Built |
 
 ### Trust and safety
 | Requirement | Status |
 |---|---|
-| Every number in an explanation is checked against the engine; a mismatch is rejected | Built (number checker); Explainer agent to build |
+| Every number in an explanation is checked against the engine; a mismatch is rejected | Built (number checker and Explainer) |
 | Only a person approves, changes or rejects; an unverified proposal can only be rejected | Built (case state machine) |
 | Agents choose the route inside limits that code enforces | Built (routing rules and the orchestrator, on scripted stand-ins) |
 | Hidden instructions in uploads, tool results and reported values are stopped | Built |
-| Every failure ends in a visible hand-over with a saved checkpoint | Built (code); end-to-end flow to build |
-| A cost cap per run and per day | Built (code); real prices not yet entered |
-| Disclaimer and privacy note on every page | To build (screen 12) |
+| Every failure ends in a visible hand-over with a saved checkpoint | Built (orchestrator, shown on the trace page) |
+| A cost cap per run and per day | Built: ₹50 a case and ₹500 a day, at real prices (D-055) |
+| Disclaimer and privacy note on every page | Built: a short note in every footer, and the full note on its own page (screen 12, D-056) |
 
 ### Interface
 | Requirement | Status |
 |---|---|
 | Upload a letter and confirm the details (screen 9) | Built |
-| Screens 1 to 8 and 10 to 12 (portfolio, loan detail, event simulator, live trace, scenarios, refinance view, explanation, approval, rules panel, hand-over states, disclaimer) | To build |
-| Backend for all agents with a live stream of steps | To build |
+| Screens 1 to 8 and 10 to 12 (portfolio, loan detail, event simulator, live trace, scenarios, refinance view, explanation, approval, rules panel, hand-over states, disclaimer) | Built (hand-over states on the trace page; disclaimer page at `#/about`, D-056) |
+| Backend for all agents with a live stream of steps | Built |
 
 ### Proof
 | Requirement | Status |
 |---|---|
-| All 8 demo cases work end to end | Engine answers built; end-to-end to build |
+| All 8 demo cases work end to end | Built, on the demo model (`demo-cases/`); the Monitor batch over all 1,000 borrowers is clean (D-057) |
 | Dataset v1 and v1.1 checksums match; tests pass | Built |
 
 ## Nice to have

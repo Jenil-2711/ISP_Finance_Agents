@@ -16,7 +16,7 @@ from typing import Callable, Sequence
 
 from .agent import Budget, CostCapReached, HandOverNeeded, RunLog, with_retry
 from .guards import screen_input, wrap_document
-from .llm import PLACEHOLDER_PRICING, LLMClient, LLMError, Pricing
+from .llm import DEFAULT_PRICING, LLMClient, LLMError, Pricing
 from .privacy import mask, mask_structure
 from .store import KnownPersonalData
 from .untrusted import screen_values
@@ -44,7 +44,7 @@ class AgentRuntime:
         known: KnownPersonalData = KnownPersonalData(),
         *,
         model: str,
-        pricing: Pricing = PLACEHOLDER_PRICING,
+        pricing: Pricing = DEFAULT_PRICING,
         max_steps: int = 8,
         max_tokens: int = 2000,
         observer: Observer | None = None,

@@ -13,6 +13,7 @@ It finds out what changed (a rate move, an income change, a bonus, a better offe
 | [prototype/](prototype/) | The throwaway prototype: three versions of the refinance view (we chose A, "verdict first") |
 | [screenshots/](screenshots/) | Placeholder: the real screen (screen 6) is built in L6 |
 | [reports/accuracy-report.md](reports/accuracy-report.md) | All 1,483 loans: every verdict equals an independent check (scripted stand-in for the AI) |
+| [reports/batch-run.md](reports/batch-run.md) | Plan item 7.9: every borrower's open loans through the whole app on the demo model: no crash, no unexplained alert, runtime recorded |
 | [reports/review.md](reports/review.md) | The independent review and what was fixed |
 | [reports/retro.md](reports/retro.md) | The look-back on how we built it |
 
@@ -20,8 +21,8 @@ It finds out what changed (a rate move, an income change, a bonus, a better offe
 
 | What | Where |
 |---|---|
-| Code | `src/loanpilot/agents/refinance_monitor/` (`monitor.py` the agent, `verdict.py` the verdict, `monitor_eval.py` accuracy); the 90% rule in `src/loanpilot/engine/refinance.py`; shared pieces in `src/loanpilot/agents/common.py` |
-| Tests | `tests/agents/refinance_monitor/` (`test_monitor.py`, `test_verdict.py`, `test_monitor_accuracy.py`) |
+| Code | `src/loanpilot/agents/refinance_monitor/` (`monitor.py` the agent, `verdict.py` the verdict, `monitor_eval.py` accuracy, `batch_run.py` the batch over every borrower); the 90% rule in `src/loanpilot/engine/refinance.py`; shared pieces in `src/loanpilot/agents/common.py` |
+| Tests | `tests/agents/refinance_monitor/` (`test_monitor.py`, `test_verdict.py`, `test_monitor_accuracy.py`, `test_batch_run.py`) |
 | Data | none of its own: it reads dataset v1 through the engine's tools |
 | Shared words and decisions | `GLOSSARY.md`, `docs/adr/`, `project-evolution/decisions.md` (D-038, D-039, D-044, D-045) |
 

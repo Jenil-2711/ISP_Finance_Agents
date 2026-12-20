@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 591 tracked files in 147 folders.
+Totals: 595 tracked files in 147 folders.
 
 ## Top level
 
@@ -292,6 +292,7 @@ Step 4: the build tickets, in order.
 | File | What it is |
 |---|---|
 | [`accuracy-report.md`](../Agents/refinance-monitor/reports/accuracy-report.md) | Refinance Monitor: accuracy report |
+| [`batch-run.md`](../Agents/refinance-monitor/reports/batch-run.md) | Refinance Monitor: batch run over every borrower (plan item 7.9) |
 | [`retro.md`](../Agents/refinance-monitor/reports/retro.md) | Look-back: building the Refinance Monitor (18 Dec 2026) |
 | [`review.md`](../Agents/refinance-monitor/reports/review.md) | Review of the Refinance Monitor (18 December 2026) |
 
@@ -749,6 +750,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`020-orchestrator-saves-case-data.md`](../project-evolution/020-orchestrator-saves-case-data.md) | 020. The orchestrator saves what screens 4 to 8 will show |
 | [`021-screens-4-to-8.md`](../project-evolution/021-screens-4-to-8.md) | 021. Screens 4 to 8: trace, scenarios, refinance, explanation, approval |
 | [`022-demo-cases-and-rules-panel.md`](../project-evolution/022-demo-cases-and-rules-panel.md) | 022. The eight demo cases end to end, and the rules panel (screen 10) |
+| [`023-prices-caps-screen-12-batch-run.md`](../project-evolution/023-prices-caps-screen-12-batch-run.md) | 023. Real prices and caps, screen 12, the estimate label and the batch run |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -1189,6 +1191,7 @@ Agent 1 code: reader, confirmation state machine, offline reader, evaluation, an
 | File | What it is |
 |---|---|
 | [`__init__.py`](../src/loanpilot/agents/refinance_monitor/__init__.py) | Agent 2, the Refinance Monitor: watches for what changes a loan and says whether switching pays (Switch, Stay, Negotiate or Wait). |
+| [`batch_run.py`](../src/loanpilot/agents/refinance_monitor/batch_run.py) | Plan item 7.9: the Refinance Monitor run over every borrower, through the whole app (plan L7: "no crash, no unexplained alert, runtime recorded"). |
 | [`monitor.py`](../src/loanpilot/agents/refinance_monitor/monitor.py) | The Refinance Monitor (agent 2): an event or a question in, what changed and the engine's verdict out. |
 | [`monitor_eval.py`](../src/loanpilot/agents/refinance_monitor/monitor_eval.py) | Does the Monitor give the right verdict for every open loan? (role card: "Done when") |
 | [`verdict.py`](../src/loanpilot/agents/refinance_monitor/verdict.py) | The Refinance Monitor's verdict: Switch, Stay, Negotiate or Wait, derived by code from the engine's own results (grilling M2). |
@@ -1339,6 +1342,7 @@ Tests, mirroring `src/`.
 
 | File | What it is |
 |---|---|
+| [`test_batch_run.py`](../tests/agents/refinance_monitor/test_batch_run.py) | Plan item 7.9, the batch run: every open loan through the whole app on the demo model, no crash, no unexplained alert, runtime recorded. |
 | [`test_monitor.py`](../tests/agents/refinance_monitor/test_monitor.py) | The Refinance Monitor (plan item 4.4), tested on the fake client: no internet, no real AI. |
 | [`test_monitor_accuracy.py`](../tests/agents/refinance_monitor/test_monitor_accuracy.py) | Refinance Monitor, "done when": every verdict equals an independent check, and DC01, DC02 and DC06 give what the role card says. |
 | [`test_verdict.py`](../tests/agents/refinance_monitor/test_verdict.py) | The Monitor's verdict is pure code: given the engine's results, the verdict. Negotiate cannot be produced from dataset v1 |
