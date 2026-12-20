@@ -17,7 +17,7 @@ from decimal import Decimal
 
 from ...agent import Budget, HandOver, HandOverNeeded, RunLog, hand_over
 from ...guards import screen_input, verify_numbers
-from ...llm import MODEL_STRONG, LLMClient
+from ...llm import MAX_TOKENS, MODEL_STRONG, LLMClient
 from ...runtime import AgentRuntime
 from ...money import inr
 from ...store import KnownPersonalData, Store
@@ -357,6 +357,6 @@ class ExplainerSession:
 def start_explainer(client: LLMClient, planner, monitor, log: RunLog, budget: Budget, known: KnownPersonalData = KnownPersonalData(), *,
                     model: str = MODEL_STRONG, **kw) -> ExplainerSession:
     """Build the Explainer's runtime (no tools) and session. Give the Planner's outcome, the Monitor's outcome, or both."""
-    kw.setdefault("max_tokens", 4000)  # a long multi-decision explanation must not be cut short on every try
+    kw.setdefault("max_tokens", MAX_TOKENS)  # a long multi-decision explanation, after the model's thinking, must not be cut short on every try
     runtime = AgentRuntime(client, ToolRegistry(), log, budget, known, model=model, **kw)
     return ExplainerSession(planner, monitor, runtime)

@@ -206,3 +206,4 @@ table.costs tr.total td { font-weight: 800; border-top: 2px solid var(--ink); bo
 @media (max-width: 700px) { .rulegrid { grid-template-columns: 1fr; } }
 
 .panel .slot[data-chart^="pvi-"] { min-height: 0; }
+.warnline { color: var(--warn); }

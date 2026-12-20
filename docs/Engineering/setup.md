@@ -7,7 +7,8 @@ How to install, run and check LoanPilot. Everything here is taken from `README.m
 - Python 3.11 or later.
 - Git.
 - Optional: Node.js with the `playwright` npm package (only to retake screenshots or run the XSS check), and the `docx` npm package (only to rebuild the reflection note).
-- No API key is needed to run or test anything today. An `ANTHROPIC_API_KEY` is only needed to run the Document Reader on a live model.
+- No API key is needed to run or test anything. A free Gemini key (Google AI Studio) is needed only to run the agents on the live AI (D-061); see [the testing guide](../../Project-architechture/gemini-live-ai/TESTING-GUIDE.md).
+- The OCR engine for scanned letters (the `ocr` extra) needs Python 3.13 or older.
 
 ## Install
 
@@ -98,11 +99,14 @@ Never edit `data/v1/` or `data/v1.1/` by hand; the project permissions block it 
 
 ## Configuration
 
-Copy `.env.example` to `.env` and fill it in (`.env` is git-ignored; never commit it). The file lists names only:
+`.env.example` lists the setting names (never values). The app does **not** read a `.env` file by itself: set the values in the terminal that starts the app (`export NAME=value` on Mac or Linux, `$env:NAME = "value"` in PowerShell). Never commit a key.
 
 | Name | Meaning |
 |---|---|
-| `ANTHROPIC_API_KEY` | The AI model. Without it the Document Reader runs on its scripted demo reader and says so on screen |
+| `LOANPILOT_PROVIDER` | Which AI runs the agents: `demo` (the default), `gemini` or `anthropic` (D-061). Without a key for the chosen one, the app runs on the demo model and says so |
+| `GEMINI_API_KEY` | The free Gemini key from Google AI Studio |
+| `LOANPILOT_GEMINI_MODEL`, `LOANPILOT_GEMINI_RPM`, `LOANPILOT_GEMINI_REQUESTS_PER_DAY`, `LOANPILOT_GEMINI_API_VERSION` | The Gemini model (default `gemini-3.5-flash-lite`) and the limits the app keeps to (10 a minute, 500 a day; check AI Studio), and the API version (`v1beta`) |
+| `ANTHROPIC_API_KEY` | Claude, kept for later (needs a paid key). With no `LOANPILOT_PROVIDER`, a Claude key alone still selects Claude |
 | `LOANPILOT_PRICE_INPUT_PER_MTOK`, `LOANPILOT_PRICE_OUTPUT_PER_MTOK` | Prices in rupees per million tokens, used for the cost cap. Left empty: Claude Sonnet 5.5's list price at 90 rupees per dollar, ₹180 and ₹900 (D-055). Set them only to override that |
 | `LOANPILOT_COST_CAP_PER_RUN`, `LOANPILOT_COST_CAP_PER_DAY` | The most one run and one day may cost, in rupees. Left empty: ₹50 a run and ₹500 a day (D-055) |
 

@@ -56,7 +56,7 @@
 
   function renderFoot() {
     const h = state.health;
-    const mode = h ? `<span class="lp-mode ${h.mode === 'live' ? 'live' : ''}">${h.mode === 'live' ? 'Live AI' : 'Demo mode'}</span>: ${Fmt.esc(h.mode_note.replace(/^(Demo|Live) mode: /, ''))} Rates and balances are as of ${Fmt.esc(Fmt.date(h.as_of))}.` : '';
+    const mode = h ? `<span class="lp-mode ${h.mode === 'live' ? 'live' : ''}">${h.mode === 'live' ? 'Live AI' : 'Demo mode'}</span>: ${Fmt.esc(h.mode_note.replace(/^(Demo|Live) mode: /, ''))}${h.fallback ? ` <strong>${Fmt.esc(h.fallback)}</strong>` : ''}${h.requests_per_day ? ` AI requests today: ${Fmt.esc(h.requests_today)} of ${Fmt.esc(h.requests_per_day)}.` : ''} Rates and balances are as of ${Fmt.esc(Fmt.date(h.as_of))}.` : '';
     $('lp-foot').innerHTML = `Educational project, not financial advice. All data is made up. Names, addresses and numbers are hidden before any AI reads anything. ${mode} ${ABOUT}`;
   }
 

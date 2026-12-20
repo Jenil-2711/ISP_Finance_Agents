@@ -16,7 +16,7 @@ from typing import Callable, Sequence
 
 from .agent import Budget, CostCapReached, HandOverNeeded, RunLog, with_retry
 from .guards import screen_input, wrap_document
-from .llm import DEFAULT_PRICING, LLMClient, LLMError, Pricing
+from .llm import DEFAULT_PRICING, MAX_TOKENS, LLMClient, LLMError, Pricing
 from .privacy import mask, mask_structure
 from .store import KnownPersonalData
 from .untrusted import screen_values
@@ -46,7 +46,7 @@ class AgentRuntime:
         model: str,
         pricing: Pricing = DEFAULT_PRICING,
         max_steps: int = 8,
-        max_tokens: int = 2000,
+        max_tokens: int = MAX_TOKENS,
         observer: Observer | None = None,
         sleep: Callable[[float], None] = lambda s: None,
     ):
@@ -114,12 +114,18 @@ class AgentRuntime:
                 raise HandOverNeeded("the AI model could not be used", str(exc), "check the API key and try again") from exc
             cost = self.pricing.cost(resp.usage)
             result.cost += cost
-            self.log.write(run_id, "model-call", "usage", step=step, model=self.model, input_tokens=resp.usage.input_tokens,
+            self.log.write(run_id, "model-call", "usage", step=step, model=resp.model or self.model, input_tokens=resp.usage.input_tokens,
                            output_tokens=resp.usage.output_tokens, cost=cost)
             try:
                 self.budget.charge(cost)
             except CostCapReached as exc:
                 raise HandOverNeeded("the cost cap was reached", str(exc), "raise the cap or continue by hand") from exc
+            if resp.stop_reason == "refusal":  # the model declined: its (empty) answer is never taken as one
+                self.log.write(run_id, "model-call", "refused", step=step)
+                raise HandOverNeeded("the AI model declined to answer", "model-call: refusal", "continue by hand")
+            if resp.stop_reason == "max_tokens":  # cut off mid-answer: a half answer or half a tool call is never used
+                self.log.write(run_id, "model-call", "cut_off", step=step)
+                raise HandOverNeeded("the AI model's answer was cut off at its length limit", "model-call: max_tokens", "try again or continue by hand")
             messages.append(resp.as_message())
             if not resp.tool_calls:
                 result.text = resp.text

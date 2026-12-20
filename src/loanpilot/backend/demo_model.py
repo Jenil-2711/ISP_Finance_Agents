@@ -34,7 +34,7 @@ class DemoModel:
         self.calls: list[dict] = []  # everything the "model" was sent, so privacy can be checked
         self.agents: list[str] = []  # the order in which the agents were asked
 
-    def complete(self, *, system, messages, tools, model, max_tokens=2000):
+    def complete(self, *, system, messages, tools, model, max_tokens=None):
         self.calls.append({"system": system, "messages": json.loads(json.dumps(messages, default=str)), "tools": list(tools), "model": model})
         agent = next(a for prefix, a in AGENTS.items() if system.startswith(prefix))
         if not self.agents or self.agents[-1] != agent:
