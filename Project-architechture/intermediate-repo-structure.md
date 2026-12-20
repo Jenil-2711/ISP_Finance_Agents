@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 598 tracked files in 147 folders.
+Totals: 605 tracked files in 149 folders.
 
 ## Top level
 
@@ -144,6 +144,22 @@ The Roast Room analysis: brief, council, two rounds, verdict.
 | [`02-past-sessions.png`](../Agents/document-reader/roast-room/screenshots/02-past-sessions.png) | Image |
 | [`03-council-starting.png`](../Agents/document-reader/roast-room/screenshots/03-council-starting.png) | Image |
 | [`05-verdict.png`](../Agents/document-reader/roast-room/screenshots/05-verdict.png) | Image |
+
+### `Agents/document-reader/scanned-letters/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../Agents/document-reader/scanned-letters/README.md) | Document Reader 1.1: scanned letters read by OCR |
+| [`accuracy-report.md`](../Agents/document-reader/scanned-letters/accuracy-report.md) | Document Reader: accuracy on scanned letters (ticket 08) |
+
+### `Agents/document-reader/scanned-letters/screenshots/`
+
+| File | What it is |
+|---|---|
+| [`laptop-rough-photo-demo.png`](../Agents/document-reader/scanned-letters/screenshots/laptop-rough-photo-demo.png) | Image |
+| [`laptop-two-photos.png`](../Agents/document-reader/scanned-letters/screenshots/laptop-two-photos.png) | Image |
+| [`laptop-unclear-picture-handover.png`](../Agents/document-reader/scanned-letters/screenshots/laptop-unclear-picture-handover.png) | Image |
+| [`phone-two-photos.png`](../Agents/document-reader/scanned-letters/screenshots/phone-two-photos.png) | Image |
 
 ### `Agents/document-reader/screenshots/`
 
@@ -1167,6 +1183,7 @@ Agent 1 code: reader, confirmation state machine, offline reader, evaluation, an
 | [`offline_reader.py`](../src/loanpilot/agents/document_reader/offline_reader.py) | A scripted stand-in for the AI model: reads the specimen sanction letters with patterns. |
 | [`reader.py`](../src/loanpilot/agents/document_reader/reader.py) | The Document Reader (agent 1): a sanction letter in (a text PDF, a scanned PDF, or photos of the pages), draft loan record out. |
 | [`reader_eval.py`](../src/loanpilot/agents/document_reader/reader_eval.py) | Accuracy of the Document Reader over all 60 sample letters and a set of difficult ones (ticket 07). |
+| [`scan_eval.py`](../src/loanpilot/agents/document_reader/scan_eval.py) | Accuracy of the Document Reader on scanned letters (ticket 08, D-059): every sample letter as a clean scan and as a rough photo. |
 | [`scans.py`](../src/loanpilot/agents/document_reader/scans.py) | Scanned versions of the sample letters, made in code for the tests and the accuracy report (D-059); dataset v1.1 stays as it is. |
 | [`webapp.py`](../src/loanpilot/agents/document_reader/webapp.py) | The Document Reader's confirmation screen: a small web app (version B, 'paper beside the details'). |
 
