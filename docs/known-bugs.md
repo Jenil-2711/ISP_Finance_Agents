@@ -9,7 +9,7 @@ For the release candidate (`rc1`). Written 20 December 2026. Severity follows th
 ## Severity 1
 
 None known. Checked on 20 Dec:
-- The full test suite: 1,359 pass.
+- The full test suite: 1,359 pass, 12 skipped (the OCR tests skip when the OCR engine isn't installed).
 - The eight demo cases, re-run against their stored records.
 - The batch run over all 1,483 loans: 0 crashes.
 - Every explanation figure equals the engine's (21,302 figures).
@@ -28,7 +28,7 @@ None open.
 
 | # | Bug or gap | Where | Effect | Fix |
 |---|---|---|---|---|
-| 2 | A scanned-letter test fails when the optional OCR engine isn't installed, instead of being skipped | `tests/agents/document_reader/test_reader.py` (`test_a_scanned_pdf_with_nothing_to_read_hands_over_asking_for_a_clearer_scan`) | One red test on a fresh install without `.[ocr]` | Skip it when RapidOCR is missing, like the other OCR tests |
+| 2 | A scanned-letter test fails when the optional OCR engine isn't installed, instead of being skipped | `tests/agents/document_reader/test_reader.py` (`test_a_scanned_pdf_with_nothing_to_read_hands_over_asking_for_a_clearer_scan`) | One red test on a fresh install without `.[ocr]` | **Fixed 20 Dec**: skipped when RapidOCR is missing, like the other OCR tests |
 | 3 | The screen browser check stops at the scan step when the OCR engine isn't installed | `scripts/check_screens.js` | The checks after that step don't run | Skip the scan steps when `/api/health` or the reader says OCR is missing |
 | 4 | Recorded-run mode (the app replays a saved run with no internet) is not built | plan section 10 | Offline, the app runs on the demo model instead. The figures are the same, but it isn't a replay of a live run | Build it, or write down that the demo model and the recorded news are the offline fallback |
 | 5 | An intermittent failure in a concurrency test, seen once and never reproduced (210 runs) | `tests/workflow/` | None seen since | Taken off the to-do list (D-063) |

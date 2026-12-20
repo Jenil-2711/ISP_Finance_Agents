@@ -199,6 +199,7 @@ def test_an_empty_pdf_is_handed_over(tmp_path):
     assert "no readable text" in out.handover.reason
 
 
+@pytest.mark.skipif(__import__("importlib").util.find_spec("rapidocr_onnxruntime") is None, reason="the OCR engine is not installed")
 def test_a_scanned_pdf_with_nothing_to_read_hands_over_asking_for_a_clearer_scan(tmp_path):
     import io
     from reportlab.pdfgen import canvas

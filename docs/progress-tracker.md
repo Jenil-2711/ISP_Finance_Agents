@@ -200,7 +200,7 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [ ] Gates G6 and G7: every screen on the live model; the demo end to end in 8 minutes or less
 
 ## Tue 22 Dec: buffer, close, freeze (hard deadline 18:00)
-- [ ] Make `test_a_scanned_pdf_with_nothing_to_read_hands_over_asking_for_a_clearer_scan` skip when the OCR engine is not installed (it fails on a fresh install without the `ocr` extra)
+- [x] `test_a_scanned_pdf_with_nothing_to_read_hands_over_asking_for_a_clearer_scan` skips when the OCR engine is not installed: done 20 Dec (full suite green: 1,359 passed, 12 skipped)
 - [ ] Security review, prompt-injection review, secret scan; masking confirmed everywhere
 - [ ] Fresh-clone install test on a clean machine, from the README only
 - [ ] Full regression: pytest, `scripts/test_each_skill.py`, dataset v1 and v1.1 checksums, the three `scripts/check_*.js` browser checks
