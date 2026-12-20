@@ -1,4 +1,4 @@
-"""Reading a scanned sanction letter (photos or a scanned PDF): images in, letter text out, on this computer only (D-059).
+"""Reading a scanned sanction letter (photos or a scanned PDF): images in, letter text out, on this computer only (D-060).
 
 The image never leaves the computer. RapidOCR, an offline engine whose models ship inside the package, reads it locally; only the text
 goes on, through the same masking, screening and citation checks as a text-based PDF. The engine is an optional extra
@@ -43,7 +43,7 @@ def _engine():
         except ImportError as exc:
             raise HandOverNeeded("reading scanned letters needs the OCR engine, which is not installed on this computer", SKILL,
                                  'install it with pip install -e ".[ocr]", or upload a text-based PDF') from exc
-        _ENGINE = RapidOCR()  # the default settings: measured best on the sample scans (D-059)
+        _ENGINE = RapidOCR()  # the default settings: measured best on the sample scans (D-060)
     return _ENGINE
 
 

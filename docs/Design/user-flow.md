@@ -31,7 +31,7 @@ flowchart LR
 
 ## Step by step
 
-1. **Enter the loan.** The borrower uploads the sanction letter (screen 9): a PDF, or photos of its pages, or a scanned PDF, read by OCR on their own computer (D-059). Personal data is hidden, hidden instructions are screened, and the reader reports 16 fields, each found, uncertain (with the reason) or missing.
+1. **Enter the loan.** The borrower uploads the sanction letter (screen 9): a PDF, or photos of its pages, or a scanned PDF, read by OCR on their own computer (D-060). Personal data is hidden, hidden instructions are screened, and the reader reports 16 fields, each found, uncertain (with the reason) or missing.
 2. **Confirm.** The borrower edits, fills in or checks each field. The engine's checks re-run after every change. Confirm stays off until every field is settled and valid. Cancel discards the loan. Nothing is calculated before confirmation.
 3. **An event arrives.** The event simulator (screen 3) or the Monitor starts a case with one of six event types: `letter_uploaded`, `rate_change`, `income_change`, `bonus`, `new_offer`, `borrower_question`.
 4. **The agents work.** The route is chosen by the agents inside limits that code enforces (decision D-039). The live trace (screen 4) shows each step, the tool called and the cost.

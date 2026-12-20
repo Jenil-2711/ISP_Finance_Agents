@@ -1,4 +1,4 @@
-"""Ticket 08 (D-059): scanned letters, photos and scanned PDFs, read by OCR on this computer.
+"""Ticket 08 (D-060): scanned letters, photos and scanned PDFs, read by OCR on this computer.
 
 The clean-up rules are tested on their own; everything else reads real pictures made in code (`scans.py`) with the local OCR engine,
 and is skipped where the engine is not installed. The full sweep over all 60 letters is `python -m loanpilot.agents.document_reader.scan_eval`.

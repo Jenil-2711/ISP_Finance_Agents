@@ -177,7 +177,7 @@ class Letter:
 
 def letter_text(source: "Letter | Path | bytes | str | list[bytes] | tuple[bytes, ...]") -> Letter:
     """Read a letter: text given as a string, a text PDF, a scanned PDF, one photo (JPG or PNG), or several photos of its pages
-    (a list, in order). Raises HandOverNeeded for anything it cannot read reliably; never guesses (D-059)."""
+    (a list, in order). Raises HandOverNeeded for anything it cannot read reliably; never guesses (D-060)."""
     from . import ocr
 
     if isinstance(source, Letter):

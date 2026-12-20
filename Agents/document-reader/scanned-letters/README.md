@@ -1,6 +1,6 @@
 # Document Reader 1.1: scanned letters read by OCR
 
-**Date:** 20 December 2026 (Day 10) · **Ticket:** [08](../tickets/08-scanned-letters.md) · **Decision:** D-059 in the [decisions log](../../../project-evolution/decisions.md) (supersedes D-034, "text-based PDFs only") · **Evolution entry:** [024](../../../project-evolution/024-scanned-letters-ocr.md) · **Status:** done
+**Date:** 20 December 2026 (Day 10) · **Ticket:** [08](../tickets/08-scanned-letters.md) · **Decision:** D-060 in the [decisions log](../../../project-evolution/decisions.md) (supersedes D-034, "text-based PDFs only") · **Evolution entry:** [025](../../../project-evolution/025-scanned-letters-ocr.md) · **Status:** done
 
 Until now the Document Reader read only PDFs with a text layer and politely refused a scan. Now the borrower can also give **a photo of the letter (JPG or PNG), up to 5 photos of its pages in order, or a scanned PDF**. The pictures are read by OCR **on this computer**, and then the letter goes through exactly the same steps as a text PDF.
 
@@ -91,6 +91,7 @@ Also changed because of this work: the old test "a scanned image is refused poli
 | Tests (48) | `tests/agents/document_reader/test_ocr.py`; `test_reader.py` (one test updated) |
 | Browser check | `scripts/check_screens.js` (a scan demo and a real two-photo upload) |
 | The install extra | `pyproject.toml`: `ocr = ["rapidocr-onnxruntime>=1.2.3"]` |
+| The master rule book, aligned (D-059 said scans were out of scope) | `rulebook/AGENT-RULEBOOK.md`: the out-of-scope line in Part 9, 10.1 Document Reader (job, hand-overs, a rule for a scan's text), Part 11 (stop and hand over) |
 
 ## Run and test it
 

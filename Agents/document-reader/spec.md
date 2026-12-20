@@ -1,6 +1,6 @@
 # Spec: Document Reader (agent 1), version 1
 
-Status: ready-for-agent. Version 1.1 (20 Dec 2026, ticket 08, D-059): scanned letters (photos and scanned PDFs) are read by OCR on this computer.
+Status: ready-for-agent. Version 1.1 (20 Dec 2026, ticket 08, D-060): scanned letters (photos and scanned PDFs) are read by OCR on this computer.
 Vocabulary: see `GLOSSARY.md`. Decisions: see `docs/adr/0001-never-assume-a-missing-value.md`.
 Prototype: `Agents/document-reader/prototype/` (version B, "paper beside", was chosen).
 
@@ -53,7 +53,7 @@ The borrower gives the **Document Reader** one sanction letter: a PDF, or (versi
 - **Confirmation** is a small state machine: drafted → needs you → settled → confirmed, or cancelled. Every edit re-runs the engine's checks. Only a valid, fully settled record can be confirmed. Changed fields are recorded with the reason.
 - The confirmation screen is **version B** from the prototype: the letter on the left with proof sentences highlighted, the details on the right, status colours, Confirm disabled until settled, a Cancel that discards the loan.
 - Sample letters: text-based PDF sanction letters for the 60 loans that have a letter in dataset v1, generated from the data with a fixed seed and checksums, in a new dataset v1.1 that changes no v1 file. A set of difficult letters is added.
-- **Scanned letters (version 1.1, D-059):** a photo (JPG or PNG), up to 5 photos of one letter's pages, or a PDF with no text layer is read by RapidOCR on this computer (offline; the picture never leaves it). The text is cleaned by fixed rules that only undo known OCR slips and never add content, then goes through exactly the same steps as a text PDF; a value is `found` only when a quoted line of that text supports it. On a scan, whatever follows a personal label (PAN, Aadhaar, account, mobile, phone, email, address) is also hidden, because OCR can change a PAN's shape. The screen says the letter was read from a scan and asks the person to check every value. A blank, unreadable or too-unclear picture (mean confidence below 0.60), more than 5 pages, a PDF mixed with photos, or a missing OCR engine hands over.
+- **Scanned letters (version 1.1, D-060):** a photo (JPG or PNG), up to 5 photos of one letter's pages, or a PDF with no text layer is read by RapidOCR on this computer (offline; the picture never leaves it). The text is cleaned by fixed rules that only undo known OCR slips and never add content, then goes through exactly the same steps as a text PDF; a value is `found` only when a quoted line of that text supports it. On a scan, whatever follows a personal label (PAN, Aadhaar, account, mobile, phone, email, address) is also hidden, because OCR can change a PAN's shape. The screen says the letter was read from a scan and asks the person to check every value. A blank, unreadable or too-unclear picture (mean confidence below 0.60), more than 5 pages, a PDF mixed with photos, or a missing OCR engine hands over.
 - The reader reuses existing engine pieces: the loan validation checks, the personal-data masker, the hidden-instruction screen, hand-over, retry, and the run log.
 
 ## Testing Decisions

@@ -1,6 +1,6 @@
 # 08: Read scanned letters (photos and scanned PDFs)
 
-**What to build:** The Document Reader also reads a sanction letter given as photos (JPG or PNG, up to 5 pages, in order) or as a scanned PDF. The pictures are read by OCR on this computer (RapidOCR, offline); the text then goes through the same masking, screening, citation checks and engine checks as a text PDF (D-059).
+**What to build:** The Document Reader also reads a sanction letter given as photos (JPG or PNG, up to 5 pages, in order) or as a scanned PDF. The pictures are read by OCR on this computer (RapidOCR, offline); the text then goes through the same masking, screening, citation checks and engine checks as a text PDF (D-060).
 
 **Blocked by:** 02, 04, 06
 

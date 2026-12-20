@@ -17,7 +17,7 @@ Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started. La
 | L1 | Schedule (skill 09), refinance alert code (skill 19), chart data, case state machine, DC06 decision, skill map | [x] |
 | L2 | Model interface and fake client, tool registry, safe run loop, 25 tools, skill loader, routing (D-039) | [x] |
 | MCP | MCP server, read-only tools, output gates, least-power tool lists, untrusted-text screening, server card, `.claude/settings.json` | [x] |
-| L3 | 60 sample letters (dataset v1.1), difficult and adversarial letters (307 cases), PDF extraction, reader, confirmation flow, scanned images refused (since 20 Dec read by OCR instead, D-059) | [x] |
+| L3 | 60 sample letters (dataset v1.1), difficult and adversarial letters (307 cases), PDF extraction, reader, confirmation flow, scanned images refused (since 20 Dec read by OCR instead, D-060) | [x] |
 | L3 | Accuracy: 960 of 960 fields, 307 of 307 difficult letters (scripted reader); confirmation screen with nine screenshots; independent review (10 findings fixed) | [x] |
 | L4 | 4.1 Role cards for all five agents | [x] |
 | L6 | 6.12 Upload and confirm screen (screen 9); hand-over states for agent 1 | [x] |

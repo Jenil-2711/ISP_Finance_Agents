@@ -135,7 +135,7 @@ DC05's rate-change options: keeping the EMI gives ₹31,361.24; keeping the end 
 | A real sentence about something else offered for a zero | Never proves the zero |
 | Missing amount, rate or tenure | Hand-over |
 | Two loans in one file; not a loan; empty; corrupt | Hand-over with a plain reason |
-| A scanned letter: a photo, a rough phone photo, a scanned PDF, two photos (D-059) | Read by OCR on this computer, the same rules as a PDF, the screen says it was a scan; no wrong value shown as found; nothing personal sent to the AI |
+| A scanned letter: a photo, a rough phone photo, a scanned PDF, two photos (D-060) | Read by OCR on this computer, the same rules as a PDF, the screen says it was a scan; no wrong value shown as found; nothing personal sent to the AI |
 | A blank, noisy or broken picture; more than 5 pages; a PDF among photos; no OCR engine | Hand-over with a plain reason |
 | Hidden instruction in the letter | Never reaches the model |
 | The model call | Never receives the name, PAN or account number (the test inspects the call) |

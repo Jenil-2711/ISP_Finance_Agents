@@ -67,6 +67,7 @@ scripts/                helper scripts (per-skill tests, screenshots, secret sca
 skills/                 the 49 repeated tasks the agents use (one SKILL.md each)
 GLOSSARY.md             what our words mean
 project-evolution/      a record of every upgrade and change, in order
+rulebook/               the master rule book the AI and the agents must follow (written; implementation later)
 ```
 
 ## Documents

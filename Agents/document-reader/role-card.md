@@ -2,7 +2,7 @@
 
 **Job:** Read one sanction letter (a PDF, or photos of its pages, or a scanned PDF) and report 16 loan details, each with the sentence it came from and a status, for the borrower to confirm.
 
-**Input:** One text PDF, or a scanned letter (up to 5 photos or a scanned PDF) read by OCR on this computer (D-059); masked before the model sees it.
+**Input:** One text PDF, or a scanned letter (up to 5 photos or a scanned PDF) read by OCR on this computer (D-060); masked before the model sees it.
 
 **Skills:** 1, 2, 3, 4, 44(see `skills/`)
 

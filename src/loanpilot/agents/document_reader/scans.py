@@ -1,4 +1,4 @@
-"""Scanned versions of the sample letters, made in code for the tests and the accuracy report (D-059); dataset v1.1 stays as it is.
+"""Scanned versions of the sample letters, made in code for the tests and the accuracy report (D-060); dataset v1.1 stays as it is.
 
 Each letter's own text is drawn on an A4 page at 300 dots per inch in 12-point type, then made to look scanned: tilted, blurred,
 speckled and saved as a JPEG. Two qualities: "clean" (a flat office scan) and "rough" (a tilted, blurry, speckled phone photo).

@@ -33,7 +33,7 @@ Terms are as defined in [GLOSSARY.md](../../GLOSSARY.md).
 
 **May:** quote the exact sentence for every value; mark a field uncertain and say why; say what is missing.
 **Never:** calculate; fill a missing field (ADR 0001); recommend or decide; see a name, PAN or account number.
-**Stops and hands over when:** not a loan document, unreadable, empty or corrupt, a picture too unclear to read (or no OCR engine), more than 5 pages, two loans, amount, rate or tenure missing, hidden instruction. Scanned letters (photos, scanned PDFs) are read by OCR on this computer (D-059).
+**Stops and hands over when:** not a loan document, unreadable, empty or corrupt, a picture too unclear to read (or no OCR engine), more than 5 pages, two loans, amount, rate or tenure missing, hidden instruction. Scanned letters (photos, scanned PDFs) are read by OCR on this computer (D-060).
 
 **Screen:** `webapp.py` (FastAPI) and the page `screens/confirm.html` (every screen's code lives in `src/loanpilot/screens/`). Run with `uvicorn loanpilot.agents.document_reader.webapp:app --port 8765`. With no `ANTHROPIC_API_KEY` it uses the scripted demo reader (`offline_reader.py`) and says so on screen.
 

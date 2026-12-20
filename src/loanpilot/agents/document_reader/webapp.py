@@ -74,7 +74,7 @@ def view(session: str) -> dict:
 def start(source, blur=()) -> JSONResponse:
     run_id = uuid.uuid4().hex[:8]
     try:
-        letter = letter_text(source)  # a text PDF, a scanned PDF or photos (OCR on this computer, D-059); read once
+        letter = letter_text(source)  # a text PDF, a scanned PDF or photos (OCR on this computer, D-060); read once
     except HandOverNeeded as err:
         return JSONResponse({"handover": {"reason": err.reason, "needed": err.needed}})
     text = letter.text

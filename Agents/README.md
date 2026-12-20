@@ -42,7 +42,7 @@ Every agent folder in `Agents/<agent-slug>/` has the same parts, taken from the 
 | `roast-room/`, `reflection/` | yes | no | no | no | no |
 | A later version's own folder (what it adds, its report, bugs fixed, screenshots) | `scanned-letters/` (1.1, OCR) | no | no | no | no |
 
-`roast-room/` and `reflection/` were the submission tasks for the first agent only; they are not part of the standard folder (decided 18 Dec 2026). A later version of an agent gets its own subfolder, named for what it adds, as `document-reader/scanned-letters/` (20 Dec 2026, D-059).
+`roast-room/` and `reflection/` were the submission tasks for the first agent only; they are not part of the standard folder (decided 18 Dec 2026). A later version of an agent gets its own subfolder, named for what it adds, as `document-reader/scanned-letters/` (20 Dec 2026, D-060).
 
 | Code and tests | Where |
 |---|---|

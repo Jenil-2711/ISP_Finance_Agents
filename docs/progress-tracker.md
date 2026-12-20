@@ -134,7 +134,7 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [x] 8 new tests (1,247 in all); browser checks: `check_screens.js` 100/100 (screen 12 added), `check_case_screens.js` 1,582/1,582 (the estimate label added), `check_demo_cases.js` 535/535 (screenshots refreshed)
 
 ## Scanned letters read by OCR (20 Dec, ticket 08)
-- [x] **The Document Reader reads scanned letters** (D-059, superseding D-034): a photo (JPG or PNG), up to 5 photos of one letter's pages, or a scanned PDF, read by RapidOCR on this computer (offline; the optional `ocr` extra). The OCR text is cleaned by fixed rules that only undo known slips, then follows the same rules as a text PDF; the screen says it was a scan and asks the person to check every value. On a scan, values after personal labels are masked too, so a misread PAN is still hidden
+- [x] **The Document Reader reads scanned letters** (D-060, superseding D-034): a photo (JPG or PNG), up to 5 photos of one letter's pages, or a scanned PDF, read by RapidOCR on this computer (offline; the optional `ocr` extra). The OCR text is cleaned by fixed rules that only undo known slips, then follows the same rules as a text PDF; the screen says it was a scan and asks the person to check every value. On a scan, values after personal labels are masked too, so a misread PAN is still hidden
 - [x] Upload screen: a PDF or several photos; "Reading…" while it reads; a "Read from a scan" banner; two new hard cases (a scanned photo, a rough phone photo); `/api/read` takes a photo, `/api/read-pages` takes several
 - [x] Scan accuracy ([scanned-letters/](../Agents/document-reader/scanned-letters/README.md)): clean scans 936 of 944 fields found and right (one letter handed over: the OCR lost its rate line), rough phone photos 957 of 960, scanned PDFs 159 of 160, two-page photos 160 of 160; **no wrong value shown as found; nothing personal sent to the AI**; 8 of 8 difficult scans handed over. Text PDFs unchanged (960 of 960)
 - [x] 48 new tests (`test_ocr.py`); browser check `check_screens.js` 106/106 (a scan demo and a real two-photo upload added)
@@ -145,7 +145,7 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [x] 3.5 PDF text extraction; 3.6 reader with masking, screening, citations and the engine's checks
 - [x] 3.7 Confirmation flow (edit, check, cancel, confirm; every change recorded)
 - [x] 3.8 Accuracy: 960 of 960 fields on 60 letters, 307 of 307 difficult letters (scripted demo reader)
-- [x] 3.9 Scanned images refused politely (superseded on 20 Dec: scanned letters are now read by OCR, D-059)
+- [x] 3.9 Scanned images refused politely (superseded on 20 Dec: scanned letters are now read by OCR, D-060)
 - [x] Confirmation screen (version B) as a web app, nine screenshots of its states
 - [x] Independent review: 10 findings, all fixed with tests
 
@@ -206,5 +206,13 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [ ] Re-run the Document Reader accuracy report with the live AI
 - [ ] 4.6 Recorded live-model checks on the 8 demo cases
 
+## Agent rule book: implementation (later, not started)
+The master rule book for the AI and the agents is in [rulebook/AGENT-RULEBOOK.md](../rulebook/AGENT-RULEBOOK.md) (D-059). It is written but not wired in. To do later:
+- [ ] Put the core block (the rule book's appendix) at the top of every agent's system prompt (Document Reader, Refinance Monitor, Scenario, Planner, Explainer)
+- [ ] Check each agent's section (Part 10) against its role card and its code; fix any difference
+- [ ] Back with code and tests the rules the prompt alone cannot guarantee: screen the person's free text for hidden instructions (Part 3); a prepay-or-invest recommendation that can say investing came out ahead (Part 8.5); one shared daily cost total for every agent, the Document Reader included; person-given values shown back before reuse (Part 4.6); calm-tone and judging phrases added to the forbidden list (Part 9); distress and out-of-scope handling (Part 9.1)
+- [ ] A test for every rule the code enforces, which fails when the rule is removed
+- [ ] Re-run the eight demo cases and the accuracy sweeps after the change
+
 ## Later, after the Expo
-- [ ] Real lender data; the employer pilot (scanned letters done 20 Dec, D-059)
+- [ ] Real lender data; the employer pilot (scanned letters done 20 Dec, D-060)

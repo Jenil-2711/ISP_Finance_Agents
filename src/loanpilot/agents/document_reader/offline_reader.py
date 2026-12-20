@@ -3,7 +3,7 @@
 It lets the whole Document Reader run offline and deterministically (tests, and the demo when no
 live AI is connected). It sees only what the real model would see: the masked letter text.
 It is NOT the AI: the screen says "demo reader" whenever this is in use.
-Its patterns allow a missing space and a missing full stop, so it also reads the text of a scanned letter (OCR glues words: D-059);
+Its patterns allow a missing space and a missing full stop, so it also reads the text of a scanned letter (OCR glues words: D-060);
 on a text-based PDF it reads exactly what it read before.
 """
 

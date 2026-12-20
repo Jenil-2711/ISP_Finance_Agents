@@ -1,4 +1,4 @@
-"""Accuracy of the Document Reader on scanned letters (ticket 08, D-059): every sample letter as a clean scan and as a rough photo.
+"""Accuracy of the Document Reader on scanned letters (ticket 08, D-060): every sample letter as a clean scan and as a rough photo.
 
 Each of the 60 letters is drawn as a picture in code (`scans.py`), read by the local OCR engine, and goes through the whole reader:
 masking, screening, the demo reader, the citation checks and the engine's loan checks. Some letters are also tried as a scanned PDF

@@ -1,6 +1,6 @@
 # Agent 1: Document Reader
 
-The borrower gives it one sanction letter: a PDF, or photos of its pages, or a scanned PDF (read by OCR on this computer: the picture never leaves it, D-059). It hides personal data, reads out 16 loan details, and shows each with the exact sentence it came from and a status: **found**, **uncertain** or **missing**. It never calculates, never guesses and never assumes a missing value, not even zero ([ADR 0001](../../docs/adr/0001-never-assume-a-missing-value.md)). The borrower checks, edits or fills in each field and confirms. Nothing is used until they do.
+The borrower gives it one sanction letter: a PDF, or photos of its pages, or a scanned PDF (read by OCR on this computer: the picture never leaves it, D-060). It hides personal data, reads out 16 loan details, and shows each with the exact sentence it came from and a status: **found**, **uncertain** or **missing**. It never calculates, never guesses and never assumes a missing value, not even zero ([ADR 0001](../../docs/adr/0001-never-assume-a-missing-value.md)). The borrower checks, edits or fills in each field and confirms. Nothing is used until they do.
 
 ## What is in this folder
 
@@ -11,7 +11,7 @@ The borrower gives it one sanction letter: a PDF, or photos of its pages, or a s
 | [prototype/](prototype/) | The throwaway prototype: three versions of the confirmation screen (we chose B, "paper beside the details") |
 | [screenshots/](screenshots/) | Nine screenshots of the first version, one per state |
 | [reports/accuracy-report.md](reports/accuracy-report.md) | 60 clean letters (960 of 960 fields) and 307 difficult letters, measured with the scripted demo reader |
-| [scanned-letters/](scanned-letters/README.md) | Version 1.1, scanned letters read by OCR (ticket 08, D-059): what was built, the [accuracy report](scanned-letters/accuracy-report.md), the bugs found and fixed, screenshots |
+| [scanned-letters/](scanned-letters/README.md) | Version 1.1, scanned letters read by OCR (ticket 08, D-060): what was built, the [accuracy report](scanned-letters/accuracy-report.md), the bugs found and fixed, screenshots |
 | [reports/review.md](reports/review.md) | The independent review: 10 findings, all fixed |
 | [reports/retro.md](reports/retro.md) | The look-back on how we built it |
 | [roast-room/](roast-room/README.md) | The Roast Room session: should we build it in a way that sells? Verdict: GO WITH CONDITIONS, Option B |

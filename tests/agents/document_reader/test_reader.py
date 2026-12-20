@@ -210,7 +210,7 @@ def test_a_scanned_pdf_with_nothing_to_read_hands_over_asking_for_a_clearer_scan
     c.showPage()
     c.save()
     out, _, _ = run_outcome(tmp_path, buf.getvalue(), script=[])
-    assert "no readable text was found in the picture" in out.handover.reason  # the blank page was read by OCR (D-059), not refused
+    assert "no readable text was found in the picture" in out.handover.reason  # the blank page was read by OCR (D-060), not refused
     assert "clearer photo or scan" in out.handover.note
 
 
