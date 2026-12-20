@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LoanPilot: one-pager</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #222; font-size: 9.6pt; line-height: 1.3; }
+  .page { width: 210mm; height: 297mm; padding: 11mm 13mm 9mm; display: flex; flex-direction: column; background: #fff; }
+  h1 { font-family: Cambria, Georgia, serif; color: #7a1717; font-size: 30pt; margin: 0; line-height: 1; }
+  .tag { font-family: Cambria, Georgia, serif; font-size: 13pt; color: #444; margin: 3mm 0 1mm; }
+  .sub { color: #666; font-size: 9.5pt; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; }
+  .qr { text-align: center; font-size: 8pt; color: #555; width: 34mm; }
+  .qr img { width: 30mm; height: 30mm; display: block; margin: 0 auto 1mm; }
+  h2 { font-size: 10pt; letter-spacing: .06em; text-transform: uppercase; color: #a8862e; margin: 0 0 2mm; }
+  .problem { background: #7a1717; color: #fff; border-radius: 3mm; padding: 3mm 5mm; margin: 4mm 0 3.5mm; display: flex; gap: 6mm; align-items: center; }
+  .problem .big { font-family: Cambria, Georgia, serif; font-size: 26pt; line-height: 1; white-space: nowrap; }
+  .problem p { margin: 0; }
+  .flow { display: flex; gap: 1.5mm; align-items: stretch; margin: 1mm 0 2mm; }
+  .step { flex: 1; border: 0.3mm solid #d9c9c9; border-radius: 2mm; padding: 2mm; font-size: 8pt; background: #faf6f6; }
+  .step b { display: block; color: #7a1717; font-size: 9.5pt; margin-bottom: .5mm; }
+  .step.person { background: #fff4dc; border-color: #e6cf94; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .card { border-radius: 2.5mm; padding: 3mm 4mm; background: #f6f2f2; }
+  ul { margin: 0; padding-left: 4.5mm; }
+  li { margin: 0 0 0.7mm; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.5mm; margin: 3mm 0; }
+  .stat { border-radius: 2mm; background: #fff; border: 0.3mm solid #e2d6d6; padding: 2.5mm; }
+  .stat .n { font-family: Cambria, Georgia, serif; font-size: 17pt; color: #7a1717; line-height: 1.05; }
+  .stat .l { font-size: 8.3pt; color: #444; }
+  .principle { text-align: center; font-family: Cambria, Georgia, serif; font-size: 14pt; color: #7a1717; margin: 2mm 0 2.5mm; }
+  footer { margin-top: auto; border-top: 0.3mm solid #ddd; padding-top: 2.5mm; display: flex; justify-content: space-between; font-size: 8.5pt; color: #555; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>LoanPilot</h1>
+      <div class="tag">Plans your loan, re-plans it when life changes, and tells you when switching lenders really saves money.</div>
+      <div class="sub">Reimagining Finance with Agentic AI · Ahmedabad University · Expo, 24 December 2026</div>
+    </div>
+    <div class="qr"><img src="qr-repository.svg" alt="QR code to the LoanPilot repository on GitHub">Scan for the code, the tests and every decision</div>
+  </header>
+
+  <div class="problem">
+    <div class="big">₹7.3 lakh</div>
+    <p>more interest and 17 more months on a ₹50 lakh home loan, from one 0.50% rate rise in December 2026, if the EMI stays the same. 2.29 crore home loans in India face every rate change, and most borrowers never re-plan or check whether switching pays.</p>
+  </div>
+
+  <h2>How it works: one job per agent, every number from tested code</h2>
+  <div class="flow">
+    <div class="step"><b>Document Reader</b>reads your sanction letter (PDF or photos)</div>
+    <div class="step person"><b>You</b>confirm the loan details</div>
+    <div class="step"><b>Refinance Monitor</b>notices a rate change, real rate news or a better offer</div>
+    <div class="step"><b>Scenario</b>has the engine price every option</div>
+    <div class="step"><b>Planner</b>picks the engine's best option</div>
+    <div class="step"><b>Explainer</b>explains it in plain words</div>
+    <div class="step person"><b>You</b>approve, change or reject</div>
+  </div>
+
+  <div class="principle">The AI reasons, code enforces, humans decide.</div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Why you can trust a figure</h2>
+      <ul>
+        <li>Every number comes from the <b>calculation engine</b> (tested code), never from the AI.</li>
+        <li>The AI writes sentences with blanks; <b>code fills each figure</b> and refuses any number the AI types.</li>
+        <li>A <b>missing value is never assumed</b>: LoanPilot asks you.</li>
+        <li>Names, PAN and account numbers are <b>hidden before any AI reads</b> anything.</li>
+        <li>Hidden instructions in a letter or an article are <b>stopped</b>.</li>
+        <li>It <b>cannot move money</b>, apply for or switch a loan. Any doubt hands over to you.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>New: the news search engine</h2>
+      <ul>
+        <li>Every 15 minutes it reads <b>29 real sources</b>: RBI, the Finance Ministry, bank rate pages, ET, Mint and others.</li>
+        <li>Matched to your <b>loan type</b>: car-loan news for a car loan, home-loan news for a home loan.</li>
+        <li>The AI quotes each number's <b>exact sentence</b>; code checks it; the engine applies it at your next reset.</li>
+        <li>You get a banner and decide. The news is real; the loans in this demo are made up.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="n">960 / 960</div><div class="l">loan-letter fields read right on 60 sample letters</div></div>
+    <div class="stat"><div class="n">21,302</div><div class="l">figures in explanations, none differing from the engine</div></div>
+    <div class="stat"><div class="n">1,483</div><div class="l">loans run through the whole app: 0 crashes</div></div>
+    <div class="stat"><div class="n">1,359</div><div class="l">automated tests passing</div></div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Example answers from the demo</h2>
+      <ul>
+        <li><b>Switch:</b> saves ₹7,91,344.70 after ₹49,700 of switching costs; break-even in month 15.</li>
+        <li><b>Stay:</b> only 11 months left, so switching does not pay.</li>
+        <li><b>Rate hike:</b> your loan really has 171 months left, not 162.</li>
+        <li><b>Rules:</b> a business loan's 3.5% charges break RBI rule R5.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Honest limits</h2>
+      <ul>
+        <li>Borrowers, loans and lenders are synthetic; RBI rates and the news are real.</li>
+        <li>Accuracy measured with a scripted stand-in for the AI; the live AI is Gemini's free tier.</li>
+        <li>GST at 18% rests on secondary sources.</li>
+        <li>Educational project, not financial advice: confirm any switch with your bank.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    <span>Team: Jenil Charadva (AU2440278) · Jay Patel (AU2440269)</span>
+    <span>github.com/Jenil-2711/ISP_Finance_Agents</span>
+  </footer>
+</div>
+</body>
+</html>

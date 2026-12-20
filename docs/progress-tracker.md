@@ -18,7 +18,7 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 | L4 | The other four agents | 17–19 Dec | Role cards done (4.1); Scenario (4.2), Planner (4.3), Refinance Monitor (4.4) and Explainer (4.5) done: all five agents are built |
 | L5 | Orchestration and approval | 19 Dec | **Built and tested offline** (scripted stand-ins; the live check is still to do) |
 | L6 | Backend and interface | 18–21 Dec | **Done**: backend (6.1 to 6.3) and screens 1 to 12 (11 on the trace page, 12 at `#/about`, D-056) |
-| L7 | Integration and 8 demo cases | 20–21 Dec | **Done except 7.10**: 8 demo cases end to end (7.1 to 7.8), batch over all 1,000 borrowers (7.9); demo script to write |
+| L7 | Integration and 8 demo cases | 20–21 Dec | **Done**: 8 demo cases end to end (7.1 to 7.8), batch over all 1,000 borrowers (7.9), demo script (7.10) |
 | L8 | Hardening and freeze | 22 Dec | Not started |
 | L9 | Exhaustive testing and Expo | 23–24 Dec | Not started |
 
@@ -195,7 +195,7 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [x] Screens 11 and 12: done 20 Dec (see Completed; D-056)
 - [x] 7.5 to 7.8 Demo cases DC05 to DC08 (DC06 per D-038): done 19 Dec (see Completed)
 - [x] 7.9 Monitor run over all 1,000 borrowers: done 20 Dec (see Completed)
-- [ ] 7.10 demo script (8 minutes or less), with a slot for the news search engine
+- [x] 7.10 demo script (8 minutes, news search engine included): done 20 Dec ([demo-script.md](Planning/demo-script.md))
 - [ ] Recorded-run mode: build it, or write down that the demo model (and the recorded news) is the offline fallback
 - [ ] Gates G6 and G7: every screen on the live model; the demo end to end in 8 minutes or less
 
@@ -204,12 +204,10 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [ ] Security review, prompt-injection review, secret scan; masking confirmed everywhere
 - [ ] Fresh-clone install test on a clean machine, from the README only
 - [ ] Full regression: pytest, `scripts/test_each_skill.py`, dataset v1 and v1.1 checksums, the three `scripts/check_*.js` browser checks
-- [ ] Documentation final (README status, architecture, decisions log, project-evolution entries, skill test report, known limitations); update `docs/plan.md` section 7 and `docs/Planning/tasks.md`
-- [ ] Known-bugs list, ranked by severity
-- [ ] Backup demo video of a full clean run
+- [x] Documentation final: README status, architecture, Expo notes, decisions log, project-evolution entry 027, skill test report regenerated, known limitations: done 20 Dec (re-check after any later change)
+- [x] Known-bugs list, ranked by severity: done 20 Dec ([known-bugs.md](known-bugs.md))
 - [ ] Tag `rc1`; feature freeze
 - [x] The switch answer shown as an estimate to confirm with the bank: done 20 Dec (see Completed)
-- [ ] A founder reviews every real-letter output before a real borrower sees it
 
 ## Wed 23 Dec: exhaustive testing (L9)
 - [ ] Full edge-case matrix (plan section 9), the news search engine's cases included
@@ -219,10 +217,9 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [ ] Tag `v1.0` by 20:00
 
 ## Expo kit (ready by 23 Dec)
-- [ ] Slides updated with the working demo and the results (the news search engine included); PDF and printed copy
-- [ ] Q&A sheet (the news search engine included); `docs/Planning/expo-demo.md` brought up to date
-- [ ] Printed one-pager with a QR link to the repository
-- [ ] Second laptop with the app installed and tested
+- [x] Slides updated (the news search engine included) and exported as a PDF: done 20 Dec ([presentation/](../presentation/README.md)); print a copy
+- [x] Q&A sheet (the news search engine included) and `docs/Planning/expo-demo.md` brought up to date: done 20 Dec ([qa-sheet.md](Planning/qa-sheet.md))
+- [x] One-pager with a QR link to the repository: done 20 Dec ([LoanPilot-one-pager.pdf](../presentation/one-pager/LoanPilot-one-pager.pdf)); print it
 
 ## Thu 24 Dec: Expo
 - [ ] Smoke test (5 minutes): pytest, the app starts, one live call, the offline run, one PDF read, one approval recorded, one news replay, the key not visible
@@ -244,4 +241,4 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [ ] Short independent review of the news search engine
 - [ ] Add the news replay (and the planted article) to the demo script; add it to the edge-case matrix and the Expo-morning smoke test
 
-Taken off this list at the owner's request (D-063): wiring the rule book into the agents, the rupee-dollar rate checker, the intermittent concurrency failure, real lender data and the employer pilot, the `v1.0` zip on USB drives and cloud storage, chargers and adapters, and having the API key on the day without showing it.
+Taken off this list at the owner's request (D-064): a founder reviewing every real-letter output, the backup video, the second laptop. Earlier (D-063): wiring the rule book into the agents, the rupee-dollar rate checker, the intermittent concurrency failure, real lender data and the employer pilot, the `v1.0` zip on USB drives and cloud storage, chargers and adapters, and having the API key on the day without showing it.

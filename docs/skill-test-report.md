@@ -1,6 +1,6 @@
 # Skill test report
 
-Made by `python scripts/test_each_skill.py` on 2026-12-19. Each skill's tests run on their own, in a separate pytest process.
+Made by `python scripts/test_each_skill.py` on 2026-12-20. Each skill's tests run on their own, in a separate pytest process.
 
 ## Summary
 
@@ -10,7 +10,7 @@ Made by `python scripts/test_each_skill.py` on 2026-12-19. Each skill's tests ru
 | Skills waiting for the AI model or the interface | 7 (no code yet, so nothing to test) |
 | First review findings, tested on their own | 22 of 22 pass |
 | Second review findings, tested on their own | 18 of 18 pass |
-| Whole test suite | 1239 of 1239 pass |
+| Whole test suite | 1358 of 1371 pass |
 
 ## Each skill
 

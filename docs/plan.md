@@ -363,9 +363,7 @@ Tick each item in the tracking board. An item is only ticked when its check pass
 
 ### Expo and backups
 - [ ] Slides updated with the working demo and the results
-- [ ] Backup demo video (full run)
 - [ ] Recorded-run mode (the app replays a saved run with no internet)
-- [ ] Second laptop with the app installed and tested
 - [ ] Printed one-pager; business-card-sized QR link to the repository
 
 ## 8. Buffer and contingency
