@@ -196,7 +196,6 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [x] 7.5 to 7.8 Demo cases DC05 to DC08 (DC06 per D-038): done 19 Dec (see Completed)
 - [x] 7.9 Monitor run over all 1,000 borrowers: done 20 Dec (see Completed)
 - [x] 7.10 demo script (8 minutes, news search engine included): done 20 Dec ([demo-script.md](Planning/demo-script.md))
-- [ ] Recorded-run mode: build it, or write down that the demo model (and the recorded news) is the offline fallback
 - [ ] Gates G6 and G7: every screen on the live model; the demo end to end in 8 minutes or less
 
 ## Tue 22 Dec: buffer, close, freeze (hard deadline 18:00)

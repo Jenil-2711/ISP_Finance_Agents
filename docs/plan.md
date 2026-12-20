@@ -363,7 +363,6 @@ Tick each item in the tracking board. An item is only ticked when its check pass
 
 ### Expo and backups
 - [ ] Slides updated with the working demo and the results
-- [ ] Recorded-run mode (the app replays a saved run with no internet)
 - [ ] Printed one-pager; business-card-sized QR link to the repository
 
 ## 8. Buffer and contingency
@@ -390,11 +389,11 @@ Rules for the whole plan:
 | 4 | Charts beyond balance, break-even and scenarios | Fewer visuals |
 | 5 | Live upload of a letter in the demo: show a pre-extracted letter | Reader still built and tested |
 | 6 | Streaming of the agent trace: show it after the run | Less dramatic |
-| 7 | DC06 and DC08 as live cases: show from the recorded run | Cases still pass tests |
+| 7 | DC06 and DC08 as live cases: show them on the demo model | Cases still pass tests |
 | | **Never cut:** the engine and rules, privacy masking, the number checker, human approval, hand-over, the 8 cases in at least recorded form, the backups, the fresh-clone test |
 
 ### Contingencies
-- **API down or key fails:** switch to recorded-run mode; the app replays saved runs and says so on screen.
+- **API down or key fails:** the app runs on the labelled demo model (same figures) and the recorded news, and says so on screen (D-066; recorded-run mode is not built).
 - **Slow venue network:** demo mode (pre-fetched answers); keep a phone hotspot.
 - **Model gives a wrong number:** the number checker rejects it; after 3 tries the case is handed over; this is a feature worth showing.
 - **One of us is unavailable:** the other takes the whole schedule for that day, starting from the cut list; the owner split is a proposal, not a dependency.
@@ -459,13 +458,13 @@ Scanned letters are read by OCR on the borrower's computer since 20 Dec (D-060, 
 
 ### Backups and fallbacks
 - Git tags `rc1` and `v1.0`; the repository on GitHub; a zip on two USB drives and in cloud storage.
-- Recorded-run mode inside the app (no internet needed) and a full video of a clean run.
+- The demo model and the recorded news (no internet needed; D-066).
 - A second laptop with the app installed and tested.
 - A phone hotspot; screenshots of every screen in the slides.
 - The slides as a PDF and printed.
 
 ### Smoke test (run first thing on 24 Dec, takes 5 minutes)
-- `pytest` passes; the app starts; one live agent call works; the offline recorded run works; one PDF letter extracts; one approval is recorded; the key is not visible on screen.
+- `pytest` passes; the app starts; one live agent call works; the app works offline on the demo model; one PDF letter extracts; one approval is recorded; the key is not visible on screen.
 
 ### Q&A sheet (prepare on 22 and 23 Dec)
 Why synthetic data; how it is different from the lender apps; why the AI never does arithmetic; how you know a number is right; what happens when the model is wrong; how personal data is protected; what the rules are and how they were verified; what is not verified yet (GST); who would pay; what is next (scanned letters, real lender data, mobile app).

@@ -31,20 +31,20 @@ Also available today: Claude answering from the tools through MCP ("171 months l
 
 ## Smoke test (first thing on 24 Dec, 5 minutes)
 
-`pytest` passes; the app starts; one live agent call works; the offline recorded run works; one PDF letter extracts; one approval is recorded; the key is not visible on screen.
+`pytest` passes; the app starts; one live agent call works; the app works offline on the demo model; one PDF letter extracts; one approval is recorded; the key is not visible on screen.
 
 ## Backups and fallbacks
 
 | Risk | Fallback |
 |---|---|
-| API down or key fails | Recorded-run mode: the app replays saved runs and says so on screen |
+| API down or key fails | The app runs on the labelled demo model (same figures) and the recorded news, and says so on screen (D-066) |
 | Slow venue network | Demo mode with pre-fetched answers; phone hotspot |
 | Model gives a wrong number | The number checker rejects it; after 3 tries the case is handed over. This is a feature worth showing |
 | One of us unavailable | The other takes the whole schedule for that day, starting from the cut list |
 | Laptop fails | The slides and the screenshots in `demo-cases/` |
 | Cost cap hit in rehearsals | Raise the daily cap once and record why in the decisions log |
 
-Kit: git tags `rc1` and `v1.0` and the repository on GitHub; recorded-run mode (or the demo model and the recorded news, D-064); screenshots of every screen in the slides; slides as a PDF and printed; a printed one-pager with a QR link to the repository. Do not apologise or explain at length if something fails: switch to the fallback.
+Kit: git tags `rc1` and `v1.0` and the repository on GitHub; the demo model and the recorded news (D-066); screenshots of every screen in the slides; slides as a PDF and printed; a printed one-pager with a QR link to the repository. Do not apologise or explain at length if something fails: switch to the fallback.
 
 ## Q&A sheet
 
