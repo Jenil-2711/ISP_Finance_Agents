@@ -27,7 +27,7 @@
       return `<div class="casehead">
         <div class="casetitle"><div><div class="muted small">Case ${esc(c.case_id)} · ${esc(F.words(c.event_type))}</div><h1>${esc(L.eventLabel(c))}</h1></div><div>${badge(c.state)}</div></div>
         <p class="casechips"><a class="chip" href="#/portfolio/${esc(c.borrower_id)}">Borrower ${esc(c.borrower_id)}</a>${c.loan_id ? `<a class="chip" href="#/loan/${esc(c.loan_id)}">Loan ${esc(c.loan_id)}</a><a class="chip" href="#/rules/${esc(c.loan_id)}">Rules for ${esc(c.loan_id)}</a>` : ''}
-          ${d.mode === 'demo' ? '<span class="chip warn" title="No AI key is set: the agents run on a scripted stand-in. Every figure still comes from the engine.">Demo mode</span>' : '<span class="chip ok">Live AI</span>'}</p>
+          ${aiChip(d)}</p>
         <nav class="subnav" aria-label="This case">${nav.map((i) => i.enabled
           ? `<a href="${esc(i.href)}" class="${i.key === active ? 'on' : ''}"${i.key === active ? ' aria-current="page"' : ''}>${esc(i.label)}</a>`
           : `<a class="off" aria-disabled="true" title="${esc(i.why)}">${esc(i.label)}</a>`).join('')}</nav></div>`;
@@ -56,6 +56,14 @@
     // ================================================================ screen 4: the live agent trace
     const KINDS = ['case_state', 'step', 'model_call', 'tool_call', 'tool_result', 'tool_error', 'blocked', 'answer', 'number_check', 'cost'];
 
+    /* which AI answered this case: the demo model, a live AI, or the demo model because the live AI failed at the start (D-061) */
+    function aiChip(d) {
+      const ai = (d.extra && d.extra.ai) || {};
+      if (ai.fallback) return `<span class="chip warn" title="${esc(`The live AI (${ai.asked}) could not be used at the start of this case, so it ran on the demo model: ${ai.fallback}. Every figure still comes from the engine.`)}">Demo mode (${esc(ai.asked === 'gemini' ? 'Gemini' : 'live AI')} unavailable)</span>`;
+      if (d.mode === 'demo') return '<span class="chip warn" title="No live AI is set: the agents run on a scripted stand-in. Every figure still comes from the engine.">Demo mode</span>';
+      return `<span class="chip ok">Live AI${ai.provider === 'gemini' ? ': Gemini' : ai.provider === 'anthropic' ? ': Claude' : ''}</span>`;
+    }
+
     function costBox(cost) {
       const demo = Shell.state.health && Shell.state.health.mode !== 'live';
       if (!cost) return `<div class="panel costbox"><h2>Cost</h2><p class="muted">Nothing has been spent yet.</p></div>`;
@@ -64,6 +72,7 @@
           <div class="meter" role="img" aria-label="Share of the cap for this run used"><span style="width:${L.share(cost.run_total, cost.cap_per_run)}%"></span></div></div>
         <div><div class="k">Today so far</div><div class="v">${F.inr(cost.day_total)}</div><div class="n">cap ${F.inr(cost.cap_per_day)} a day</div>
           <div class="meter" role="img" aria-label="Share of the daily cap used"><span style="width:${L.share(cost.day_total, cost.cap_per_day)}%"></span></div></div></div>
+        ${cost.requests_per_day ? `<p class="small${cost.requests_warning ? ' warnline' : ''}"><strong>AI requests today: ${esc(cost.requests_today)} of ${esc(cost.requests_per_day)}</strong> (Gemini's free tier counts requests, not rupees${cost.requests_warning ? '; most of today\'s are used' : ''}).</p>` : ''}
         ${demo ? '<p class="muted small">Demo mode: no AI is called, so this is not real spending. With the live AI, the same meters count what each call really costs.</p>' : ''}</div>`;
     }
 

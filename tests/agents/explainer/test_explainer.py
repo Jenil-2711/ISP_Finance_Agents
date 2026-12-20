@@ -499,7 +499,7 @@ def test_the_figures_table_keeps_each_loans_figures_the_lock_in_and_the_teaser_n
 
 def test_the_runtime_is_given_room_for_a_long_explanation(tmp_path, svc):
     session, *_ = explain(tmp_path, dc05(svc, tmp_path))
-    assert session.runtime.max_tokens == 4000
+    assert session.runtime.max_tokens == 16000  # room for the model's thinking and a long explanation
 
 
 def test_money_is_never_rounded_and_a_tiny_negative_is_not_shown_as_minus_zero():

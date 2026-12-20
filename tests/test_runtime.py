@@ -169,3 +169,19 @@ def test_a_tool_that_raises_value_error_becomes_a_tool_error():
     reg = ToolRegistry([Tool("boom", "x", {"type": "object", "properties": {}}, lambda: (_ for _ in ()).throw(ValueError("bad input")))])
     with pytest.raises(ToolError, match="boom failed: bad input"):
         reg.call("boom", {})
+
+
+# ================================================================ the live model's own turn (Claude Sonnet 5.5): thinking, refusals, cut-offs
+def test_a_turn_without_the_apis_own_blocks_is_rebuilt_as_before():
+    assert say("hi").as_message() == {"role": "assistant", "content": [{"type": "text", "text": "hi"}]}
+
+
+@pytest.mark.parametrize("stop, words", [("refusal", "declined"), ("max_tokens", "cut off")])
+def test_a_refusal_or_a_cut_off_answer_is_a_hand_over_never_an_answer(tmp_path, stop, words):
+    rt, _, log = make(tmp_path, [LLMResponse(text="", usage=Usage(10, 5), stop_reason=stop)])
+    with pytest.raises(HandOverNeeded) as e:
+        rt.run("r21", "s", "u")
+    assert words in e.value.reason and stop in e.value.failed
+    rt, _, _ = make(tmp_path, [LLMResponse(tool_calls=(ToolCall("t1", "calculate_emi", {"principal": 1}),), usage=Usage(10, 5), stop_reason="max_tokens")])
+    with pytest.raises(HandOverNeeded):  # half a tool call is never run
+        rt.run("r22", "s", "u")

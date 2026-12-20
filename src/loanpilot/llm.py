@@ -18,6 +18,9 @@ from .agent import TemporaryError
 # Model names (docs/plan.md, decision D-032)
 MODEL_STRONG = "claude-sonnet-5-5"  # Planner and Explainer
 MODEL_FAST = "claude-haiku-5-5"  # extraction and classification checks
+# The most one answer may use, for any model: a model that thinks first counts its thinking against this, so a small limit cuts answers
+# short. It only bounds the answer: what is used is what is counted, and the cost cap still applies.
+MAX_TOKENS = 16000
 
 
 class LLMError(RuntimeError):
@@ -65,9 +68,18 @@ class LLMResponse:
     usage: Usage = field(default_factory=Usage)
     stop_reason: str = "end_turn"
     model: str = ""
+    # A provider's own turn, to be sent back exactly as it came (Gemini: every part, with its thought signatures, D-061).
+    # Only the client that made it reads it; the Claude client never sets it.
+    provider_turn: dict | None = None
 
     def as_message(self) -> dict:
         """This answer as an assistant message, in the form the API expects to see again."""
+        msg = self._blocks_message()
+        if self.provider_turn is not None:
+            msg["provider_turn"] = self.provider_turn
+        return msg
+
+    def _blocks_message(self) -> dict:
         blocks: list[dict] = []
         if self.text:
             blocks.append({"type": "text", "text": self.text})
@@ -77,7 +89,7 @@ class LLMResponse:
 
 
 class LLMClient(Protocol):
-    def complete(self, *, system: str, messages: list[dict], tools: Sequence[dict], model: str, max_tokens: int = 2000) -> LLMResponse: ...
+    def complete(self, *, system: str, messages: list[dict], tools: Sequence[dict], model: str, max_tokens: int = MAX_TOKENS) -> LLMResponse: ...
 
 
 class FakeClient:
@@ -88,7 +100,7 @@ class FakeClient:
         self.script = list(script)
         self.calls: list[dict] = []  # everything the "model" was sent
 
-    def complete(self, *, system: str, messages: list[dict], tools: Sequence[dict], model: str, max_tokens: int = 2000) -> LLMResponse:
+    def complete(self, *, system: str, messages: list[dict], tools: Sequence[dict], model: str, max_tokens: int = MAX_TOKENS) -> LLMResponse:
         self.calls.append({"system": system, "messages": copy.deepcopy(messages), "tools": list(tools), "model": model})
         if not self.script:
             raise LLMError("the fake client has no more scripted answers")

@@ -5,7 +5,6 @@ The reader is the live AI when ANTHROPIC_API_KEY is set; otherwise it is the scr
 and the screen says so. Nothing is calculated here and nothing is saved until the borrower confirms.
 """
 
-import os
 import tempfile
 import uuid
 from decimal import Decimal, InvalidOperation
@@ -32,26 +31,30 @@ STORE = Store(WORK / "store")
 
 
 def live() -> bool:
-    return bool(os.environ.get("ANTHROPIC_API_KEY"))
+    """A live AI is chosen and its key is set (LOANPILOT_PROVIDER, D-061); else the scripted demo reader reads."""
+    from ...providers import choose
+
+    return choose().live
 
 
 DAY = {"spent": Decimal(0)}  # the day's spending, kept across reads so the daily cap really counts
 
 
 def make_runtime_factory(blur=()):
-    if live():
-        from ...llm import AnthropicClient
+    from ...providers import choose, client_factory, pricing_for
 
-        client = AnthropicClient()
-    else:
-        client = FakeClient([letter_model(blur=blur), LLMResponse(text="done", usage=Usage(1, 1))])
+    choice = choose()
+    demo = lambda: FakeClient([letter_model(blur=blur), LLMResponse(text="done", usage=Usage(1, 1))])  # noqa: E731
+    client = client_factory(choice, demo)()  # the live AI with the demo reader as fallback, or the demo reader
+    pricing = {"pricing": pricing_for(choice)} if pricing_for(choice) else {}
 
     def make(known: KnownPersonalData) -> AgentRuntime:
         budget = Budget(Decimal("50"), Decimal("500"), spent_day=DAY["spent"])  # rupees: the same caps as the backend (backend/app.py COST_CAP_PER_*)
-        rt = AgentRuntime(client, ToolRegistry(), RunLog(WORK / "run.jsonl", known), budget, known, model=MODEL_STRONG)
+        rt = AgentRuntime(client, ToolRegistry(), RunLog(WORK / "run.jsonl", known), budget, known, model=MODEL_STRONG, **pricing)
         rt.on_done = lambda: DAY.update(spent=budget.spent_day)
         return rt
 
+    make.client = client  # so the screen can say which AI really read the letter
     return make
 
 
@@ -64,7 +67,7 @@ def view(session: str) -> dict:
         fields.append({"key": k, "label": f.label, "value": f.value, "citation": f.citation, "status": f.status, "reason": f.reason,
                        "problem": c.problem_for(k)})
     return {
-        "session": session, "mode": "live AI" if live() else "demo reader (scripted, not the live AI)", "letter": s["text"], "fields": fields,
+        "session": session, "mode": s.get("mode") or ("live AI" if live() else "demo reader (scripted, not the live AI)"), "letter": s["text"], "fields": fields,
         "scanned": s.get("scanned", False), "pages": s.get("pages", 1),
         "state": c.state, "can_confirm": c.can_confirm, "open": [f.label for f in c.open_items],
         "ask": c.ask() if not c.can_confirm else "", "confirmed": s.get("confirmed"),
@@ -78,15 +81,19 @@ def start(source, blur=()) -> JSONResponse:
     except HandOverNeeded as err:
         return JSONResponse({"handover": {"reason": err.reason, "needed": err.needed}})
     text = letter.text
+    factory = make_runtime_factory(blur)
     try:
-        outcome = read_or_hand_over(letter, make_runtime_factory(blur), run_id, STORE, RunLog(WORK / "handover.jsonl", KnownPersonalData()))
+        outcome = read_or_hand_over(letter, factory, run_id, STORE, RunLog(WORK / "handover.jsonl", KnownPersonalData()))
     except (ValueError, KeyError, TypeError) as exc:  # never a bare 500: stop and hand over
         return JSONResponse({"handover": {"reason": "something went wrong while reading this file", "needed": "try again or upload another file"}})
     if outcome.handover:
         h = outcome.handover
         return JSONResponse({"handover": {"reason": h.reason, "needed": h.needed, "note": h.note}, "letter": text})
     session = uuid.uuid4().hex[:10]
-    SESSIONS[session] = {"confirmation": Confirmation(outcome.draft), "text": text, "scanned": letter.scanned, "pages": letter.pages}
+    ai = factory.client.describe() if hasattr(factory.client, "describe") else {"provider": "demo"}
+    mode = ("demo reader (scripted, not the live AI)" if ai["provider"] == "demo" else f"live AI ({ai['model']})") + (
+        f": the live AI could not be used ({ai['fallback']})" if ai.get("fallback") else "")
+    SESSIONS[session] = {"confirmation": Confirmation(outcome.draft), "text": text, "scanned": letter.scanned, "pages": letter.pages, "mode": mode}
     return JSONResponse(view(session))
 
 

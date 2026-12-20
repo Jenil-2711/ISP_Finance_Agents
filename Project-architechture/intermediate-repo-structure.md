@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 610 tracked files in 150 folders.
+Totals: 614 tracked files in 151 folders.
 
 ## Top level
 
@@ -390,6 +390,12 @@ The whole project described in two files: a mirror of every file, and everything
 | [`loanpilot-infographic.png`](../Project-architechture/loanpilot-infographic.png) | Image |
 | [`screen-flow.html`](../Project-architechture/screen-flow.html) | LoanPilot: screen flow (intermediate wireframe) |
 | [`screen-flow.png`](../Project-architechture/screen-flow.png) | Image |
+
+### `Project-architechture/gemini-live-ai/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../Project-architechture/gemini-live-ai/README.md) | Live AI on Google Gemini's free tier |
 
 ### `data/`
 
@@ -1152,6 +1158,7 @@ The `loanpilot` package: runtime, tools, guards, service.
 | [`dates.py`](../src/loanpilot/dates.py) | Date helpers. Dataset dates never use a day after the 28th, so adding months never needs clamping. |
 | [`demo_cases.py`](../src/loanpilot/demo_cases.py) | The eight demo cases (DC01 to DC08), run end to end through the real backend and written to `demo-cases/`. |
 | [`engine_tools.py`](../src/loanpilot/engine_tools.py) | The engine as tools an agent may call (plan item 2.7). |
+| [`gemini.py`](../src/loanpilot/gemini.py) | The Google Gemini client (free tier), behind the same small interface as the Claude client, so no agent changes (D-061). |
 | [`guards.py`](../src/loanpilot/guards.py) | Guards around the AI: skill 40 (verify-explanation-numbers) and skill 44, code part (screen-prompt-injection). |
 | [`llm.py`](../src/loanpilot/llm.py) | The AI model behind one small interface, so agents can be tested with no internet. |
 | [`loan_math.py`](../src/loanpilot/loan_math.py) | Core loan arithmetic: EMI, one month of amortisation, and months needed to repay. |
@@ -1160,6 +1167,7 @@ The `loanpilot` package: runtime, tools, guards, service.
 | [`output_gates.py`](../src/loanpilot/output_gates.py) | Output gates (MCP idea 7): a tool's result is checked before an agent ever sees it. |
 | [`privacy.py`](../src/loanpilot/privacy.py) | Skill 02, mask-personal-data: hide personal data before any text reaches the AI or a log. |
 | [`profile.py`](../src/loanpilot/profile.py) | Skill 07, build-borrower-profile: a borrower's income, spending, savings and loans in one place. |
+| [`providers.py`](../src/loanpilot/providers.py) | Which AI runs the agents: the demo model (default), Google Gemini's free tier, or Claude (D-061). |
 | [`rates.py`](../src/loanpilot/rates.py) | Interest rate lookups: the repo rate, lenders' internal rates, and a loan's rate on any date. |
 | [`rng.py`](../src/loanpilot/rng.py) | Seeded random numbers that stay the same in every Python version. |
 | [`role_cards.py`](../src/loanpilot/role_cards.py) | Each agent's tool list comes from its role card, in code (MCP idea 7: least power). |
@@ -1332,6 +1340,7 @@ Tests, mirroring `src/`.
 | [`test_engine_replanning.py`](../tests/test_engine_replanning.py) | Tests for group D (re-planning, skills 21-27 and 49) and group E (scenarios, skills 29-31). |
 | [`test_engine_tools.py`](../tests/test_engine_tools.py) | Plan item 2.7: the engine as tools. Each tool runs on real dataset v1 data and returns JSON. |
 | [`test_engine_watching.py`](../tests/test_engine_watching.py) | Tests for group A (skills 02, 03, 05, 06), group C (15-20) and the refinance maths (32-34). |
+| [`test_gemini.py`](../tests/test_gemini.py) | The Gemini client (free tier), the provider setting and the demo fallback (D-061). No key and no network: Gemini is a fake server here. |
 | [`test_guards_and_reliability.py`](../tests/test_guards_and_reliability.py) | Tests for skills 40 and 44 (guards), 42, 43 and 47 (saved records), 45, 46 and 48 (reliability). |
 | [`test_letters.py`](../tests/test_letters.py) | Document Reader ticket 01: dataset v1.1 sample sanction letters. |
 | [`test_loan_math.py`](../tests/test_loan_math.py) | Tests of the basic loan maths (EMI, schedule). |

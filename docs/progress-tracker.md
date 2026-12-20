@@ -133,6 +133,11 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [x] Roast Room conditions removed from the plan (D-058)
 - [x] 8 new tests (1,247 in all); browser checks: `check_screens.js` 100/100 (screen 12 added), `check_case_screens.js` 1,582/1,582 (the estimate label added), `check_demo_cases.js` 535/535 (screenshots refreshed)
 
+## Live AI on Gemini's free tier (20 Dec, D-061; smoke test next)
+- [x] Gemini client behind `LLMClient` (no agent changed), the `LOANPILOT_PROVIDER` setting, the demo model as default and fallback, a request pacer and a daily count, prices 0 rupees, 40 tests with a fake Gemini; all 1,339 tests pass. See [Project-architechture/gemini-live-ai/](../Project-architechture/gemini-live-ai/README.md)
+- [ ] Smoke test: one live call, then DC01 live (on the team's computer, with their free key)
+- [ ] All 8 demo cases live and a report; the Document Reader accuracy live over two days; real token use per case (labelled "tested on Gemini Flash-Lite, not Claude")
+
 ## Scanned letters read by OCR (20 Dec, ticket 08)
 - [x] **The Document Reader reads scanned letters** (D-060, superseding D-034): a photo (JPG or PNG), up to 5 photos of one letter's pages, or a scanned PDF, read by RapidOCR on this computer (offline; the optional `ocr` extra). The OCR text is cleaned by fixed rules that only undo known slips, then follows the same rules as a text PDF; the screen says it was a scan and asks the person to check every value. On a scan, values after personal labels are masked too, so a misread PAN is still hidden
 - [x] Upload screen: a PDF or several photos; "Reading…" while it reads; a "Read from a scan" banner; two new hard cases (a scanned photo, a rough phone photo); `/api/read` takes a photo, `/api/read-pages` takes several

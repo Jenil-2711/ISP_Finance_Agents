@@ -74,7 +74,7 @@ function card(f){const cls={'entered by you':'entered','checked by you':'checked
  else if(f.status==='uncertain')body=`<div class="val">${esc(String(f.value))} <button class="btn sm sec" onclick="check('${f.key}')">I checked it</button> <a class="lk" onclick="editPrompt('${f.key}')">edit</a></div>`;
  else body=`<div class="val">${esc(String(f.value))} <a class="lk" onclick="editPrompt('${f.key}')">edit</a></div>`;
  return `<div class="card ${cls}"><div class="row"><b>${esc(f.label)}</b>${pill(f)}</div>${body}${f.reason&&f.status!=='found'?`<small>${esc(f.reason)}</small>`:''}${f.problem?`<div class="prob">Check failed: ${esc(f.problem)}</div>`:''}</div>`}
-function render(){$('mode').textContent=S.mode;$('mode').className='mode'+(S.mode==='live AI'?' live':'');
+function render(){$('mode').textContent=S.mode;$('mode').className='mode'+(S.mode.startsWith('live AI')?' live':'');
  let b;if(S.state==='confirmed')b=`<div class="banner done"><b>Confirmed.</b> Your loan details were confirmed at ${esc(S.confirmed.at)} with ${S.confirmed.changes} change(s) recorded. Only now can LoanPilot start. The Document Reader did not calculate or decide anything.</div>`;
  else if(S.state==='cancelled')b=`<div class="banner bad"><b>Cancelled.</b> This loan was discarded. Nothing was saved.</div>`;
  else if(!S.can_confirm)b=`<div class="banner"><b>Not calculated yet.</b>\n${esc(S.ask)}\nNothing is assumed, not even zero.</div>`;

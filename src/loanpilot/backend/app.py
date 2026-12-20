@@ -10,8 +10,10 @@ Run: uvicorn loanpilot.backend.app:app
   * the Document Reader's routes (upload a letter, confirm the details) are part of the same app, unchanged;
   * everything a case leaves behind is saved in one SQLite file (`workflow/sqlite_store.py`).
 
-With no `ANTHROPIC_API_KEY` the case agents run on the labelled demo model (`demo_model.py`) and the app says so; with a key the live AI is used.
-The key is read from the environment only, never stored, never sent to the browser.
+The AI is chosen by `LOANPILOT_PROVIDER` (`providers.py`, D-061): demo (the default), gemini (free tier, GEMINI_API_KEY) or anthropic
+(ANTHROPIC_API_KEY). With no key the case agents run on the labelled demo model (`demo_model.py`) and the app says so; a live AI whose
+first call in a case fails falls back to the demo model for that case, and the case says why. Keys are read from the environment only,
+never stored, never sent to the browser.
 """
 
 import json
@@ -37,6 +39,7 @@ from ..workflow.cases import CaseError
 from ..workflow.orchestrator import ENGINE_VERSION, Event, Orchestrator, UnsupportedEvent
 from ..workflow.sqlite_store import SqliteStore
 from .demo_model import DemoModel
+from .. import providers
 
 DEMO_NOTE = "Demo mode: no AI key is set, so the agents run on a scripted stand-in. Every figure still comes from the calculation engine, and every check still runs."
 LIVE_NOTE = "Live mode: the agents use the Claude API. Every figure still comes from the calculation engine, and every check still runs."
@@ -96,18 +99,23 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     data = Path(data_dir or os.environ.get("LOANPILOT_DATA_DIR") or ".loanpilot")
     svc = svc or LoanPilotService()
     store = SqliteStore(data / "loanpilot.db")
-    mode = mode or ("live" if os.environ.get("ANTHROPIC_API_KEY") else "demo")
-    if client_factory is None:
-        if mode == "live":
-            from ..llm import AnthropicClient
+    choice = providers.choose()
+    mode = mode or ("live" if choice.live else "demo")
+    mode_note = choice.note if mode == ("live" if choice.live else "demo") else (LIVE_NOTE if mode == "live" else DEMO_NOTE)
+    counter = None
+    if choice.live and choice.provider == "gemini":
+        from ..gemini import shared_limits
 
-            client_factory = lambda: AnthropicClient()  # noqa: E731
-        else:
-            client_factory = lambda: DemoModel(svc)  # noqa: E731
+        counter = shared_limits(data)[1]
+    if client_factory is None:
+        client_factory = providers.client_factory(choice, lambda: DemoModel(svc))
     cap_run = cap_per_run if cap_per_run is not None else Decimal(os.environ.get("LOANPILOT_COST_CAP_PER_RUN") or COST_CAP_PER_RUN)
     cap_day = cap_per_day if cap_per_day is not None else Decimal(os.environ.get("LOANPILOT_COST_CAP_PER_DAY") or COST_CAP_PER_DAY)  # empty counts as not set
-    pricing = pricing_from_environment()
-    orchestrator = Orchestrator(svc, store, client_factory, RunLog(data / "run.jsonl", KnownPersonalData()), cap_per_run=cap_run, cap_per_day=cap_day, pricing=pricing)
+    pricing = pricing_from_environment() or providers.pricing_for(choice)  # Gemini's free tier: 0 rupees
+    prices_note = "from the environment" if pricing_from_environment() else ("Gemini free tier: 0 rupees" if pricing else DEFAULT_PRICES_NOTE)
+    usage_probe = counter.status if counter else None  # requests used today, for the cost box and the health check
+    orchestrator = Orchestrator(svc, store, client_factory, RunLog(data / "run.jsonl", KnownPersonalData()), cap_per_run=cap_run, cap_per_day=cap_day,
+                                pricing=pricing, usage_probe=usage_probe)
 
     for fact in store.facts("conversion_fee"):  # what the person gave before a restart is given again
         svc.give_conversion_fee(fact["subject"], Decimal(fact["value"]["fee"]))
@@ -165,8 +173,12 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     # ================================================================ health
     @app.get("/api/health")
     def health():
-        return json_response({"status": "ok", "mode": mode, "mode_note": LIVE_NOTE if mode == "live" else DEMO_NOTE, "cost_today": store.spent_today(),
-                              "currency": "rupees", "cap_per_run": cap_run, "cap_per_day": cap_day, "prices": "from the environment" if pricing else DEFAULT_PRICES_NOTE,
+        fallback = providers.BREAKER.open_reason() if choice.live else None
+        return json_response({"status": "ok", "mode": mode, "mode_note": mode_note, "cost_today": store.spent_today(),
+                              "provider": choice.provider if choice.live else "demo", "model": choice.model,
+                              "fallback": (f"Using the demo model for now: {fallback}." if fallback else None),
+                              **(usage_probe() if usage_probe else {}),
+                              "currency": "rupees", "cap_per_run": cap_run, "cap_per_day": cap_day, "prices": prices_note,
                               "dataset_version": DATASET_VERSION, "engine_version": ENGINE_VERSION, "as_of": svc.as_of,
                               "cases": {state: len(store.case_ids(state=state)) for state in ("new", "analysing", "waiting_for_approval", "approved", "changed", "rejected", "handed_over", "failed")}})
 
@@ -249,7 +261,9 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     @app.get("/api/cases/{case_id}")
     def case(case_id: str):
         c = case_or_404(case_id)
-        return json_response({"case": c.to_dict(), "extra": store.extra(case_id), "mode": mode, "running": case_id in active})
+        extra = store.extra(case_id)
+        case_mode = "demo" if (extra.get("ai") or {}).get("provider") == "demo" else mode  # a case that fell back says so
+        return json_response({"case": c.to_dict(), "extra": extra, "mode": case_mode, "running": case_id in active})
 
     @app.get("/api/cases/{case_id}/stream")
     def stream(case_id: str, request: Request, after: int = 0):

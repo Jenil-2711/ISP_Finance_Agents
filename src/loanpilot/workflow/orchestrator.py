@@ -90,10 +90,12 @@ class _Run:
 class Orchestrator:
     def __init__(self, svc: LoanPilotService, store: SqliteStore, client_factory: Callable[[], LLMClient], log: RunLog, *,
                  cap_per_run: Decimal = Decimal(50), cap_per_day: Decimal = Decimal(500), known: KnownPersonalData = KnownPersonalData(),
-                 observer: Callable[[dict], None] | None = None, model: str | None = None, pricing: Pricing | None = None):
+                 observer: Callable[[dict], None] | None = None, model: str | None = None, pricing: Pricing | None = None,
+                 usage_probe: Callable[[], dict] | None = None):
         self.svc, self.store, self.client_factory, self.log, self.known = svc, store, client_factory, log, known
         self.cap_per_run, self.cap_per_day, self.observer = cap_per_run, cap_per_day, observer
         self.model_kw = ({"model": model} if model else {}) | ({"pricing": pricing} if pricing else {})
+        self.usage_probe = usage_probe  # the live AI's requests used today (Gemini's free tier), shown with the cost (D-061)
         self._lock = threading.RLock()
         self._running: set[str] = set()
 
@@ -196,6 +198,7 @@ class Orchestrator:
             return self._hand_over(case, run, _Stop(f"an unexpected problem stopped the analysis: {type(exc).__name__}: {exc}", "orchestrator", "a person must look at this case"))
         finally:
             self.store.set_spent_today(budget.spent_day)  # a KeyboardInterrupt skips the handlers above on purpose: the case stays 'analysing' for `recover`
+            self._note_ai(case, run)
 
     # ---------------------------------------------------------------- what the event needs
     def _check_event(self, case: Case, run: _Run) -> None:
@@ -261,7 +264,19 @@ class Orchestrator:
         run.done.append(step)
         self._emit(run, {"kind": "step", "step": step, "status": "done"})
         self._emit(run, {"kind": "cost", "currency": "rupees", "run_total": str(run.budget.spent_run), "day_total": str(run.budget.spent_day),
-                         "cap_per_run": str(self.cap_per_run), "cap_per_day": str(self.cap_per_day)})
+                         "cap_per_run": str(self.cap_per_run), "cap_per_day": str(self.cap_per_day), **(self.usage_probe() if self.usage_probe else {})})
+
+    def _note_ai(self, case: Case, run: _Run) -> None:
+        """Save which AI really answered this case (and why, if a live AI fell back to the demo model) with the case, and show it on the trace."""
+        describe = getattr(run.client, "describe", None)
+        if describe is None:
+            return
+        ai = describe()
+        extra = self.store.extra(case.case_id)
+        if extra.get("ai") != ai:
+            self.store.save_extra(case.case_id, {**extra, "ai": ai}, self.known)
+        if ai.get("fallback"):
+            self._emit(run, {"kind": "ai", "provider": ai["provider"], "asked": ai.get("asked"), "fallback": ai["fallback"]})
 
     # ---------------------------------------------------------------- the agents
     def _monitor(self, run: _Run) -> None:
