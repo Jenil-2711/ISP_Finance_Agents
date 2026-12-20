@@ -18,9 +18,11 @@ None known. Checked on 20 Dec:
 
 ## Severity 2
 
-| # | Bug | Where | Effect | Fix |
-|---|---|---|---|---|
-| 1 | **The SBI news is applied on top of the RBI move.** The recorded Business Today excerpt doesn't say SBI's rise follows the RBI hike, so the follow-up rule doesn't catch it | `src/loanpilot/news/checks.py` (`follow_up`), `news/recorded/articles.json` | LN00002, LN00004, LN00005 and LN00007 each get two news cases; LN00001 shows two banners with the same move | The owner decides: swap in an article that says it follows the hike, or widen the rule (D-062, open decision) |
+None open.
+
+| # | Bug | Status |
+|---|---|---|
+| 1 | **The SBI news was applied on top of the RBI move**: LN00002, LN00004, LN00005 and LN00007 got two news cases each, LN00001 two banners | **Fixed 20 Dec** (D-065): a bank move of the same size within 15 days of a repo move is a follow-up, found by code. Replay now gives one case and one banner per loan |
 
 ## Severity 3
 

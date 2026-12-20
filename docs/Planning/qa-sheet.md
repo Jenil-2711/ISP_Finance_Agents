@@ -67,7 +67,7 @@ The Refinance Monitor's "brain", not a sixth agent. Every 15 minutes it reads 29
 Official sources outrank newspapers, and a newspaper-only number is marked lower priority. Every number needs its source link and exact sentence, which code checks. The person still opens the case and decides.
 
 **Does a repo hike count twice when banks report it too?**
-It shouldn't. A bank's rise that follows an RBI move within 15 days is not applied again, if the article says it follows. One recorded article doesn't say so, so it is still counted twice; that is a known issue we are fixing.
+No. A bank's rise of the same size within 15 days of an RBI move is taken as the same move and not applied again, even when the article doesn't say it follows RBI. The trade-off: a bank's own rise of the same size in that window would be missed.
 
 **Is it live?**
 It is built and tested on recorded news. It has not yet been run against the live sites.

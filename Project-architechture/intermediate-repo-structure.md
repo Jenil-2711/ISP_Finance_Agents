@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 631 tracked files in 155 folders.
+Totals: 640 tracked files in 156 folders.
 
 ## Top level
 
@@ -641,6 +641,7 @@ Project documents: plan, architecture, rules, decisions, MCP, reviews.
 | [`data-dictionary.md`](../docs/data-dictionary.md) | Data dictionary: synthetic dataset v1 |
 | [`demo-cases-results.md`](../docs/demo-cases-results.md) | Demo cases: results from the tools |
 | [`demo-cases.md`](../docs/demo-cases.md) | Demo cases |
+| [`known-bugs.md`](../docs/known-bugs.md) | Known bugs and gaps, ranked |
 | [`plan.md`](../docs/plan.md) | Master plan: 15 December to 24 December 2026 |
 | [`problem-statement.md`](../docs/problem-statement.md) | Problem statement |
 | [`progress-tracker.md`](../docs/progress-tracker.md) | Progress tracker |
@@ -675,7 +676,9 @@ Project documents: plan, architecture, rules, decisions, MCP, reviews.
 
 | File | What it is |
 |---|---|
+| [`demo-script.md`](../docs/Planning/demo-script.md) | Demo script (8 minutes) |
 | [`expo-demo.md`](../docs/Planning/expo-demo.md) | Expo demo |
+| [`qa-sheet.md`](../docs/Planning/qa-sheet.md) | Q&A sheet for the Expo |
 | [`roadmap.md`](../docs/Planning/roadmap.md) | Roadmap |
 | [`tasks.md`](../docs/Planning/tasks.md) | Tasks |
 
@@ -752,8 +755,18 @@ The project presentation.
 
 | File | What it is |
 |---|---|
+| [`LoanPilot_Expo_Presentation.pdf`](../presentation/LoanPilot_Expo_Presentation.pdf) | PDF |
+| [`LoanPilot_Expo_Presentation.pptx`](../presentation/LoanPilot_Expo_Presentation.pptx) | Slides |
 | [`LoanPilot_Presentation.pptx`](../presentation/LoanPilot_Presentation.pptx) | Slides |
 | [`README.md`](../presentation/README.md) | Presentations |
+
+### `presentation/one-pager/`
+
+| File | What it is |
+|---|---|
+| [`LoanPilot-one-pager.pdf`](../presentation/one-pager/LoanPilot-one-pager.pdf) | PDF |
+| [`one-pager.html`](../presentation/one-pager/one-pager.html) | LoanPilot: one-pager |
+| [`qr-repository.svg`](../presentation/one-pager/qr-repository.svg) |  |
 
 ### `project-evolution/`
 
@@ -787,6 +800,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`024-agent-rulebook.md`](../project-evolution/024-agent-rulebook.md) | 024. The master rule book for the AI and the agents (written, not yet implemented) |
 | [`025-scanned-letters-ocr.md`](../project-evolution/025-scanned-letters-ocr.md) | 025. Scanned letters read by OCR (ticket 08) |
 | [`026-news-search-engine.md`](../project-evolution/026-news-search-engine.md) | 026. The news search engine inside the Refinance Monitor |
+| [`027-expo-material.md`](../project-evolution/027-expo-material.md) | 027. Expo material: slides, one-pager, demo script, Q&A sheet, known bugs |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
