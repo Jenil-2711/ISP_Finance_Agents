@@ -88,7 +88,7 @@ The site on Vercel is only the pages. Every button that shows a borrower, a loan
 1. Sign in at render.com with GitHub. Choose **New → Blueprint**, pick this repository and the branch that holds `render.yaml`. Render reads `render.yaml` and creates the service `loanpilot-api`.
 2. When it asks for `LOANPILOT_ALLOWED_ORIGINS`, give your Vercel address, e.g. `https://your-site.vercel.app` (no slash at the end). Leave `GEMINI_API_KEY` blank for the demo model, or paste the key and set `LOANPILOT_PROVIDER` to `gemini`.
 3. Wait for the first deploy (a few minutes), then open `https://loanpilot-api-XXXX.onrender.com/api/health` (your address is on the service's page). It should say `"status": "ok"`.
-4. In `site/js/config.js` set `SERVER: 'https://loanpilot-api-XXXX.onrender.com'` (no slash at the end), and redeploy the site to Vercel the way you did before.
+4. `site/js/config.js` already points at the team's backend, `https://loanpilot-api-kdad.onrender.com`, whenever the page is not opened on this computer (on `localhost` it keeps using the local backend, so `serve_site.py` and the tests are unchanged). If the Render address ever changes, change it there, and redeploy the site.
 
 Every push to that branch redeploys the backend by itself.
 
@@ -102,5 +102,5 @@ Every push to that branch redeploys the backend by itself.
 
 ## Before the Expo: three reminders
 1. **Fill in `site/js/config.js`** with your Supabase URL and publishable key.
-2. **Put the backend online** (above) and set `SERVER` in `site/js/config.js` to its address.
+2. **Put the backend online** (above). `SERVER` in `site/js/config.js` already holds its address, and Render's `LOANPILOT_ALLOWED_ORIGINS` must hold the Vercel address.
 3. **Make the QR code** for the site's final address and put it in the space on the Team page (`site/js/views/team.js`, the element with id `qr`).

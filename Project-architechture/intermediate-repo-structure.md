@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 738 tracked files in 172 folders.
+Totals: 741 tracked files in 172 folders.
 
 ## Top level
 
@@ -39,6 +39,7 @@ Totals: 738 tracked files in 172 folders.
 | `presentation/` | The project presentation. |
 | `project-evolution/` | A numbered entry for every change, a decisions log, and images. |
 | `pyproject.toml` | Package, dependencies and extras (dev, web, mcp), test settings. |
+| `render.yaml` |  |
 | `rulebook/` |  |
 | `scripts/` | Runnable helpers: secret scan, per-skill tests, sweeps, reports, screenshot tools. |
 | `skills/` | The 49 skills (repeated tasks) the agents use. Each has a SKILL.md and names the engine function that does it. |
@@ -59,6 +60,7 @@ Totals: 738 tracked files in 172 folders.
 | [`LICENSE`](../LICENSE) | MIT licence. |
 | [`README.md`](../README.md) | The project front page: what LoanPilot is, status by day, how to run it. |
 | [`pyproject.toml`](../pyproject.toml) | Package, dependencies and extras (dev, web, mcp), test settings. |
+| [`render.yaml`](../render.yaml) |  |
 
 ### `.claude/`
 
@@ -73,6 +75,7 @@ Project permissions for Claude Code (protects the frozen data and `.env`).
 | File | What it is |
 |---|---|
 | [`README.md`](../3d-website/README.md) | LoanPilot: the 3D website |
+| [`host_api.py`](../3d-website/host_api.py) | The LoanPilot backend as an always-on web service (Render), so the website on Vercel works for anyone, with nothing to install. |
 | [`serve_site.py`](../3d-website/serve_site.py) | Run the new 3D website on this computer, on top of the real LoanPilot backend (unchanged). |
 
 ### `3d-website/notes/`
@@ -245,6 +248,7 @@ Project permissions for Claude Code (protects the frozen data and `.env`).
 | [`devserver_fix.py`](../3d-website/tests/devserver_fix.py) | The new site on the odd-case server: the real app with the rigged model of scripts/serve_fixtures.py (B0002 wrong verdict, B0003 Planner down once, |
 | [`run_check.sh`](../3d-website/tests/run_check.sh) | !/usr/bin/env bash |
 | [`test_contract.py`](../3d-website/tests/test_contract.py) | The new website calls exactly the API the old prototype calls, and every call exists in the backend. |
+| [`test_host_api.py`](../3d-website/tests/test_host_api.py) | The hosted backend (host_api.py) lets a page from another address (the Vercel site) call the API and open the live trace. |
 
 ### `Agents/`
 
