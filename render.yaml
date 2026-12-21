@@ -1,0 +1,22 @@
+# The LoanPilot backend on Render's free plan, so the website on Vercel works for anyone (3d-website/README.md, "Put the backend online").
+# Render: New > Blueprint > pick this repository and this branch. It reads this file.
+services:
+  - type: web
+    name: loanpilot-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -e ".[web]"   # no OCR: it is about 460 MB, more than the free plan's 512 MB of memory
+    startCommand: python -m uvicorn host_api:app --app-dir 3d-website --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: LOANPILOT_DATA_DIR       # the case database; the free plan's disk is wiped when the service sleeps or restarts
+        value: /tmp/loanpilot
+      - key: LOANPILOT_ALLOWED_ORIGINS  # your Vercel address, e.g. https://loanpilot.vercel.app (blank: any address)
+        sync: false
+      - key: LOANPILOT_PROVIDER       # demo (no key needed) or gemini
+        value: demo
+      - key: GEMINI_API_KEY           # only for LOANPILOT_PROVIDER=gemini; typed in Render's dashboard, never in this file
+        sync: false

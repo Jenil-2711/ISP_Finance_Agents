@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from loanpilot.backend.app import WEB, create_app
+from placeholder_config import add_placeholder_config
 
 SITE = Path(__file__).resolve().parents[1] / "site"
 
@@ -36,4 +37,5 @@ def upload_redirect():
     return HTMLResponse('<!doctype html><meta http-equiv="refresh" content="0; url=/#/upload"><a href="/#/upload">Upload a letter</a>')
 
 
+add_placeholder_config(app, SITE)  # the check tests the site before login is set up
 app.mount("/", StaticFiles(directory=SITE, html=True), name="site")
