@@ -27,9 +27,18 @@
     return data;
   }
 
+  /* the signed-in person's Supabase access token, so a server with the login check on knows who is asking (none in preview) */
+  async function withLogin(init) {
+    const token = root.Auth && root.Auth.accessToken ? await root.Auth.accessToken() : null;
+    if (!token) return init;
+    const out = Object.assign({}, init);
+    out.headers = Object.assign({}, (init && init.headers) || {}, { Authorization: `Bearer ${token}` });
+    return out;
+  }
+
   async function send(path, init) {
     let res;
-    try { res = await fetch(url(path), init); } catch (e) {
+    try { res = await fetch(url(path), await withLogin(init)); } catch (e) {
       setReachable(false);
       const err = new Error("Can't reach the LoanPilot server. Nothing was changed.");
       err.status = 0;
@@ -72,7 +81,11 @@
     giveFee: (body) => api('/api/facts/conversion-fee', body),
     giveReturn: (body) => api('/api/facts/investment-return', body),
     /* the live trace (server-sent events); the browser reconnects by itself and sends Last-Event-ID */
-    stream: (id, after) => new EventSource(url(`/api/cases/${encodeURIComponent(id)}/stream?after=${after}`)),
+    /* EventSource cannot send headers, so the token goes in the address, on this one route only */
+    stream: (id, after) => {
+      const token = root.Auth && root.Auth.currentToken ? root.Auth.currentToken() : null;
+      return new EventSource(url(`/api/cases/${encodeURIComponent(id)}/stream?after=${after}${token ? `&access_token=${encodeURIComponent(token)}` : ''}`));
+    },
 
     // ---------------------------------------------------------------- the news search engine
     newsStatus: () => api('/api/news/status'),

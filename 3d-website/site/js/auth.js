@@ -1,7 +1,8 @@
 /* The login: Supabase Auth with an email and a password (the simplest form), and an optional name kept in the user's profile.
    While js/config.js still holds the PASTE-HERE placeholders, login is "not set up yet": the login page says so and offers a preview without login,
    remembered for this browser tab only, so the site can be built and tested first. The preview disappears once both Supabase values are filled in.
-   This decides who sees the pages; the site's data is synthetic and public. */
+   This decides who sees the pages, and its access token is sent with every API call (js/api.js), so a server with the login check on
+   (src/loanpilot/backend/login_guard.py) answers only signed-in people. */
 (function (root) {
   'use strict';
   const C = root.LP_CONFIG || {};
@@ -9,7 +10,7 @@
   const configured = !placeholder(C.SUPABASE_URL) && !placeholder(C.SUPABASE_PUBLISHABLE_KEY);
   const PREVIEW = 'lp.preview';
   const subs = new Set();
-  let client = null, user = null, ready = null;
+  let client = null, user = null, ready = null, token = null;  /* token: the current Supabase access token, kept fresh by the library */
 
   const session = {
     get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
@@ -43,7 +44,8 @@
         client = root.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
         const { data } = await client.auth.getSession();
         user = shape(data && data.session && data.session.user);
-        client.auth.onAuthStateChange((_event, s) => { user = shape(s && s.user); emit(); });
+        token = (data && data.session && data.session.access_token) || null;
+        client.auth.onAuthStateChange((_event, s) => { user = shape(s && s.user); token = (s && s.access_token) || null; emit(); });
       } catch (e) {
         user = null;
       }
@@ -62,6 +64,7 @@
     if (!configured) throw new Error('Login is not set up yet.');
     const { data, error } = await client.auth.signInWithPassword({ email: email.trim(), password });
     if (error) throw new Error(words(error));
+    token = (data.session && data.session.access_token) || token;
     user = shape(data.user); emit();
     return user;
   }
@@ -71,6 +74,7 @@
     const { data, error } = await client.auth.signUp({ email: email.trim(), password, options: { data: { name: (name || '').trim() }, emailRedirectTo: location.origin + location.pathname } });
     if (error) throw new Error(words(error));
     if (!data.session) return { needsConfirm: true };  /* the project asks new users to confirm their email first */
+    token = data.session.access_token || token;
     user = shape(data.user); emit();
     return { user };
   }
@@ -82,10 +86,22 @@
     if (error) throw new Error(words(error));
   }
 
+  /* for the API: the access token, refreshed by Supabase when it is close to expiring (null in preview or when signed out) */
+  async function accessToken() {
+    if (!configured) return null;
+    await init();
+    if (!client) return null;
+    try {
+      const { data } = await client.auth.getSession();
+      token = (data && data.session && data.session.access_token) || null;
+    } catch (e) { /* keep the last one; the server says if it is no longer good */ }
+    return token;
+  }
+
   async function signOut() {
     if (configured && client) { try { await client.auth.signOut(); } catch (e) { /* signed out locally anyway */ } }
     session.del(PREVIEW);
-    user = null; emit();
+    user = null; token = null; emit();
   }
 
   function preview() {
@@ -96,7 +112,8 @@
   }
 
   root.Auth = {
-    configured, init, signIn, signUp, reset, signOut, preview,
+    configured, init, signIn, signUp, reset, signOut, preview, accessToken,
+    currentToken() { return token; },
     get user() { return user; },
     get signedIn() { return !!user; },
     label() { return user ? (user.preview ? 'Preview (login not set up)' : (user.name || user.email || '')) : ''; },

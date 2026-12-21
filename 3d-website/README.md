@@ -2,7 +2,7 @@
 
 The final Expo website for LoanPilot, built on 20 December 2026. It does everything the old prototype does, with the same API, the same backend, the same database and the same buttons, in the look of the approved Motion Site reference: a black page, Playfair and Inter, a 3D sphere you can turn, a 3D intro, and a login first.
 
-**Nothing in this folder is committed.** It sits in the repository's working copy and is excluded from git on this machine (`.git/info/exclude`). The repository's own code is unchanged.
+This folder is in the repository since 21 December 2026 (PR #45). `site/js/config.js` is committed with `PASTE-HERE` placeholders: put the real Supabase values only in the copy you deploy.
 
 ## What is in this folder
 
@@ -43,7 +43,8 @@ While the Supabase keys are not set, the login page offers **Preview without log
 **Login:**
 - Supabase email and password, with an optional name.
 - If your project asks new users to confirm their email, the page says so after sign-up.
-- The login decides who sees the pages. It does not lock the API.
+- The login decides who sees the pages, and every API call carries the person's sign-in token.
+- **The login check on the server (D-067):** start the backend with `LOANPILOT_SUPABASE_URL` and `LOANPILOT_SUPABASE_PUBLISHABLE_KEY` set (the same two values as `config.js`) and the API then answers only signed-in people; `/api/health` stays open. Leave both unset on a laptop to keep it off. The old `/classic` site sends no token, so it works only with the check off.
 
 ## The pages
 - **Splash**, then the **login page**, which also tells a passer-by what LoanPilot is: pitch, real screens, team, Try it.
