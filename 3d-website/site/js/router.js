@@ -109,7 +109,7 @@
     body.classList.toggle('login', view === 'login');
     if (root.Scene) root.Scene.setMode(view === 'home' ? 'off' : view === 'login' ? 'login' : 'content');
     if (view !== 'home') scrollTo(0, 0); else scrollTo(0, 0);
-    if (view === 'portfolio' || view === 'events') Shell.state.borrower = id;
+    if (view === 'portfolio' || view === 'events') Shell.setBorrower(id);  /* through setBorrower, so a new borrower forgets the old loan and case */
     const active = () => (CASE_VIEWS.includes(view) || (view === 'choose' && id === 'trace') ? 'case' : view === 'choose' ? id : view);
     Shell.update({ active: active() });
     try { await routes[view](id); } catch (err) {

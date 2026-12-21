@@ -17,8 +17,8 @@
     // ---------------------------------------------------------------- shared: loading a case, the header, the links, the approval bar
     async function loadCase(id) {
       const d = await env.api(`/api/cases/${encodeURIComponent(id)}`);
+      Shell.setBorrower(d.case.borrower_id);  /* first: a new borrower forgets the previous loan and case */
       Shell.setCase(id);
-      Shell.setBorrower(d.case.borrower_id);
       if (d.case.loan_id) Shell.setLoan(d.case.loan_id);
       Shell.update({ active: 'case' });
       return d;

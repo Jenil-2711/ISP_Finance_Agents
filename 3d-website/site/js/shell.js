@@ -94,7 +94,12 @@
     return true;
   }
 
-  function setBorrower(id) { state.borrower = id; store.set('lp.borrower', id); }
+  /* a different borrower: forget the previous borrower's loan and case, so Loan, Rules and Trace never show someone else's (pages that open a loan
+     or a case set it again after the borrower) */
+  function setBorrower(id) {
+    if (id !== state.borrower) { state.loan = null; store.del('lp.loan'); state.case = null; store.del('lp.case'); }
+    state.borrower = id; store.set('lp.borrower', id);
+  }
   function setLoan(id) { state.loan = id; store.set('lp.loan', id); }
   function setCase(id) { state.case = id; store.set('lp.case', id); }
   function clearCase() { state.case = null; store.del('lp.case'); }
