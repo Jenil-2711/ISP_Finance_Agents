@@ -75,6 +75,7 @@
     const u = root.Auth && root.Auth.user;
     $('user').textContent = u ? (u.preview ? 'Preview' : (u.name || u.email || '')) : '';
     $('signout').textContent = u && u.preview ? 'Leave the preview' : 'Sign out';
+    ['tourBtn', 'mtour'].forEach((id) => { $(id).hidden = !u; });  /* the demo tour, after sign-in only (js/tour.js) */
   }
 
   /* "b0007 " -> "B0007"; anything that is not a borrower id -> null (the old borrowerId) */
@@ -151,6 +152,7 @@
     $('menu').addEventListener('click', (e) => { if (e.target.closest('a[href]')) setMenu(false); });
     $('signout').addEventListener('click', async () => { setMenu(false); await root.Auth.signOut(); toast('Signed out.'); location.hash = '#/login'; });
     $('netretry').addEventListener('click', () => { if (retryFn) retryFn(); });
+    ['tourBtn', 'mtour'].forEach((id) => $(id).addEventListener('click', () => { setMenu(false); if (root.Tour) root.Tour.start(); }));
     root.API.onReachable((ok) => { if (ok) setOffline(false); });
     root.Auth.onChange(renderUser);
     document.addEventListener('keydown', (e) => {

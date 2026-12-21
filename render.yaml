@@ -5,18 +5,24 @@ services:
     name: loanpilot-api
     runtime: python
     plan: free
-    buildCommand: pip install -e ".[web]"   # no OCR: it is about 460 MB, more than the free plan's 512 MB of memory
+    buildCommand: pip install -e ".[web,host]"   # host: the Postgres driver; no OCR: it is about 460 MB, more than the free plan's 512 MB of memory
     startCommand: python -m uvicorn host_api:app --app-dir 3d-website --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.8"
-      - key: LOANPILOT_DATA_DIR       # the case database; the free plan's disk is wiped when the service sleeps or restarts
+      - key: LOANPILOT_DATA_DIR       # temporary files only (news, letters being read); the free plan's disk is wiped when the service sleeps or restarts
         value: /tmp/loanpilot
+      - key: LOANPILOT_DATABASE_URL   # cases, checkpoints and the AI's daily count, kept in Supabase's Postgres (the session pooler's connection string); typed in Render's dashboard, never in this file
+        sync: false
+      - key: LOANPILOT_SUPABASE_URL   # with the key below: starting a case, reading a letter and deciding need a signed-in person (3d-website/host_api.py)
+        value: https://yrlmwzrolbepwiqtfldc.supabase.co
+      - key: LOANPILOT_SUPABASE_PUBLISHABLE_KEY   # public by design (the website sends it too); never the secret key
+        value: sb_publishable_03VV41a2CUlRk4WVMK71Gg_7FBk5kpQ
       - key: LOANPILOT_ALLOWED_ORIGINS  # your Vercel address, e.g. https://loanpilot.vercel.app (blank: any address)
         sync: false
-      - key: LOANPILOT_PROVIDER       # demo (no key needed) or gemini
-        value: demo
+      - key: LOANPILOT_PROVIDER       # gemini (the team's choice, 21 Dec 2026); with no GEMINI_API_KEY the app says so and runs the demo model
+        value: gemini
       - key: GEMINI_API_KEY           # only for LOANPILOT_PROVIDER=gemini; typed in Render's dashboard, never in this file
         sync: false

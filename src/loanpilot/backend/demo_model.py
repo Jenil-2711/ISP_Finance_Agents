@@ -120,5 +120,7 @@ class DemoModel:
                     " Offer {" + tag + ".offer} would cost {" + tag + ".switching_cost} to switch to, and saves {" + tag + ".net_saving} after that." if f"{tag}.offer" in slots else "")
             else:
                 sentence = "My answer for this is {" + slot + "}."
+            # what the engine ruled out, in its own words, so a short list of options is never a mystery ("why is prepaying not offered?")
+            sentence += "".join(" I left out {T.left%d.label}: {T.left%d.why}." % (k, k) for k in (1, 2) if f"{tag}.left{k}.label" in slots)
             paragraphs.append(f"[{tag}] " + sentence.replace("T.", f"{tag}."))
         return say("\n".join(paragraphs))

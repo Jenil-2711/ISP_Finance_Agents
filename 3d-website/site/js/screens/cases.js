@@ -40,6 +40,18 @@
       return `<div class="notice warn"><strong>This case stopped and needs you.</strong> ${esc(c.history[c.history.length - 1].note)} <a href="#/trace/${esc(c.case_id)}">See why and what to do →</a></div>`;
     }
 
+    /* D-066: today's AI requests ran out; the work so far is saved and the case continues by itself when the limit resets */
+    function pausedNotice(d) {
+      const c = d.case, p = (d.extra || {}).paused;
+      if (c.state !== 'paused') return '';
+      const when = p && p.resets_at ? new Date(p.resets_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+      const saved = p ? ` (${p.answers_saved} AI ${p.answers_saved === 1 ? 'answer' : 'answers'})` : '';
+      const done = p && p.steps_done && p.steps_done.length ? ` Steps already done: ${p.steps_done.map((s) => esc(L.AGENTS[s] || F.words(s))).join(', ')}.` : '';
+      return `<div class="notice warn paused" role="status"><strong>Paused: today's AI requests are used up.</strong> The work so far is saved${saved}.${done}
+        It continues by itself ${when ? `after the limit resets (${esc(when)}, your time)` : 'when the limit resets'}, from where it stopped, and nothing is asked of the AI twice.
+        Nothing has been decided. You can close this page.</div>`;
+    }
+
     function approvalBar(d, active) {
       const s = L.decisionState(d.case, d.extra);
       if (s.mode !== 'waiting' || active === 'approval') return '';
@@ -49,7 +61,7 @@
 
     function pageShell(d, active, body) {
       const bar = approvalBar(d, active);
-      env.show(`${head(d, active)}${handoverNotice(d, active)}${body}${bar ? '<div class="barspace"></div>' + bar : ''}`);
+      env.show(`${head(d, active)}${pausedNotice(d)}${handoverNotice(d, active)}${body}${bar ? '<div class="barspace"></div>' + bar : ''}`);
     }
 
     const empty = (title, text, link) => `<div class="panel empty"><h2>${esc(title)}</h2><p class="muted">${esc(text)}</p>${link || ''}</div>`;
@@ -93,7 +105,7 @@
     function stepCard(s, n, open) {
       const dur = s.doneAt ? L.seconds(s.startedAt, s.doneAt) : null;
       return `<div class="stepcard ${s.status}"><div class="stephead"><span class="stepn">${n}</span><strong>${esc(s.label)}</strong>
-          <span class="chip ${s.status === 'done' ? 'ok' : s.status === 'stopped' ? 'bad' : ''}">${s.status === 'done' ? 'done' : s.status === 'stopped' ? 'stopped' : 'working…'}</span>
+          <span class="chip ${s.status === 'done' ? 'ok' : s.status === 'stopped' ? 'bad' : s.status === 'paused' ? 'warn' : ''}">${s.status === 'done' ? 'done' : s.status === 'stopped' ? 'stopped' : s.status === 'paused' ? 'paused: continues later' : 'working…'}</span>
           ${dur !== null ? `<span class="muted small">${dur} s</span>` : ''}${s.models ? `<span class="muted small">${s.models} AI ${s.models === 1 ? 'call' : 'calls'}</span>` : ''}</div>
         ${s.blocked.map((b) => `<div class="blocked">Blocked: text aimed at the AI was found${b.tool ? ' in the result of ' + esc(b.tool) : ''} and removed before the AI saw it. ${esc(Array.isArray(b.reasons) ? b.reasons.join('; ') : '')}</div>`).join('')}
         ${s.tools.length ? `<ul class="tools">${s.tools.map((t) => toolRow(t, s, open.has(String(t.seq)))).join('')}</ul>` : (s.status === 'running' ? '<p class="muted small">Starting…</p>' : '')}</div>`;
@@ -105,7 +117,7 @@
         ${run.numberCheck ? `<div class="stepcard ${run.numberCheck.passed ? 'done' : 'stopped'}"><div class="stephead"><span class="stepn">${run.steps.filter((s) => s.step !== 'number_check').length + 1}</span><strong>Number check</strong>
             <span class="chip ${run.numberCheck.passed ? 'ok' : 'bad'}">${run.numberCheck.passed ? 'every figure matches the engine' : 'did not pass'}</span></div>
           ${run.numberCheck.problems.length ? `<ul class="toolerr">${run.numberCheck.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}</div>` : ''}`).join('');
-      const states = g.states.length ? `<ol class="states">${g.states.map((s) => `<li><span class="badge ${toneClass(s.to)}">${esc(L.STATE_TEXT[s.to] || s.to)}</span><span class="muted small">${esc(s.by)}${s.note && s.to !== 'analysing' ? ' · ' + esc(s.note) : ''}</span></li>`).join('')}</ol>` : '';
+      const states = g.states.length ? `<ol class="states">${g.states.map((s) => `<li><span class="badge ${toneClass(s.to)}">${esc(L.STATE_TEXT[s.to] || s.to)}</span><span class="muted small">${esc(s.by)}${s.note && (s.to !== 'analysing' || s.from === 'paused' || s.from === 'handed_over') ? ' · ' + esc(s.note) : ''}</span></li>`).join('')}</ol>` : '';
       return { runs, states, cost: costBox(g.cost) };
     }
 
@@ -141,8 +153,8 @@
       let d = await loadCase(id);
       if (env.token() !== token) return;  /* you moved on while the case was loading */
       const events = [], seen = new Set(), open = new Set();
-      let es = null, retryNote = false, lastSeq = 0, shown = 0;
-      const stop = () => { if (es) { es.close(); es = null; } };
+      let es = null, retryNote = false, lastSeq = 0, shown = 0, poll = null;
+      const stop = () => { if (es) { es.close(); es = null; } clearTimeout(poll); };
       const alive = () => env.token() === token;
 
       function paint() {
@@ -155,7 +167,7 @@
         stepEls.forEach((el, k) => { if (k >= shown) el.classList.add('fresh'); });
         shown = stepEls.length;
         const live = $('trace-live');
-        if (live) live.textContent = L.isBusy(d.case) ? (retryNote ? 'Reconnecting to the live trace…' : 'Live: the agents are working') : 'Finished';
+        if (live) live.textContent = L.isBusy(d.case) ? (retryNote ? 'Reconnecting to the live trace…' : 'Live: the agents are working') : d.case.state === 'paused' ? 'Paused: it continues by itself when the AI limit resets' : 'Finished';
       }
 
       function drawAll() {
@@ -207,9 +219,24 @@
         es.addEventListener('end', async () => {
           stop();
           if (!alive()) return;
-          try { d = await loadCase(id); if (!alive()) return; drawAll(); } catch (x) { if (alive()) env.failure(x, () => trace(id)); }
+          try { d = await loadCase(id); if (!alive()) return; drawAll(); watchPaused(); } catch (x) { if (alive()) env.failure(x, () => trace(id)); }
         });
         es.onerror = () => { if (alive() && es) { retryNote = true; paint(); } };  /* the browser reconnects by itself and resumes where it stopped */
+      }
+
+      /* a paused case: look again every minute, and when it has continued, show the live trace from where it was */
+      function watchPaused() {
+        clearTimeout(poll);
+        if (!alive() || d.case.state !== 'paused') return;
+        poll = setTimeout(async () => {
+          if (!alive()) return;
+          try {
+            const now = await env.api(`/api/cases/${encodeURIComponent(id)}`);
+            if (!alive()) return;
+            if (now.case.state === 'paused') { watchPaused(); return; }
+            d = await loadCase(id); if (!alive()) return; drawAll(); openStream();
+          } catch (x) { watchPaused(); }
+        }, window.LP_PAUSE_POLL_MS || 60000);
       }
 
       drawAll();

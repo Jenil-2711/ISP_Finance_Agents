@@ -30,7 +30,7 @@ from typing import Callable, Sequence
 from zoneinfo import ZoneInfo
 
 from .agent import TemporaryError
-from .llm import MAX_TOKENS, LLMError, LLMResponse, ToolCall, Usage
+from .llm import MAX_TOKENS, AIDailyLimit, LLMError, LLMResponse, ToolCall, Usage
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"  # free tier, about 10 requests a minute and 500 a day (third-party figures; check AI Studio)
 DEFAULT_API_VERSION = "v1beta"
@@ -43,8 +43,8 @@ RETRYABLE_FINISH = {"MALFORMED_FUNCTION_CALL", "MALFORMED_RESPONSE", "OTHER"}  #
 NO_ID = "gemini-noid-"  # our own id for a call Gemini gave no id; never sent back
 
 
-class DailyLimitReached(LLMError):
-    """The free tier's requests for today are used up (by our count, or Gemini said so)."""
+class DailyLimitReached(AIDailyLimit):
+    """The free tier's requests for today are used up (by our count, or Gemini said so). A case pauses; it does not fall back (D-066)."""
 
 
 # ---------------------------------------------------------------- limits
@@ -73,14 +73,17 @@ class RequestPacer:
 
 
 class DailyCounter:
-    """The day's request count, kept in a small JSON file so a restart does not forget it. No key or content is ever written."""
+    """The day's request count, kept so a restart does not forget it: in the case store when one is given (the hosted backend keeps it in its
+    database, whose rows survive a restart), else in a small JSON file. No key or content is ever written."""
 
-    def __init__(self, path: Path, limit: int, today: Callable[[], str] | None = None):
-        self.path, self.limit = Path(path), max(1, limit)
+    def __init__(self, path: Path, limit: int, today: Callable[[], str] | None = None, store=None):
+        self.path, self.limit, self.store = Path(path), max(1, limit), store
         self.today = today or (lambda: datetime.now(QUOTA_DAY_ZONE).date().isoformat())
         self.lock = threading.Lock()
 
     def _read(self) -> dict:
+        if self.store is not None:
+            return {"day": self.today(), "requests": self.store.ai_requests(self.today())}
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -88,6 +91,9 @@ class DailyCounter:
         return data if data.get("day") == self.today() else {"day": self.today(), "requests": 0}
 
     def _write(self, data: dict) -> None:
+        if self.store is not None:
+            self.store.set_ai_requests(data["day"], data["requests"])
+            return
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data), encoding="utf-8")
@@ -113,7 +119,16 @@ class DailyCounter:
     def status(self) -> dict:
         with self.lock:
             n = self._read()["requests"]
-        return {"requests_today": n, "requests_per_day": self.limit, "requests_warning": n >= WARN_SHARE * self.limit}
+        return {"requests_today": n, "requests_per_day": self.limit, "requests_warning": n >= WARN_SHARE * self.limit, "requests_reset_at": next_reset()}
+
+
+def next_reset(now: datetime | None = None) -> str:
+    """When today's free requests come back: the next midnight in the quota's time zone, as a UTC time (the screens show it in the person's own)."""
+    from datetime import timedelta, timezone
+
+    here = (now or datetime.now(QUOTA_DAY_ZONE)).astimezone(QUOTA_DAY_ZONE)
+    midnight = datetime.combine(here.date() + timedelta(days=1), datetime.min.time(), QUOTA_DAY_ZONE)
+    return midnight.astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
 # ---------------------------------------------------------------- the format, both ways
@@ -320,11 +335,12 @@ _SHARED: dict = {}
 _SHARED_LOCK = threading.Lock()
 
 
-def shared_limits(data_dir: str | Path | None = None) -> tuple[RequestPacer, DailyCounter]:
-    """The process's one pacer and one daily counter (the counter file lives in the data folder, so it survives a restart)."""
+def shared_limits(data_dir: str | Path | None = None, store=None) -> tuple[RequestPacer, DailyCounter]:
+    """The process's one pacer and one daily counter (kept in the case store when one is given, else in a file in the data folder, so it
+    survives a restart). The first call decides; later calls get the same two."""
     with _SHARED_LOCK:
         if "pacer" not in _SHARED:
             folder = Path(data_dir or os.environ.get("LOANPILOT_DATA_DIR") or ".loanpilot")
             _SHARED["pacer"] = RequestPacer(int(os.environ.get("LOANPILOT_GEMINI_RPM") or DEFAULT_RPM))
-            _SHARED["counter"] = DailyCounter(folder / "gemini-requests.json", int(os.environ.get("LOANPILOT_GEMINI_REQUESTS_PER_DAY") or DEFAULT_RPD))
+            _SHARED["counter"] = DailyCounter(folder / "gemini-requests.json", int(os.environ.get("LOANPILOT_GEMINI_REQUESTS_PER_DAY") or DEFAULT_RPD), store=store)
         return _SHARED["pacer"], _SHARED["counter"]

@@ -112,7 +112,7 @@ def test_a_request_carries_the_key_only_in_its_header_and_our_system_prompt_and_
     assert r.text == "done" and sent["url"].endswith("/v1beta/models/gemini-3.5-flash-lite:generateContent")  # the agents' Claude name is ignored
     assert sent["headers"]["x-goog-api-key"] == FAKE_KEY and FAKE_KEY not in json.dumps(sent["body"])
     assert sent["body"]["systemInstruction"] == {"parts": [{"text": "You are the Planner."}]} and sent["body"]["generationConfig"]["maxOutputTokens"] == 16000
-    assert counter.status() == {"requests_today": 1, "requests_per_day": 500, "requests_warning": False}
+    assert {k: v for k, v in counter.status().items() if k != "requests_reset_at"} == {"requests_today": 1, "requests_per_day": 500, "requests_warning": False}
 
 
 def test_too_many_requests_this_minute_waits_as_asked_then_retries(tmp_path):
@@ -145,7 +145,7 @@ def test_our_own_daily_count_stops_before_the_limit_and_warns_from_80_percent(tm
     c, counter = client(tmp_path, *[ok([{"text": "x"}])] * 5, rpd=5)
     for _ in range(4):
         c.complete(system="s", messages=[{"role": "user", "content": "u"}], tools=[])
-    assert counter.status() == {"requests_today": 4, "requests_per_day": 5, "requests_warning": True}
+    assert {k: v for k, v in counter.status().items() if k != "requests_reset_at"} == {"requests_today": 4, "requests_per_day": 5, "requests_warning": True}
     c.complete(system="s", messages=[{"role": "user", "content": "u"}], tools=[])
     with pytest.raises(G.DailyLimitReached):
         c.complete(system="s", messages=[{"role": "user", "content": "u"}], tools=[])
@@ -272,11 +272,22 @@ def test_a_failure_on_the_first_call_runs_the_whole_case_on_the_demo_model_and_s
     assert breaker.open_reason() is None  # a network blip does not switch the live AI off for the day
 
 
-def test_a_refused_key_or_a_used_up_day_switches_to_the_demo_model_for_later_cases_too():
+def test_a_used_up_day_never_switches_to_the_demo_model_it_goes_through_so_the_case_pauses():
     breaker = P._Breaker()
     fc = P.FallbackClient(lambda: Failing(G.DailyLimitReached("today's free Gemini requests are used up (500 of 500)")), lambda: FakeClient([LLMResponse(text="d")]), GEMINI, breaker)
+    with pytest.raises(G.DailyLimitReached):  # D-066: the orchestrator pauses the case; no other model answers it
+        fc.complete(system="s", messages=[{"role": "user", "content": "u"}], tools=[])
+    assert breaker.open_reason() is None and not fc.describe().get("fallback")
+    made = []
+    P.FallbackClient(lambda: made.append(1) or FakeClient([]), lambda: FakeClient([]), GEMINI, breaker)
+    assert made == [1]  # a later case still goes to the live AI (it pauses too while the day is used up, and continues when it resets)
+
+
+def test_a_refused_key_still_switches_to_the_demo_model_for_later_cases_too():
+    breaker = P._Breaker()
+    fc = P.FallbackClient(lambda: Failing(LLMError("the Gemini API key was refused")), lambda: FakeClient([LLMResponse(text="d")]), GEMINI, breaker)
     fc.complete(system="s", messages=[{"role": "user", "content": "u"}], tools=[])
-    assert "used up" in breaker.open_reason()
+    assert "refused" in breaker.open_reason()
     made = []
     nxt = P.FallbackClient(lambda: made.append(1), lambda: FakeClient([LLMResponse(text="d")]), GEMINI, breaker)
     assert made == [] and nxt.describe()["fallback"]  # the live AI is not even tried

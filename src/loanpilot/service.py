@@ -25,6 +25,7 @@ from .simulation import MAX_TENURE_MONTHS
 from .profile import BorrowerProfile, build_profile
 from .dates import add_months
 from .missing import MissingInformation
+from .money import inr
 from .rules import LENDER_LAYERS, RULES, allowed_terms, classify, find_breaches
 
 TABLES = ["loans", "borrowers", "loan_offers", "lenders", "pricing_adjustments", "life_events", "benchmark_rates", "lender_internal_rates", "rate_table"]
@@ -151,7 +152,7 @@ class LoanPilotService:
         plan = replan_part_prepayment(self.position(loan_id), self.rates, amount)
         savings = Decimal(self.borrower_row(self.borrower_of(loan_id))["liquid_savings_inr"])
         if amount > savings:
-            note = f"The amount is more than the liquid savings of ₹{savings}."
+            note = f"The amount is more than the liquid savings of {inr(savings)}."
             plan = replace(plan,
                            reduce_tenure=replace(plan.reduce_tenure, affordability="not affordable", note=(plan.reduce_tenure.note + " " + note).strip()),
                            reduce_emi=replace(plan.reduce_emi, affordability="not affordable", note=(plan.reduce_emi.note + " " + note).strip()))

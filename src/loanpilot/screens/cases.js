@@ -35,6 +35,7 @@
 
     function handoverNotice(d, active) {
       const c = d.case;
+      if (c.state === 'paused') return `<div class="notice warn"><strong>Paused: today's AI requests are used up.</strong> The work so far is saved, and the case continues by itself when the limit resets. Nothing has been decided.</div>`;
       if (c.state !== 'handed_over' || active === 'trace') return '';
       return `<div class="notice warn"><strong>This case stopped and needs you.</strong> ${esc(c.history[c.history.length - 1].note)} <a href="#/trace/${esc(c.case_id)}">See why and what to do →</a></div>`;
     }
@@ -92,7 +93,7 @@
     function stepCard(s, n, open) {
       const dur = s.doneAt ? L.seconds(s.startedAt, s.doneAt) : null;
       return `<div class="stepcard ${s.status}"><div class="stephead"><span class="stepn">${n}</span><strong>${esc(s.label)}</strong>
-          <span class="chip ${s.status === 'done' ? 'ok' : s.status === 'stopped' ? 'bad' : ''}">${s.status === 'done' ? 'done' : s.status === 'stopped' ? 'stopped' : 'working…'}</span>
+          <span class="chip ${s.status === 'done' ? 'ok' : s.status === 'stopped' ? 'bad' : s.status === 'paused' ? 'warn' : ''}">${s.status === 'done' ? 'done' : s.status === 'stopped' ? 'stopped' : s.status === 'paused' ? 'paused: continues later' : 'working…'}</span>
           ${dur !== null ? `<span class="muted small">${dur} s</span>` : ''}${s.models ? `<span class="muted small">${s.models} AI ${s.models === 1 ? 'call' : 'calls'}</span>` : ''}</div>
         ${s.blocked.map((b) => `<div class="blocked">Blocked: text aimed at the AI was found${b.tool ? ' in the result of ' + esc(b.tool) : ''} and removed before the AI saw it. ${esc(Array.isArray(b.reasons) ? b.reasons.join('; ') : '')}</div>`).join('')}
         ${s.tools.length ? `<ul class="tools">${s.tools.map((t) => toolRow(t, s, open.has(String(t.seq)))).join('')}</ul>` : (s.status === 'running' ? '<p class="muted small">Starting…</p>' : '')}</div>`;

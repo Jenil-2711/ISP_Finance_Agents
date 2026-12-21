@@ -138,7 +138,7 @@
     "parts": [
      [
       "text",
-      "My proposal is to "
+      "My proposal: "
      ],
      [
       "term",
@@ -202,7 +202,7 @@
    }
   ],
   "paragraphs": [
-   "My proposal is to keep the end date, raise the EMI. Your EMI would be ₹38,367.77 and your loan would end on 5 November 2036, 119 months from now, with ₹15,42,494.89 in interest and ₹0 in charges. Against ₹23,20,968.92 if you change nothing."
+   "My proposal: keep the end date, raise the EMI. Your EMI would be ₹38,367.77 and your loan would end on 5 November 2036, 119 months from now, with ₹15,42,494.89 in interest and ₹0 in charges. Against ₹23,20,968.92 if you change nothing."
   ],
   "planner": {
    "goal": "lowest total cost",
@@ -415,7 +415,7 @@
  "mode": "demo",
  "person_gives": {},
  "proposal": {
-  "explanation": "My proposal is to keep the end date, raise the EMI. Your EMI would be ₹38,367.77 and your loan would end on 5 November 2036, 119 months from now, with ₹15,42,494.89 in interest and ₹0 in charges. Against ₹23,20,968.92 if you change nothing.\n\nYou did not tell me a goal, so I used the lowest total cost.\n\nBenchmarks stay at today's value after today; options are priced from the EMI period now running.\n\nEach benchmark scenario moves the benchmark by the stated points from today and holds it there; the EMI stays the same unless the minimum-EMI rule raises it. The income scenario changes affordability only.\n\nEstimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "explanation": "My proposal: keep the end date, raise the EMI. Your EMI would be ₹38,367.77 and your loan would end on 5 November 2036, 119 months from now, with ₹15,42,494.89 in interest and ₹0 in charges. Against ₹23,20,968.92 if you change nothing.\n\nYou did not tell me a goal, so I used the lowest total cost.\n\nBenchmarks stay at today's value after today; options are priced from the EMI period now running.\n\nEach benchmark scenario moves the benchmark by the stated points from today and holds it there; the EMI stays the same unless the minimum-EMI rule raises it. The income scenario changes affordability only.\n\nEstimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
   "numbers_verified": true,
   "options": [
    "keep the end date, raise the EMI",

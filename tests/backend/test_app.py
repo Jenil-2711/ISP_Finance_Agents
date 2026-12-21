@@ -453,3 +453,41 @@ def test_the_caps_default_to_50_a_run_and_500_a_day_and_an_empty_setting_counts_
     monkeypatch.setenv("LOANPILOT_PRICE_OUTPUT_PER_MTOK", "1000")
     h = TestClient(create_app(data_dir=tmp_path / "f", svc=svc)).get("/api/health").json()
     assert h["cap_per_run"] == "10" and h["prices"] == "from the environment"  # the environment still overrides both
+
+
+# ================================================================ D-066: a case paused at the AI's daily limit continues by itself
+def test_a_case_paused_at_the_daily_limit_is_shown_as_paused_and_continued_by_the_resumer(svc, tmp_path):
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).parents[1] / "workflow"))
+    from test_pause_and_continue import FreeTier
+
+    tier = FreeTier(svc, 2)
+    client = TestClient(create_app(data_dir=tmp_path / "p", svc=svc, client_factory=tier.client, mode="live", resume_every=0))
+    case_id = client.post("/api/events", json={"event_type": "new_offer", "borrower_id": "B0001", "loan_id": "LN00001", "detail": {}}).json()["case_id"]
+    body = settle(client, case_id)
+    assert body["case"]["state"] == "paused" and body["extra"]["paused"]["answers_saved"] == 2
+    assert client.get("/api/health").json()["cases"]["paused"] == 1
+    assert client.app.state.resume_paused() == [case_id]  # the stand-in has no daily count to read, so the resumer tries ...
+    again = settle(client, case_id)
+    assert again["case"]["state"] == "paused" and again["extra"]["paused"]["answers_saved"] == 2 and tier.asked == 2  # ... and it pauses again, losing nothing
+    tier.reset()  # midnight
+    assert client.app.state.resume_paused() == [case_id]
+    done = settle(client, case_id)
+    assert done["case"]["state"] == "waiting_for_approval" and "paused" not in done["extra"]
+    events = client.get(f"/api/cases/{case_id}/stream").text
+    assert "event: resumed" in events and "event: case_state" in events  # the live trace says the case was continued
+
+
+def test_the_demo_explanation_reads_right_for_any_label_and_says_why_options_were_left_out(client):
+    """A bonus bigger than the savings: both prepay options are ruled out, so "no prepayment" is the only choice. The demo model used to write
+    "My proposal is to no prepayment" and never said where the other options went."""
+    assert client.post("/api/facts/investment-return", json={"borrower_id": "B0004", "annual_return_pct": "7", "return_basis": "after tax"}).status_code == 200
+    case_id = start(client, {"event_type": "bonus", "borrower_id": "B0004", "loan_id": "LN00004", "detail": {"amount": "1500000"}})
+    body = settle(client, case_id)
+    proposal = body["case"]["proposal"]
+    assert body["case"]["state"] == "waiting_for_approval" and proposal["numbers_verified"] is True
+    text = proposal["explanation"]
+    assert text.startswith("My proposal: no prepayment.") and "is to no" not in text
+    for left_out in ("prepay, keep the EMI, finish sooner", "prepay, keep the tenure, lower EMI"):
+        assert f"I left out {left_out}: the engine marks it not affordable (The amount is more than the liquid savings of ₹4,50,000)." in text

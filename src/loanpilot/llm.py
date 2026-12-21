@@ -27,6 +27,11 @@ class LLMError(RuntimeError):
     """A failure that retrying will not fix (a bad key, a bad request)."""
 
 
+class AIDailyLimit(LLMError):
+    """The live AI's requests for today are used up. A case is never moved to another model for this: it pauses with a checkpoint and
+    continues by itself when the limit resets (D-066). Only the orchestrator handles it; the runtime and the fallback client let it through."""
+
+
 @dataclass(frozen=True)
 class Pricing:
     """Rupees per million tokens: the system uses rupees only, everywhere (D-051). The provider lists prices in dollars, so they are converted at a

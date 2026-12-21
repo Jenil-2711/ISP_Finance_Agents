@@ -10,9 +10,9 @@
   };
   const STATE_TEXT = {
     new: 'Starting', analysing: 'The agents are working', waiting_for_approval: 'Waiting for your approval', approved: 'Approved', changed: 'Changed by you',
-    rejected: 'Rejected', handed_over: 'Stopped: needs you', failed: 'Failed',
+    rejected: 'Rejected', handed_over: 'Stopped: needs you', failed: 'Failed', paused: 'Paused: AI limit for today',
   };
-  const STATE_TONE = { waiting_for_approval: 'warn', handed_over: 'warn', approved: 'ok', changed: 'ok', rejected: 'bad', failed: 'bad' };
+  const STATE_TONE = { waiting_for_approval: 'warn', handed_over: 'warn', paused: 'warn', approved: 'ok', changed: 'ok', rejected: 'bad', failed: 'bad' };
   const BUSY = ['new', 'analysing'];
   const DECIDED = ['approved', 'changed', 'rejected'];
 
@@ -65,6 +65,7 @@
         out.states.push({ from: e.from, to: e.to, by: e.by, note: e.note, at: e.at });
         if (e.to === 'analysing') startRun(e.at);
         if (e.to === 'handed_over' || e.to === 'failed') { if (step && step.status === 'running') step.status = 'stopped'; step = null; }
+        if (e.to === 'paused') { if (step && step.status === 'running') step.status = 'paused'; step = null; }  /* the AI's daily limit (D-066): it continues later */
         continue;
       }
       if (!run) startRun(e.at);

@@ -19,6 +19,9 @@ What it guarantees, in code:
     give (the repricing fee, the expected return, an amount) is asked for in the hand-over, never assumed (ADR 0001);
   * if the process is killed in the middle, `recover` hands the case over and `resume` runs the analysis again from the start
     (the engine's figures are the same every time; what an AI writes may differ, and passes the same checks again);
+  * if the live AI's requests for today run out, the case is **paused**, never moved to another model (D-066): every AI answer of the run
+    is saved in a checkpoint, and `continue_paused` (called by the backend when the limit resets) replays them, so the agents reach the
+    point where the case stopped without asking the AI again, then go on with the live AI (`replay.py`);
   * the person's decision is recorded (skill 42) and an approved plan is saved as the new baseline (skill 43);
   * nothing here can move money, apply for, sign or switch a loan.
 """
@@ -37,12 +40,13 @@ from ..agents.refinance_monitor.verdict import FEE_NEEDED, STAY
 from ..agents.scenario.scenario import RETURN_NEEDED, ScenarioOutcome, ScenarioRequest, run_or_hand_over as run_scenario, scenario_runtime
 from ..dataset.config import DATASET_VERSION
 from ..engine.market_move import MarketMove
-from ..llm import LLMClient, Pricing
+from ..llm import AIDailyLimit, LLMClient, Pricing
 from ..privacy import mask
 from ..service import LoanPilotService
-from ..store import Decision, KnownPersonalData, _plain
+from ..store import Decision, KnownPersonalData, PersonalDataError, _plain
 from . import routing as R
-from .cases import ANALYSING, HANDED_OVER, NEW, WAITING, Case, CaseError, Proposal
+from .cases import ANALYSING, HANDED_OVER, NEW, PAUSED, WAITING, Case, CaseError, Proposal
+from .replay import RecordingClient
 from .sqlite_store import SqliteStore
 
 ENGINE_VERSION = "0.1.0"
@@ -146,6 +150,19 @@ class Orchestrator:
         finally:
             self._release(case_id)
 
+    def continue_paused(self, case_id: str, by: str = "system") -> Case:
+        """The AI's daily limit has reset: continue a paused case from its checkpoint, replaying the AI answers saved there (D-066)."""
+        case = self._claim(case_id, PAUSED)
+        try:
+            saved = (self.store.checkpoint(case.checkpoint_id) or {}).get("state", {}) if case.checkpoint_id else {}
+            before = len(case.history)
+            case.continue_paused(by)
+            self._save(case, before)
+            self._emit_case(case_id, {"kind": "resumed", "replaying": len(saved.get("replay") or []), "steps_done": list(saved.get("done") or [])})
+            return self._analyse(case, replay=saved.get("replay") or ())
+        finally:
+            self._release(case_id)
+
     def recover(self) -> list[str]:
         """Call once, after a restart, before any new case is opened. A case cut off in the middle ('analysing'), or before its analysis had even begun
         ('new', so nothing would ever run it), is handed over with a checkpoint; a person can then resume it."""
@@ -185,9 +202,10 @@ class Orchestrator:
             return case
 
     # ================================================================ the analysis
-    def _analyse(self, case: Case) -> Case:
+    def _analyse(self, case: Case, replay=()) -> Case:
         budget = Budget(self.cap_per_run, self.cap_per_day, spent_day=self.store.spent_today())
-        run = _Run(case, self._run_id(case), R.Route(case.event_type), self.client_factory(), budget, self.log, lambda agent: self._observer(case.case_id, agent))
+        client = RecordingClient(self.client_factory(), replay)  # every AI answer is recorded, so a pause can save the work so far
+        run = _Run(case, self._run_id(case), R.Route(case.event_type), client, budget, self.log, lambda agent: self._observer(case.case_id, agent))
         try:
             run.svc = self._service_for(case)
             self._check_event(case, run)
@@ -197,6 +215,8 @@ class Orchestrator:
             return self._hand_over(case, run, stop)
         except HandOverNeeded as err:  # an agent step that raised instead of returning a hand-over
             return self._hand_over(case, run, _Stop(err.reason, err.failed, err.needed))
+        except AIDailyLimit as exc:  # not a failure: the work so far is saved and the case continues when the limit resets (D-066)
+            return self._pause(case, run, exc)
         except Exception as exc:  # never a crash, never silent: anything unexpected is a hand-over too
             return self._hand_over(case, run, _Stop(f"an unexpected problem stopped the analysis: {type(exc).__name__}: {exc}", "orchestrator", "a person must look at this case"))
         finally:
@@ -468,6 +488,26 @@ class Orchestrator:
         self._save(case, before)
         return case
 
+    def _pause(self, case: Case, run: _Run, exc: AIDailyLimit) -> Case:
+        """Save every AI answer of this run in a checkpoint and pause the case until the limit resets. If the work cannot be saved, hand over."""
+        recorded = list(run.client.recorded)
+        state = {"done": list(run.done), "route": list(run.route.steps), "skill": "orchestrator", "event": self._event_state(case),
+                 "paused_for": "the AI's daily limit", "replay": recorded}
+        try:
+            checkpoint_id = self.store.save_checkpoint(run.run_id, state, known=self.known)
+        except PersonalDataError:
+            return self._hand_over(case, run, _Stop(f"{exc}, and the work so far could not be saved to continue later", "orchestrator",
+                                                    "resume the case after the AI's daily limit has reset"))
+        reason = f"paused: {exc}; the work so far is saved and the case continues by itself when the limit resets"
+        self.log.write(run.run_id, "orchestrator", "paused", reason=str(exc), checkpoint=checkpoint_id, answers_saved=len(recorded))
+        resets = (self.usage_probe() or {}).get("requests_reset_at") if self.usage_probe else None
+        self.store.save_extra(case.case_id, {**self.store.extra(case.case_id), "paused": {
+            "reason": str(exc), "checkpoint_id": checkpoint_id, "steps_done": list(run.done), "answers_saved": len(recorded), "resets_at": resets}}, self.known)
+        before = len(case.history)
+        case.pause(reason, checkpoint_id, "system")
+        self._save(case, before)
+        return case
+
     def _event_state(self, case: Case) -> dict:
         return {"event_type": case.event_type, "loan_id": case.loan_id, "detail": case.detail}
 
@@ -506,8 +546,9 @@ class Orchestrator:
             if case_id in self._running:
                 raise CaseError(f"case {case_id} is already running")
             case = self.store.load_case(case_id)
-            if (wanted == NEW_ONLY and case.state != "new") or (wanted == HANDED_OVER and case.state != HANDED_OVER):
-                raise CaseError(f"case {case_id} is {case.state}; " + ("only a new case can be run" if wanted == NEW_ONLY else "only a handed-over case can be resumed"))
+            if (wanted == NEW_ONLY and case.state != "new") or (wanted in (HANDED_OVER, PAUSED) and case.state != wanted):
+                raise CaseError(f"case {case_id} is {case.state}; " + {NEW_ONLY: "only a new case can be run", HANDED_OVER: "only a handed-over case can be resumed",
+                                                                        PAUSED: "only a paused case can be continued"}[wanted])
             self._running.add(case_id)
             return case
 

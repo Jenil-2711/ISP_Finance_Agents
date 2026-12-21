@@ -8,7 +8,10 @@ Run: uvicorn loanpilot.backend.app:app
     tool inputs (ADR 0001);
   * portfolio, loan, chart and rules endpoints read the engine; nothing here calculates and nothing here can move money;
   * the Document Reader's routes (upload a letter, confirm the details) are part of the same app, unchanged;
-  * everything a case leaves behind is saved in one SQLite file (`workflow/sqlite_store.py`).
+  * everything a case leaves behind is saved in one SQLite file (`workflow/sqlite_store.py`), or in Postgres when LOANPILOT_DATABASE_URL is set
+    (`workflow/postgres_store.py`: the hosted backend, whose disk is wiped at every restart);
+  * a case paused at the live AI's daily limit (D-066) is continued by itself, from its checkpoint, once the limit has reset: a small thread
+    looks every few minutes (LOANPILOT_RESUME_EVERY_SECONDS, 300) and once at start, oldest case first.
 
 The AI is chosen by `LOANPILOT_PROVIDER` (`providers.py`, D-061): demo (the default), gemini (free tier, GEMINI_API_KEY) or anthropic
 (ANTHROPIC_API_KEY). With no key the case agents run on the labelled demo model (`demo_model.py`) and the app says so; a live AI whose
@@ -37,7 +40,7 @@ from ..service import LoanPilotService, NotFound
 from ..store import KnownPersonalData, PersonalDataError, _plain
 from ..workflow.cases import CaseError
 from ..workflow.orchestrator import ENGINE_VERSION, Event, Orchestrator, UnsupportedEvent
-from ..workflow.sqlite_store import SqliteStore
+from ..workflow.sqlite_store import open_store
 from .demo_model import DemoModel
 from .. import providers
 from .news_routes import add_news
@@ -97,10 +100,10 @@ def pricing_from_environment() -> Pricing | None:
 
 def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | None = None, client_factory=None, mode: str | None = None,
                cap_per_run: Decimal | None = None, cap_per_day: Decimal | None = None, workers: int = 4, news_loop: bool | None = None,
-               news_fetcher=None, news_client_factory=None) -> FastAPI:
+               news_fetcher=None, news_client_factory=None, resume_every: float | None = None) -> FastAPI:
     data = Path(data_dir or os.environ.get("LOANPILOT_DATA_DIR") or ".loanpilot")
     svc = svc or LoanPilotService()
-    store = SqliteStore(data / "loanpilot.db")
+    store = open_store(data)  # Postgres when LOANPILOT_DATABASE_URL is set (the hosted backend), else the SQLite file
     choice = providers.choose()
     mode = mode or ("live" if choice.live else "demo")
     mode_note = choice.note if mode == ("live" if choice.live else "demo") else (LIVE_NOTE if mode == "live" else DEMO_NOTE)
@@ -108,7 +111,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     if choice.live and choice.provider == "gemini":
         from ..gemini import shared_limits
 
-        counter = shared_limits(data)[1]
+        counter = shared_limits(data, store=store)[1]
     real_ai = client_factory is None and choice.live and mode == "live"  # the news loop runs only with the real AI, never with a test's stand-in
     if client_factory is None:
         client_factory = providers.client_factory(choice, lambda: DemoModel(svc))
@@ -150,7 +153,40 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
 
         pool.submit(work)
 
+    def ai_has_requests() -> bool:
+        if not usage_probe:
+            return True  # no daily count to read: try, and a case that meets the limit again simply pauses again (no request is spent)
+        status = usage_probe()
+        return status["requests_today"] < status["requests_per_day"]
+
+    def resume_paused() -> list[str]:
+        """Continue every paused case, oldest first, while the AI has requests left today (D-066). Returns the cases started."""
+        started = []
+        for case_id in store.case_ids(state="paused"):
+            if not ai_has_requests():
+                break
+            with lock:
+                if case_id in active:
+                    continue
+            start(case_id, orchestrator.continue_paused)
+            started.append(case_id)
+        return started
+
+    every = resume_every if resume_every is not None else (float(os.environ.get("LOANPILOT_RESUME_EVERY_SECONDS") or 300) if real_ai else 0)
+    if every > 0:
+        def resumer():
+            resume_paused()  # at start too: a case paused before a restart waits in the database
+            while not stop_resumer.wait(every):
+                try:
+                    resume_paused()
+                except Exception as exc:  # never silent, never fatal: the next look tries again
+                    orchestrator.log.write("resumer", "backend", "failed", error=f"{type(exc).__name__}: {exc}")
+
+        stop_resumer = threading.Event()
+        threading.Thread(target=resumer, name="resume-paused", daemon=True).start()
+
     app = FastAPI(title="LoanPilot", description="One app for all the agents. The AI reasons, code enforces, humans decide.")
+    app.state.resume_paused = resume_paused
     app.state.store, app.state.svc, app.state.orchestrator, app.state.mode, app.state.pool, app.state.active = store, svc, orchestrator, mode, pool, active
 
     def json_response(body, status: int = 200) -> JSONResponse:
@@ -183,7 +219,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
                               **(usage_probe() if usage_probe else {}),
                               "currency": "rupees", "cap_per_run": cap_run, "cap_per_day": cap_day, "prices": prices_note,
                               "dataset_version": DATASET_VERSION, "engine_version": ENGINE_VERSION, "as_of": svc.as_of,
-                              "cases": {state: len(store.case_ids(state=state)) for state in ("new", "analysing", "waiting_for_approval", "approved", "changed", "rejected", "handed_over", "failed")}})
+                              "cases": {state: len(store.case_ids(state=state)) for state in ("new", "analysing", "paused", "waiting_for_approval", "approved", "changed", "rejected", "handed_over", "failed")}})
 
     # ================================================================ portfolio, loans, charts, rules
     @app.get("/api/borrowers")

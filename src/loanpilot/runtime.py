@@ -16,7 +16,7 @@ from typing import Callable, Sequence
 
 from .agent import Budget, CostCapReached, HandOverNeeded, RunLog, with_retry
 from .guards import screen_input, wrap_document
-from .llm import DEFAULT_PRICING, MAX_TOKENS, LLMClient, LLMError, Pricing
+from .llm import DEFAULT_PRICING, MAX_TOKENS, AIDailyLimit, LLMClient, LLMError, Pricing
 from .privacy import mask, mask_structure
 from .store import KnownPersonalData
 from .untrusted import screen_values
@@ -109,6 +109,9 @@ class AgentRuntime:
                     lambda: self.client.complete(system=safe_system, messages=messages, tools=tools, model=self.model, max_tokens=self.max_tokens),
                     run_id, "model-call", self.log, sleep=self.sleep,
                 )
+            except AIDailyLimit as exc:  # not a hand-over: the orchestrator pauses the case and continues it when the limit resets (D-066)
+                self.log.write(run_id, "model-call", "daily_limit", error=str(exc))
+                raise
             except LLMError as exc:
                 self.log.write(run_id, "model-call", "failed", error=str(exc))
                 raise HandOverNeeded("the AI model could not be used", str(exc), "check the API key and try again") from exc

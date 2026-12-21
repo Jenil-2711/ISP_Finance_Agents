@@ -64,7 +64,7 @@ flowchart LR
 
 ## The case
 
-`new → analysing → waiting_for_approval → approved | changed | rejected`; any step can become `handed_over` (and resume from its checkpoint) or `failed`.
+`new → analysing → waiting_for_approval → approved | changed | rejected`; any step can become `handed_over` (and resume from its checkpoint) or `failed`; `analysing` becomes `paused` when the AI's daily limit runs out, and carries on by itself from its checkpoint when the limit resets (D-066).
 
 | Rule enforced in code | Effect on the flow |
 |---|---|

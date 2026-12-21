@@ -13,7 +13,8 @@ This folder is in the repository (merged into `main` on 21 December 2026, pull r
 | `serve_site.py` | Runs the site on your laptop on top of the real backend: new site at `/`, old site at `/classic` |
 | `host_api.py` | The same, plus CORS, for the always-on backend on Render that the Vercel site calls (see **Put the backend online**) |
 | `tests/test_contract.py` | Checks the site calls exactly the API the old prototype calls (29 paths), and that each exists in the backend |
-| `tests/check_site.js`, `tests/run_check.sh` | The every-button browser check: 166 checks against the real backend |
+| `site/js/tour.js` | The **Demo tour**: ten steps over the real pages (D-068) |
+| `tests/check_site.js`, `tests/run_check.sh` | The every-button browser check: 199 checks against the real backend |
 | `recreation/index.html` | The approved recreation of the Motion Site reference |
 | `notes/` | The decks' notes, the guidelines and the site structure (`05-site-structure-final.md` is the plan this was built from) |
 
@@ -44,7 +45,7 @@ While the Supabase keys are not set, the login page offers **Preview without log
 **Login:**
 - Supabase email and password, with an optional name.
 - If your project asks new users to confirm their email, the page says so after sign-up.
-- The login decides who sees the pages. It does not lock the API.
+- The login decides who sees the pages. On the hosted backend it also decides who can start a case, read a letter or decide (the sign-in lock, D-067); on your laptop the API stays open.
 
 ## The pages
 - **Splash**, then the **login page**, which also tells a passer-by what LoanPilot is: pitch, real screens, team, Try it.
@@ -65,6 +66,7 @@ While the Supabase keys are not set, the login page offers **Preview without log
   - **How it works:** the agents as a 3D ring.
   - **Trust:** the tests and figures, plus a 3D field of 1,483 loans.
   - **Team:** people, repo, slides, one-pager, emails, a QR space.
+- **Demo tour** (the button in the top bar, or in the menu on a phone): ten steps over the real pages for showing someone the project in a few minutes. Back, Next, Exit (or Escape) and Auto-play. It points at one part of each page: the borrower, the loan's chart, the rules, the events, the live trace, the explanation, the approval, the letter with a hidden instruction, and Trust. It starts one real switch-or-stay case for the "A switch that pays" borrower only if that borrower has none yet (the card says so first), and it never reads a letter for you: "Read it now" is your button.
 
 ## How it was checked (20 Dec 2026)
 - **Contract test:** the new site calls **the same 29 API paths** as the old site, and all exist in the backend. 4 of 4 pass.
@@ -87,17 +89,23 @@ The site on Vercel is only the pages. Every button that shows a borrower, a loan
 
 **Once (about 10 minutes):**
 1. Sign in at render.com with GitHub. Choose **New → Blueprint**, pick this repository and the branch that holds `render.yaml`. Render reads `render.yaml` and creates the service `loanpilot-api`.
-2. When it asks for `LOANPILOT_ALLOWED_ORIGINS`, give your Vercel address, e.g. `https://your-site.vercel.app` (no slash at the end). Leave `GEMINI_API_KEY` blank for the demo model, or paste the key and set `LOANPILOT_PROVIDER` to `gemini`.
+2. When it asks for `LOANPILOT_ALLOWED_ORIGINS`, give your Vercel address, e.g. `https://your-site.vercel.app` (no slash at the end). Paste the Gemini key into `GEMINI_API_KEY` (`LOANPILOT_PROVIDER` is already `gemini`; with no key the app says so and runs the demo model). Paste the Supabase database address into `LOANPILOT_DATABASE_URL` (below). Both are typed only in Render's dashboard, never in a file.
 3. Wait for the first deploy (a few minutes), then open `https://loanpilot-api-XXXX.onrender.com/api/health` (your address is on the service's page). It should say `"status": "ok"`.
 4. `site/js/config.js` already points at the team's backend, `https://loanpilot-api-kdad.onrender.com`, whenever the page is not opened on this computer (on `localhost` it keeps using the local backend, so `serve_site.py` and the tests are unchanged). If the Render address ever changes, change it there, and redeploy the site.
 
 Every push to that branch redeploys the backend by itself.
 
+**The database address (`LOANPILOT_DATABASE_URL`), once.** In Supabase: open the project, press **Connect** at the top, choose **Session pooler**, and copy the URI (it starts with `postgresql://postgres.` and ends with `.pooler.supabase.com:5432/postgres`). Put the database password where it shows `[YOUR-PASSWORD]` (Project Settings → Database, where it can be reset) and paste the whole line into Render. Use the session pooler, not the direct connection: Render cannot reach the direct one. The backend makes its own tables, in a schema called `loanpilot` that the website's key cannot read.
+
+**When the AI's daily limit runs out (D-066).** Gemini's free tier allows 500 requests a day, and the day starts at midnight Pacific time (13:30 in India). A case that meets the limit is not moved to the demo model: it stops where it is, saves everything done so far as a checkpoint, and every page of that case says it is paused. When the limit resets, the backend continues it by itself from the checkpoint, oldest first. Nothing is decided while it waits.
+
+**Sign-in lock (D-067).** With the Supabase URL and publishable key set in `render.yaml` (they are), the backend accepts a new case, a letter or a decision only from a signed-in person. Looking at borrowers, loans and cases needs no sign-in. The pages served by the backend itself (the classic screens) have no login, so on Render they can look but not start anything.
+
 **What the free plan means at the Expo:**
 - **It sleeps after 15 minutes with no visitors**, and the first visit after that waits about a minute while it wakes. Open the site a few minutes before people arrive, or have a free uptime checker (for example UptimeRobot) open `/api/health` every 10 minutes. 750 free hours a month covers one service running all month.
-- **Its disk is wiped when it sleeps, restarts or redeploys**, so the cases people ran start again from empty. The 1,000 borrowers and their loans are in the code and always come back.
+- **Its disk is wiped when it sleeps, restarts or redeploys.** With `LOANPILOT_DATABASE_URL` set, the cases, their checkpoints and the day's AI count are kept in Supabase and survive that; without it they start again from empty. The 1,000 borrowers and their loans are in the code and always come back.
 - **Scanned photos of letters are not read** (the OCR engine is 460 MB, more than the free plan's 512 MB of memory). The page says so and asks for a text-based PDF; the sample letters and text PDFs work.
-- **The API has no login of its own**, as on the laptop. With a Gemini key, anyone with the address can run cases; the cost caps still stop it (and Gemini's free tier costs 0 rupees).
+- **Starting anything needs a signed-in person** (the sign-in lock above), so the 500 requests a day are spent only by people with an account.
 
 **How it was checked (21 Dec 2026):** `3d-website/tests/test_host_api.py` (CORS for the Vercel address, a preflight, an unlisted address refused, a case and its live trace across addresses); and a real browser with the site on one address and the backend on another, started with Render's exact command: portfolio, loan charts, rules, a rate-change case with its live trace, Approve saved, a sample letter read, Try it. 10 of 10 pass, no failed requests. The backend starts in about a second and uses about 90 MB of memory.
 

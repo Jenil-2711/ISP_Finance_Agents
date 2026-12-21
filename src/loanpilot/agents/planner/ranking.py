@@ -32,7 +32,7 @@ class Candidate:
     @property
     def flagged(self) -> str | None:
         """Why the engine flags this option, or None. A flagged option is never recommended."""
-        return f"the engine marks it {self.affordability}" + (f" ({self.note})" if self.note else "") if self.affordability in FLAGGED else None
+        return f"the engine marks it {self.affordability}" + (f" ({self.note.rstrip('.')})" if self.note else "") if self.affordability in FLAGGED else None
 
 
 def rupees(value) -> str:

@@ -5,9 +5,10 @@ LOANPILOT_PROVIDER = demo | gemini | anthropic   (unset: demo; but an ANTHROPIC_
   anthropic  needs ANTHROPIC_API_KEY; the Claude client is kept unchanged so a key can be used later
 
 The demo model stays the default and the fallback. If the chosen provider has no key, the app runs on the demo model and says why.
-If the provider fails on the **first** call of a case (unreachable, key refused, today's free requests used up), that whole case runs on
-the demo model and the case says so; after a refused key or a used-up day, later cases go straight to the demo model until the day
-turns or the app restarts. A failure **after** the first call is never swapped mid-case (two models in one conversation would not be
+If the provider fails on the **first** call of a case (unreachable, key refused), that whole case runs on the demo model and the case
+says so; after a refused key, later cases go straight to the demo model until the day turns or the app restarts.
+**Today's requests used up is never a reason to change models** (D-066, superseding that part of D-061): the error goes through to the
+orchestrator, which pauses the case with a checkpoint and continues it, on the live AI, when the limit resets. A failure **after** the first call is never swapped mid-case (two models in one conversation would not be
 honest): the case hands over to a person, as before.
 """
 
@@ -21,7 +22,7 @@ from decimal import Decimal
 from typing import Callable, Sequence
 
 from .agent import TemporaryError
-from .llm import MAX_TOKENS, LLMClient, LLMError, LLMResponse, Pricing
+from .llm import MAX_TOKENS, AIDailyLimit, LLMClient, LLMError, LLMResponse, Pricing
 
 PROVIDERS = ("demo", "gemini", "anthropic")
 FREE = Pricing(Decimal(0), Decimal(0))
@@ -90,7 +91,7 @@ class _Breaker:
 
 
 BREAKER = _Breaker()
-STICKY = ("API key was refused", "used up", "was not found", "is not set")  # failures that will not mend within the day; a one-off error is not
+STICKY = ("API key was refused", "was not found", "is not set")  # failures that will not mend within the day; a one-off error is not (a used-up day pauses, D-066)
 
 
 class FallbackClient:
@@ -120,6 +121,8 @@ class FallbackClient:
         self.calls += 1
         try:
             return self.active.complete(system=system, messages=messages, tools=tools, model=model, max_tokens=max_tokens)
+        except AIDailyLimit:
+            raise  # never the demo model for a used-up day: the case pauses and continues on the live AI (D-066)
         except (LLMError, TemporaryError) as exc:
             if self.calls > 1 or self.fallback_reason:
                 raise  # mid-case: never swap models; the runtime retries or hands over

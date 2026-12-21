@@ -19,6 +19,7 @@ dependencies = ["anthropic>=0.40"]
 dev = ["pytest>=8"]
 web = ["fastapi>=0.110", "uvicorn>=0.29", "pypdf>=4", "reportlab>=4", "httpx>=0.27", "feedparser>=6"]  # httpx and feedparser: the news search engine
 mcp = ["fastmcp>=3"]
+host = ["psycopg[binary]>=3.2"]  # the hosted backend keeps cases in Postgres (Supabase) when LOANPILOT_DATABASE_URL is set
 ocr = ["rapidocr-onnxruntime>=1.2.3"]  # scanned letters, read on this computer (D-060); about 460 MB with onnxruntime and OpenCV
 
 [project.scripts]
