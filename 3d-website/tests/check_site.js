@@ -89,7 +89,24 @@ const count = (p, sel) => p.locator(sel).count();
   await p.waitForTimeout(2500);
 
   // ---------------- shell
-  note('S2', (await count(p, '#qnav a.off')) >= 3, 'quick nav greys Loan, Rules and Trace before a borrower and a loan are known');
+  note('S2', (await count(p, '#qnav a')) === 6 && (await count(p, '#qnav a:not([href])')) === 0 && (await p.getAttribute('#qnav a:nth-child(2)', 'href')) === '#/loan', 'every quick-nav item works before a borrower, loan or case is chosen (none greyed out)');
+  for (const [i, name, words] of [[2, 'Loan', 'a loan'], [3, 'Rules', "a loan's rules"], [4, 'Events', 'events to simulate'], [5, 'Trace', 'a case']]) {
+    await p.click(`#qnav a:nth-child(${i})`); await p.waitForTimeout(1200);
+    note(`S2${'abcd'[i - 2]}`, (await text(p, 'main')).includes('No borrower is open yet') && (await text(p, 'main')).includes(`no ${words} to show`) && (await count(p, 'main a.pick')) === 8,
+      `${name} with nothing chosen: says no borrower is open yet, and offers the 8 demo borrowers`);
+  }
+  await p.click('main a.pick'); await p.waitForTimeout(1500);
+  const picked = (await p.evaluate(() => location.hash)).split('/').pop();
+  note('S2e', /^#\/portfolio\/B\d+$/.test(await p.evaluate(() => location.hash)) && (await text(p, 'main h1')).includes(picked), 'an offered borrower opens their real portfolio');
+  const setState = (b) => p.evaluate((id) => { window.Shell.setBorrower(id); window.Shell.clearLoan(); window.Shell.clearCase(); window.Shell.update({}); }, b);
+  await setState('B0007'); await go(p, '#/loan', 1500);
+  note('S2f', (await text(p, 'main')).includes('B0007 has 3 loans') && (await count(p, 'main a[href^="#/loan/LN"]')) >= 3, 'Loan with a borrower but no loan chosen: lists that borrower\'s real loans to choose from');
+  await setState('B0005'); await go(p, '#/rules', 1700);
+  note('S2g', (await p.evaluate(() => location.hash)) === '#/rules/LN00005', 'Rules for a borrower with one loan opens that loan\'s rules');
+  await setState('B0138'); await go(p, '#/trace', 1500);
+  note('S2h', (await text(p, 'main')).includes('B0138 has no case yet') && (await count(p, 'main a[href="#/events/B0138"]')) === 1, 'Trace for a borrower with no case says so, and links to the event simulator');
+  await p.evaluate(() => { window.Shell.clearBorrower(); window.Shell.clearLoan(); window.Shell.clearCase(); window.Shell.update({}); });
+  await go(p, '#/', 1500);
   await p.click('#menuBtn'); await p.waitForTimeout(900);
   note('S6', await p.evaluate(() => document.body.classList.contains('menu')) && (await p.getAttribute('#menuBtn', 'aria-expanded')) === 'true', 'the menu opens');
   note('S7', (await count(p, '#menu nav.big a')) === 7 && (await count(p, '#menu .small-links a[href="#/about"]')) === 1 && (await count(p, '#signout')) === 1, 'menu: 7 pages, About, Sign out');
@@ -189,7 +206,9 @@ const count = (p, sel) => p.locator(sel).count();
   // ---------------- events
   await go(p, '#/events/B0003', 1700);
   note('E3b', (await text(p, '#moves')).includes('fixed rate'), 'a fixed loan says benchmark changes do not affect it');
-  note('E9', await p.locator('#go-order').isDisabled() && (await text(p, 'main')).includes('at least two loans'), 'which-loan-first is disabled under two loans');
+  await p.click('#go-order'); await p.waitForTimeout(500);
+  note('E9', !(await p.locator('#go-order').isDisabled()) && (await text(p, '#err-order')).includes('only one loan, so there is nothing to compare') && (await p.evaluate(() => location.hash)) === '#/events/B0003',
+    'which-loan-first works under two loans: it says there is nothing to compare, and starts nothing');
   await p.fill('#bonus', '50000'); await p.click('#go-bonus');
   note('E6', (await text(p, '#err-bonus')).includes('never assumed'), 'the bonus refuses to start without an expected return');
   await go(p, '#/events/B0005', 1700);
@@ -229,7 +248,10 @@ const count = (p, sel) => p.locator(sel).count();
   note('C1', (await text(p, '.casetitle h1')).includes('Rate change of 4 Dec 2026 on LN00005') && (await text(p, '.casetitle .badge')).includes('Waiting'), 'the case header and state badge');
   note('C2', (await count(p, '.casechips a.chip')) === 3, 'borrower, loan and rules chips');
   note('C3', (await text(p, '.casechips')).includes('Demo mode'), 'the AI chip says Demo mode');
-  note('C4', (await count(p, '.subnav a.off')) === 1 && (await p.locator('.subnav a.off').getAttribute('title')).includes('switch-or-stay'), 'the sub-nav greys Refinance, and says why');
+  note('C4', (await count(p, '.subnav a')) === 5 && (await count(p, '.subnav a:not([href])')) === 0 && (await p.locator('.subnav a[href^="#/refinance/"]').getAttribute('title')).includes('switch-or-stay'), 'every page of the case opens (none greyed out); Refinance says why it is empty');
+  await p.click('.subnav a[href^="#/refinance/"]'); await p.waitForTimeout(1500);
+  note('C4b', (await text(p, 'main')).includes('This case has no switch-or-stay answer'), 'Refinance on a rate-change case opens and says there is nothing to show');
+  await go(p, `#/trace/${rateCase}`, 1800);
   note('C6', (await count(p, '.approvebar')) === 1 && (await count(p, '.approvebar a[href^="#/approval/"]')) === 1, 'the approval bar with "Review and decide"');
   note('T2', (await text(p, '.costbox')).includes('cap ₹50 a run') && (await count(p, '.meter')) === 2, 'the cost box with both caps');
   note('T4', (await text(p, '.costbox')).includes('not real spending'), 'the demo-mode spending note');
@@ -328,7 +350,8 @@ const count = (p, sel) => p.locator(sel).count();
   await p.click('#confirm'); await p.waitForTimeout(800);
   note('U15', (await text(p, '#app .notice.ok')).includes('Confirmed.'), 'Confirmed');
   await p.selectOption('#demo', 'missing'); await p.click('#read-demo'); await p.waitForSelector('.fcard.missing', { timeout: 10000 });
-  note('U14b', await p.locator('#confirm').isDisabled(), 'Confirm stays closed while a detail is missing');
+  await p.click('#confirm'); await p.waitForTimeout(800);
+  note('U14b', !(await p.locator('#confirm').isDisabled()) && (await text(p, '#err')).length > 10 && !(await text(p, '#app')).includes('Confirmed.'), 'Confirm works while a detail is missing: the server refuses and says why, nothing is confirmed', await text(p, '#err'));
   await p.click('#push'); await p.waitForTimeout(700);
   note('U17', (await text(p, '#pushbox')).includes("I can't continue"), '"Continue anyway?" is explained and refused');
   await p.fill('form[data-edit] input[name="value"]', '2'); await p.click('form[data-edit] button[type="submit"]'); await p.waitForTimeout(800);

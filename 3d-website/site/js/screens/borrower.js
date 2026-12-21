@@ -254,15 +254,15 @@
             <div id="timeline"></div>
             <div id="moves" class="table-wrap"></div><div class="err" id="err-rate" role="alert"></div></div>
           <div class="panel"><h2>Income changed</h2><p class="muted small">Tell me the new monthly income.</p>
-            <div class="row"><label>New monthly income (₹)<input id="income" inputmode="decimal" placeholder="e.g. 120000"></label><button class="go" id="go-income"${noLoans ? ' disabled' : ''}>Start</button></div><div class="err" id="err-income" role="alert"></div></div>
+            <div class="row"><label>New monthly income (₹)<input id="income" inputmode="decimal" placeholder="e.g. 120000"></label><button class="go" id="go-income">Start</button></div><div class="err" id="err-income" role="alert"></div></div>
           <div class="panel"><h2>A bonus: prepay or invest?</h2><p class="muted small">The expected return is yours to give. It is never assumed, not even zero.</p>
             <div class="row"><label>Loan<select id="bonus-loan">${options(Shell.state.loan)}</select></label><label>Bonus amount (₹)<input id="bonus" inputmode="decimal" placeholder="e.g. 200000"></label></div>
             <div class="row"><label>Expected return (% a year)<input id="ret" inputmode="decimal" placeholder="e.g. 8"></label>
-              <label>Return is<select id="basis"><option>before tax</option><option>after tax</option></select></label><button class="go" id="go-bonus"${noLoans ? ' disabled' : ''}>Start</button></div><div class="err" id="err-bonus" role="alert"></div></div>
+              <label>Return is<select id="basis"><option>before tax</option><option>after tax</option></select></label><button class="go" id="go-bonus">Start</button></div><div class="err" id="err-bonus" role="alert"></div></div>
           <div class="panel"><h2>Should I switch lenders?</h2><p class="muted small">The engine checks every current offer for the loan and answers Switch, Stay, Negotiate or Wait.</p>
-            <div class="row"><label>Loan<select id="offer-loan">${options(Shell.state.loan)}</select></label><button class="go" id="go-offer"${noLoans ? ' disabled' : ''}>Check offers for this loan</button></div><div class="err" id="err-offer" role="alert"></div></div>
+            <div class="row"><label>Loan<select id="offer-loan">${options(Shell.state.loan)}</select></label><button class="go" id="go-offer">Check offers for this loan</button></div><div class="err" id="err-offer" role="alert"></div></div>
           <div class="panel"><h2>Which loan should I pay down first?</h2><p class="muted small">${loans.length > 1 ? 'Give the amount you could put towards your loans.' : 'This needs at least two loans to compare.'}</p>
-            <div class="row"><label>Amount (₹)<input id="order" inputmode="decimal" placeholder="e.g. 300000"></label><button class="go" id="go-order"${loans.length > 1 ? '' : ' disabled'}>Start</button></div><div class="err" id="err-order" role="alert"></div></div>
+            <div class="row"><label>Amount (₹)<input id="order" inputmode="decimal" placeholder="e.g. 300000"></label><button class="go" id="go-order">Start</button></div><div class="err" id="err-order" role="alert"></div></div>
           <div class="panel"><h2>Upload a sanction letter</h2><p class="muted small">Read a PDF letter or photos of it, check each detail, and confirm it.</p><p><a class="go sec" href="#/upload">Open the upload screen →</a></p></div>
         </div>
         <div class="panel" id="cases-panel" style="margin-top:1.1rem"><h2>Your cases</h2><div id="cases">${casesTable(d.cases)}</div>
@@ -308,25 +308,75 @@
         }
       }
 
+      /* every button works; when it does not apply to this borrower, it says why in its own box, and nothing is started */
+      const NO_LOANS = `Borrower ${id} has no open loans, so there is nothing to simulate.`;
+      const notFor = (which, why) => { $('err-' + which).textContent = why; };
       drawMoves();
       $('rate-loan').onchange = drawMoves;
-      $('go-income').onclick = () => startCase('income', { event_type: 'income_change', borrower_id: id, detail: { new_monthly_income: $('income').value.trim() } });
+      $('go-income').onclick = () => noLoans ? notFor('income', NO_LOANS) : startCase('income', { event_type: 'income_change', borrower_id: id, detail: { new_monthly_income: $('income').value.trim() } });
       $('go-bonus').onclick = () => {
+        if (noLoans) { notFor('bonus', NO_LOANS); return; }
         const amount = $('bonus').value.trim(), ret = $('ret').value.trim(), loan = loanOf('bonus-loan');
         if (!ret) { $('err-bonus').textContent = 'Please give the return you expect. It is never assumed.'; return; }
         startCase('bonus', { event_type: 'bonus', borrower_id: id, loan_id: loan, detail: { amount } },
           () => api('/api/facts/investment-return', { borrower_id: id, annual_return_pct: ret, return_basis: $('basis').value }));
       };
-      $('go-offer').onclick = () => { const loan = loanOf('offer-loan'); startCase('offer', { event_type: 'new_offer', borrower_id: id, loan_id: loan, detail: {} }); };
-      $('go-order').onclick = () => { const amount = $('order').value.trim(); startCase('order', { event_type: 'borrower_question', borrower_id: id, detail: { topic: 'loan_order', amount } }); };
+      $('go-offer').onclick = () => { if (noLoans) { notFor('offer', NO_LOANS); return; } const loan = loanOf('offer-loan'); startCase('offer', { event_type: 'new_offer', borrower_id: id, loan_id: loan, detail: {} }); };
+      $('go-order').onclick = () => { if (loans.length < 2) { notFor('order', noLoans ? NO_LOANS : `Borrower ${id} has only one loan, so there is nothing to compare. Which loan first needs at least two loans.`); return; } const amount = $('order').value.trim(); startCase('order', { event_type: 'borrower_question', borrower_id: id, detail: { topic: 'loan_order', amount } }); };
     }
 
-    /* the old home page (a borrower to pick), kept for when the sphere cannot be shown (no 3D support is not a reason to lose the start) */
-    function pickList() {
-      return `<div class="cards">${Shell.state.demo.map((d) => `<a class="pick" href="#/portfolio/${F.esc(d.borrower_id)}"><span class="dc">${F.esc(d.demo_case_id)}</span>
+
+    // ---------------------------------------------------------------- a menu item with nothing chosen yet (Loan, Rules, Events, Trace): never greyed out
+    /* It says plainly what is missing and offers the real choices: the demo borrowers, this borrower's loans or this borrower's cases. Nothing is made up. */
+    const CHOOSE = {
+      loan: { title: 'Loan', what: 'a loan' },
+      rules: { title: 'Rules', what: 'a loan\'s rules' },
+      events: { title: 'Event simulator', what: 'events to simulate' },
+      trace: { title: 'Trace', what: 'a case' },
+    };
+    async function choose(kind) {
+      const c = CHOOSE[kind];
+      if (!c) { show('<h1>There is nothing here.</h1><p><a class="go sec" href="#/">Back to the portfolio</a></p>'); return; }
+      const b = Shell.state.borrower;
+      if (!b) {
+        const where = kind === 'events' ? 'events' : 'portfolio';
+        show(`<h1>${F.esc(c.title)}</h1>
+          <div class="notice"><strong>No borrower is open yet</strong>, so there is no ${F.esc(c.what)} to show. Choose a borrower below, or type an ID such as B0123 in the box at the top.</div>
+          ${pickList(where)}`);
+        return;
+      }
+      if (kind === 'events') { location.replace(`#/events/${encodeURIComponent(b)}`); return; }
+      loading(`borrower ${b}`);
+      const t0 = env.token();
+      const d = await api(`/api/borrowers/${encodeURIComponent(b)}`);
+      if (env.token() !== t0) return;
+      const back = `<a class="back" href="#/portfolio/${F.esc(b)}">← Borrower ${F.esc(b)}</a>`;
+      if (kind === 'trace') {
+        show(`${back}<h1>Trace</h1>${d.cases.length
+          ? `<p class="lead">Choose one of borrower ${F.esc(b)}'s cases to see its live trace.</p><div class="panel">${casesTable(d.cases)}</div>`
+          : `<div class="notice"><strong>Borrower ${F.esc(b)} has no case yet</strong>, so there is no trace to show. A case starts when you simulate an event.</div>
+             <p><a class="go" href="#/events/${F.esc(b)}">Simulate an event for ${F.esc(b)} →</a></p>`}`);
+        return;
+      }
+      if (!d.loans.length) {
+        show(`${back}<h1>${F.esc(c.title)}</h1><div class="notice"><strong>Borrower ${F.esc(b)} has no open loans</strong>, so there is no ${F.esc(c.what)} to show.</div>`);
+        return;
+      }
+      if (d.loans.length === 1) { location.replace(`#/${kind}/${encodeURIComponent(d.loans[0].loan_id)}`); return; }
+      show(`${back}<h1>${F.esc(c.title)}</h1><p class="lead">Borrower ${F.esc(b)} has ${d.loans.length} loans. Choose one.</p>
+        <div class="panel"><div class="table-wrap"><table><thead><tr><th>Loan</th><th>Type</th><th class="num">Rate now</th><th class="num">Balance</th><th></th></tr></thead><tbody>
+        ${d.loans.map((l) => `<tr><td><a href="#/${kind}/${F.esc(l.loan_id)}">${F.esc(l.loan_id)}</a></td><td>${F.esc(F.words(l.loan_type))}, ${F.esc(l.rate_type)}</td>
+          <td class="num">${F.pct(l.status.rate_now_pct)}</td><td class="num">${F.inr(l.status.balance)}</td>
+          <td class="num"><a href="#/${kind}/${F.esc(l.loan_id)}">${kind === 'rules' ? 'See the rules' : 'Open'} →</a></td></tr>`).join('')}</tbody></table></div></div>`);
+    }
+
+    /* the old home page (a borrower to pick), kept for when the sphere cannot be shown (no 3D support is not a reason to lose the start);
+       also the choice offered by a menu item with no borrower open yet ("where": the page each card opens) */
+    function pickList(where) {
+      return `<div class="cards">${Shell.state.demo.map((d) => `<a class="pick" href="#/${where || 'portfolio'}/${F.esc(d.borrower_id)}"><span class="dc">${F.esc(d.demo_case_id)}</span>
         <div class="story">${F.esc(DEMO[d.demo_case_id] || '')}</div><div class="muted small">${F.esc(d.borrower_id)} · ${F.esc(F.words(d.employment_type))} · ${d.open_loans} open ${d.open_loans === 1 ? 'loan' : 'loans'}</div></a>`).join('')}</div>`;
     }
 
-    return { portfolio, loanView, rulesView, events, about, casesTable, pickList };
+    return { portfolio, loanView, rulesView, events, about, casesTable, pickList, choose };
   };
 })(window);

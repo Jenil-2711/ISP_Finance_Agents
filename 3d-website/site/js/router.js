@@ -1,6 +1,7 @@
 /* The router and the start of the site: the splash (a real loading bar), the login guard, the 3D intro after sign-in, and every route. The route names are
    the old website's (#/portfolio/B0005, #/trace/<case> …) plus the new pages. Each route change cancels the previous screen's live work. The routing rules of
-   the old site are kept: a route that needs an id but has none goes home; a 404 on a case forgets the stored case, a 404 on a borrower forgets the borrower. */
+   the old site are kept: a 404 on a case forgets the stored case, a 404 on a borrower forgets the borrower (and a 404 on a loan forgets the loan). A route
+   that needs an id but has none opens what you chose last, or else a page that says nothing is chosen yet and lets you choose (never greyed out). */
 (function (root) {
   'use strict';
   const F = root.Fmt, Shell = root.Shell, API = root.API, Auth = root.Auth;
@@ -55,6 +56,7 @@
     how: () => How.show(),
     trust: () => Trust.show(),
     team: () => Team.show(),
+    choose: (kind) => B.choose(kind),
     notfound: () => notFound(),
   };
   const NEEDS_ID = ['portfolio', 'loan', 'rules', 'events', 'trace', 'scenarios', 'refinance', 'explanation', 'approval'];
@@ -81,8 +83,11 @@
     const id = rawId ? decodeURIComponent(rawId) : null;
     let view = v === '' || v === undefined ? 'home' : routes[v] ? v : 'notfound';
     if (NEEDS_ID.includes(view) && !id) {
-      if (view === 'events' && Shell.state.borrower) return { redirect: `#/events/${Shell.state.borrower}` };
-      view = 'home';
+      const S = Shell.state;
+      const last = view === 'portfolio' || view === 'events' ? S.borrower : view === 'loan' || view === 'rules' ? S.loan : S.case;
+      if (last) return { redirect: `#/${view}/${encodeURIComponent(last)}` };
+      if (view === 'portfolio') return { view: 'home', id: null };
+      return { view: 'choose', id: CASE_VIEWS.includes(view) ? 'trace' : view };  /* nothing chosen yet: say so, and offer the choice */
     }
     return { view, id };
   }
@@ -105,13 +110,15 @@
     if (root.Scene) root.Scene.setMode(view === 'home' ? 'off' : view === 'login' ? 'login' : 'content');
     if (view !== 'home') scrollTo(0, 0); else scrollTo(0, 0);
     if (view === 'portfolio' || view === 'events') Shell.state.borrower = id;
-    Shell.update({ active: CASE_VIEWS.includes(view) ? 'case' : view });
+    const active = () => (CASE_VIEWS.includes(view) || (view === 'choose' && id === 'trace') ? 'case' : view === 'choose' ? id : view);
+    Shell.update({ active: active() });
     try { await routes[view](id); } catch (err) {
       if (err.status === 404 && CASE_VIEWS.includes(view)) Shell.clearCase();
       if (err.status === 404 && (view === 'portfolio' || view === 'events')) Shell.clearBorrower();
+      if (err.status === 404 && (view === 'loan' || view === 'rules')) Shell.clearLoan();
       env.failure(err, route);
     }
-    Shell.update({ active: CASE_VIEWS.includes(view) ? 'case' : view });
+    Shell.update({ active: active() });
     if (view !== 'home' && view !== 'login' && document.activeElement === document.body) main.focus({ preventScroll: true });
   }
 
