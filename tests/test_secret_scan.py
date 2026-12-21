@@ -75,10 +75,14 @@ def test_a_secret_in_another_encoding_is_still_found(tmp_path):
     assert hit(secret_scan.read(g))
 
 
-def test_only_two_exact_paths_are_skipped_not_any_file_with_a_similar_name(tmp_path):
+def test_only_three_exact_paths_are_skipped_not_any_file_with_a_similar_name(tmp_path):
+    # the scanner, its own test (fake secrets on purpose), and the 3D website's pinned, unmodified supabase-js, whose minified code looks like an assignment
     listed = {f.resolve() for f in secret_scan.files()}
-    assert not (listed & secret_scan.EXEMPT) and len(secret_scan.EXEMPT) == 2
-    assert all(p.parent in (ROOT / "scripts", ROOT / "tests") for p in secret_scan.EXEMPT)
+    vendored = (ROOT / "3d-website" / "site" / "vendor" / "supabase.js").resolve()
+    assert not (listed & secret_scan.EXEMPT) and len(secret_scan.EXEMPT) == 3
+    assert all(p.parent in (ROOT / "scripts", ROOT / "tests") for p in secret_scan.EXEMPT - {vendored})
+    assert vendored in secret_scan.EXEMPT
+    assert (ROOT / "3d-website" / "site" / "js" / "config.js").resolve() in listed  # where the Supabase keys go: always scanned
     assert (ROOT / "src" / "loanpilot" / "llm.py").resolve() in listed  # an ordinary file is scanned
 
 

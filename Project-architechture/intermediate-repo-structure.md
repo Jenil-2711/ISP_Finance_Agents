@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 640 tracked files in 156 folders.
+Totals: 738 tracked files in 172 folders.
 
 ## Top level
 
@@ -26,6 +26,7 @@ Totals: 640 tracked files in 156 folders.
 | `.env.example` | Names of the settings a local `.env` needs (no values; `.env` is git-ignored). |
 | `.gitattributes` | Line-ending rules. |
 | `.gitignore` | Files git must never track (secrets, caches, local workspaces). |
+| `3d-website/` |  |
 | `Agents/` | Everything about each agent that is not code: spec, tickets, prototype, reports, Roast Room, reflection. One folder per agent. |
 | `CLAUDE.md` | Instructions every Claude Code session reads first. |
 | `GLOSSARY.md` | The project's shared words. |
@@ -66,6 +67,184 @@ Project permissions for Claude Code (protects the frozen data and `.env`).
 | File | What it is |
 |---|---|
 | [`settings.json`](../.claude/settings.json) | Data |
+
+### `3d-website/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../3d-website/README.md) | LoanPilot: the 3D website |
+| [`serve_site.py`](../3d-website/serve_site.py) | Run the new 3D website on this computer, on top of the real LoanPilot backend (unchanged). |
+
+### `3d-website/notes/`
+
+| File | What it is |
+|---|---|
+| [`01-what-the-two-decks-add.md`](../3d-website/notes/01-what-the-two-decks-add.md) | What the two decks add to LoanPilot |
+| [`02-guidelines.md`](../3d-website/notes/02-guidelines.md) | 3D website guidelines (must follow) |
+| [`03-site-structure.md`](../3d-website/notes/03-site-structure.md) | LoanPilot 3D website: the structure |
+| [`04-site-structure-v2.md`](../3d-website/notes/04-site-structure-v2.md) | LoanPilot 3D website: the structure, version 2 |
+| [`05-site-structure-final.md`](../3d-website/notes/05-site-structure-final.md) | LoanPilot 3D website: the complete structure (final, for the build) |
+
+### `3d-website/recreation/`
+
+| File | What it is |
+|---|---|
+| [`index.html`](../3d-website/recreation/index.html) | Ethan Vale — I See Through the Wild |
+
+### `3d-website/site/`
+
+| File | What it is |
+|---|---|
+| [`index.html`](../3d-website/site/index.html) | LoanPilot — See the Loan Behind the EMI |
+
+### `3d-website/site/css/`
+
+| File | What it is |
+|---|---|
+| [`site.css`](../3d-website/site/css/site.css) |  |
+
+### `3d-website/site/data/`
+
+| File | What it is |
+|---|---|
+| [`DC01.json`](../3d-website/site/data/DC01.json) | Data |
+| [`DC02.json`](../3d-website/site/data/DC02.json) | Data |
+| [`DC03.json`](../3d-website/site/data/DC03.json) | Data |
+| [`DC04.json`](../3d-website/site/data/DC04.json) | Data |
+| [`DC05.json`](../3d-website/site/data/DC05.json) | Data |
+| [`DC06.json`](../3d-website/site/data/DC06.json) | Data |
+| [`DC07.json`](../3d-website/site/data/DC07.json) | Data |
+| [`DC08.json`](../3d-website/site/data/DC08.json) | Data |
+| [`cases.json`](../3d-website/site/data/cases.json) | Data |
+
+### `3d-website/site/files/`
+
+| File | What it is |
+|---|---|
+| [`LoanPilot-one-pager.pdf`](../3d-website/site/files/LoanPilot-one-pager.pdf) | PDF |
+| [`LoanPilot_Expo_Presentation.pdf`](../3d-website/site/files/LoanPilot_Expo_Presentation.pdf) | PDF |
+
+### `3d-website/site/fonts/`
+
+| File | What it is |
+|---|---|
+| [`inter-latin-300-normal.woff2`](../3d-website/site/fonts/inter-latin-300-normal.woff2) |  |
+| [`inter-latin-400-normal.woff2`](../3d-website/site/fonts/inter-latin-400-normal.woff2) |  |
+| [`inter-latin-500-normal.woff2`](../3d-website/site/fonts/inter-latin-500-normal.woff2) |  |
+| [`inter-latin-600-normal.woff2`](../3d-website/site/fonts/inter-latin-600-normal.woff2) |  |
+| [`playfair-display-latin-400-italic.woff2`](../3d-website/site/fonts/playfair-display-latin-400-italic.woff2) |  |
+| [`playfair-display-latin-400-normal.woff2`](../3d-website/site/fonts/playfair-display-latin-400-normal.woff2) |  |
+| [`playfair-display-latin-500-italic.woff2`](../3d-website/site/fonts/playfair-display-latin-500-italic.woff2) |  |
+| [`playfair-display-latin-500-normal.woff2`](../3d-website/site/fonts/playfair-display-latin-500-normal.woff2) |  |
+
+### `3d-website/site/img/cards/`
+
+| File | What it is |
+|---|---|
+| [`DC01-approval-s.webp`](../3d-website/site/img/cards/DC01-approval-s.webp) |  |
+| [`DC01-approval.webp`](../3d-website/site/img/cards/DC01-approval.webp) |  |
+| [`DC01-explanation-s.webp`](../3d-website/site/img/cards/DC01-explanation-s.webp) |  |
+| [`DC01-explanation.webp`](../3d-website/site/img/cards/DC01-explanation.webp) |  |
+| [`DC01-refinance-s.webp`](../3d-website/site/img/cards/DC01-refinance-s.webp) |  |
+| [`DC01-refinance.webp`](../3d-website/site/img/cards/DC01-refinance.webp) |  |
+| [`DC02-explanation-s.webp`](../3d-website/site/img/cards/DC02-explanation-s.webp) |  |
+| [`DC02-explanation.webp`](../3d-website/site/img/cards/DC02-explanation.webp) |  |
+| [`DC02-refinance-s.webp`](../3d-website/site/img/cards/DC02-refinance-s.webp) |  |
+| [`DC02-refinance.webp`](../3d-website/site/img/cards/DC02-refinance.webp) |  |
+| [`DC03-explanation-s.webp`](../3d-website/site/img/cards/DC03-explanation-s.webp) |  |
+| [`DC03-explanation.webp`](../3d-website/site/img/cards/DC03-explanation.webp) |  |
+| [`DC03-rules-LN00003-s.webp`](../3d-website/site/img/cards/DC03-rules-LN00003-s.webp) |  |
+| [`DC03-rules-LN00003.webp`](../3d-website/site/img/cards/DC03-rules-LN00003.webp) |  |
+| [`DC03-scenarios-s.webp`](../3d-website/site/img/cards/DC03-scenarios-s.webp) |  |
+| [`DC03-scenarios.webp`](../3d-website/site/img/cards/DC03-scenarios.webp) |  |
+| [`DC04-approval-s.webp`](../3d-website/site/img/cards/DC04-approval-s.webp) |  |
+| [`DC04-approval.webp`](../3d-website/site/img/cards/DC04-approval.webp) |  |
+| [`DC04-explanation-s.webp`](../3d-website/site/img/cards/DC04-explanation-s.webp) |  |
+| [`DC04-explanation.webp`](../3d-website/site/img/cards/DC04-explanation.webp) |  |
+| [`DC04-scenarios-s.webp`](../3d-website/site/img/cards/DC04-scenarios-s.webp) |  |
+| [`DC04-scenarios.webp`](../3d-website/site/img/cards/DC04-scenarios.webp) |  |
+| [`DC05-explanation-s.webp`](../3d-website/site/img/cards/DC05-explanation-s.webp) |  |
+| [`DC05-explanation.webp`](../3d-website/site/img/cards/DC05-explanation.webp) |  |
+| [`DC05-scenarios-s.webp`](../3d-website/site/img/cards/DC05-scenarios-s.webp) |  |
+| [`DC05-scenarios.webp`](../3d-website/site/img/cards/DC05-scenarios.webp) |  |
+| [`DC05-trace-tall-s.webp`](../3d-website/site/img/cards/DC05-trace-tall-s.webp) |  |
+| [`DC05-trace-tall.webp`](../3d-website/site/img/cards/DC05-trace-tall.webp) |  |
+| [`DC06-explanation-s.webp`](../3d-website/site/img/cards/DC06-explanation-s.webp) |  |
+| [`DC06-explanation.webp`](../3d-website/site/img/cards/DC06-explanation.webp) |  |
+| [`DC06-refinance-s.webp`](../3d-website/site/img/cards/DC06-refinance-s.webp) |  |
+| [`DC06-refinance.webp`](../3d-website/site/img/cards/DC06-refinance.webp) |  |
+| [`DC07-approval-s.webp`](../3d-website/site/img/cards/DC07-approval-s.webp) |  |
+| [`DC07-approval.webp`](../3d-website/site/img/cards/DC07-approval.webp) |  |
+| [`DC07-explanation-s.webp`](../3d-website/site/img/cards/DC07-explanation-s.webp) |  |
+| [`DC07-explanation.webp`](../3d-website/site/img/cards/DC07-explanation.webp) |  |
+| [`DC07-rules-LN00009-s.webp`](../3d-website/site/img/cards/DC07-rules-LN00009-s.webp) |  |
+| [`DC07-rules-LN00009.webp`](../3d-website/site/img/cards/DC07-rules-LN00009.webp) |  |
+| [`DC08-explanation-s.webp`](../3d-website/site/img/cards/DC08-explanation-s.webp) |  |
+| [`DC08-explanation.webp`](../3d-website/site/img/cards/DC08-explanation.webp) |  |
+| [`DC08-rules-LN00010-s.webp`](../3d-website/site/img/cards/DC08-rules-LN00010-s.webp) |  |
+| [`DC08-rules-LN00010.webp`](../3d-website/site/img/cards/DC08-rules-LN00010.webp) |  |
+
+### `3d-website/site/js/`
+
+| File | What it is |
+|---|---|
+| [`api.js`](../3d-website/site/js/api.js) |  |
+| [`auth.js`](../3d-website/site/js/auth.js) |  |
+| [`case-logic.js`](../3d-website/site/js/case-logic.js) |  |
+| [`charts.js`](../3d-website/site/js/charts.js) |  |
+| [`config.js`](../3d-website/site/js/config.js) |  |
+| [`format.js`](../3d-website/site/js/format.js) |  |
+| [`router.js`](../3d-website/site/js/router.js) |  |
+| [`shell.js`](../3d-website/site/js/shell.js) |  |
+| [`sphere.js`](../3d-website/site/js/sphere.js) |  |
+
+### `3d-website/site/js/screens/`
+
+| File | What it is |
+|---|---|
+| [`borrower.js`](../3d-website/site/js/screens/borrower.js) |  |
+| [`cases.js`](../3d-website/site/js/screens/cases.js) |  |
+| [`upload.js`](../3d-website/site/js/screens/upload.js) |  |
+
+### `3d-website/site/js/three/`
+
+| File | What it is |
+|---|---|
+| [`scene.js`](../3d-website/site/js/three/scene.js) |  |
+
+### `3d-website/site/js/views/`
+
+| File | What it is |
+|---|---|
+| [`how.js`](../3d-website/site/js/views/how.js) |  |
+| [`login.js`](../3d-website/site/js/views/login.js) |  |
+| [`team.js`](../3d-website/site/js/views/team.js) |  |
+| [`trust.js`](../3d-website/site/js/views/trust.js) |  |
+| [`try.js`](../3d-website/site/js/views/try.js) |  |
+
+### `3d-website/site/upload/`
+
+| File | What it is |
+|---|---|
+| [`index.html`](../3d-website/site/upload/index.html) | LoanPilot · Upload a letter |
+
+### `3d-website/site/vendor/`
+
+| File | What it is |
+|---|---|
+| [`supabase.js`](../3d-website/site/vendor/supabase.js) |  |
+| [`three.core.min.js`](../3d-website/site/vendor/three.core.min.js) |  |
+| [`three.module.min.js`](../3d-website/site/vendor/three.module.min.js) |  |
+
+### `3d-website/tests/`
+
+| File | What it is |
+|---|---|
+| [`check_site.js`](../3d-website/tests/check_site.js) | The every-button check of the new 3D website (3d-website/notes/05-site-structure-final.md, section 9), in a real browser against the real backend. |
+| [`devserver.py`](../3d-website/tests/devserver.py) | Local test server for the new 3D website: the real LoanPilot backend (unchanged) plus the new site's files. |
+| [`devserver_fix.py`](../3d-website/tests/devserver_fix.py) | The new site on the odd-case server: the real app with the rigged model of scripts/serve_fixtures.py (B0002 wrong verdict, B0003 Planner down once, |
+| [`run_check.sh`](../3d-website/tests/run_check.sh) | !/usr/bin/env bash |
+| [`test_contract.py`](../3d-website/tests/test_contract.py) | The new website calls exactly the API the old prototype calls, and every call exists in the backend. |
 
 ### `Agents/`
 

@@ -1,0 +1,544 @@
+{
+ "case": "DC07",
+ "event": {
+  "borrower_id": "B0007",
+  "detail": {
+   "amount": "100000",
+   "topic": "loan_order"
+  },
+  "event_type": "borrower_question",
+  "loan_id": null
+ },
+ "extra": {
+  "assumptions": [],
+  "cost": "0.00108",
+  "currency": "rupees",
+  "estimate": "Estimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "figures": [
+   {
+    "display": "put the money into LN00009",
+    "n": 1,
+    "slot": "d1.rec.label",
+    "source": "the Planner's decision on the loans"
+   },
+   {
+    "display": "16.86%",
+    "n": 2,
+    "slot": "d1.rec.return_pct",
+    "source": "the Planner's decision on the loans"
+   },
+   {
+    "display": "₹3,966.19",
+    "n": 3,
+    "slot": "d1.rec.charge",
+    "source": "the Planner's decision on the loans"
+   },
+   {
+    "display": "₹25,132.09",
+    "n": 4,
+    "slot": "d1.rec.interest_saved",
+    "source": "the Planner's decision on the loans"
+   }
+  ],
+  "monitor": null,
+  "notes": [],
+  "numbers_shown": {
+   "1": "put the money into LN00009",
+   "2": "16.86%",
+   "3": "₹3,966.19",
+   "4": "₹25,132.09"
+  },
+  "options": {
+   "put the money into LN00007": {
+    "decisions": [
+     {
+      "choice": "put the money into LN00007",
+      "decision": "Which loan to pay down first, for B0007, with ₹1,00,000",
+      "figures": {
+       "charge": "0.00",
+       "closes_loan": false,
+       "interest_saved": "441296.48",
+       "prepaid": "100000.00",
+       "return_pct": "8.64"
+      },
+      "kind": "prepayment_order",
+      "loan_id": "LN00007"
+     }
+    ]
+   },
+   "put the money into LN00008": {
+    "decisions": [
+     {
+      "choice": "put the money into LN00008",
+      "decision": "Which loan to pay down first, for B0007, with ₹1,00,000",
+      "figures": {
+       "charge": "3966.19",
+       "closes_loan": false,
+       "interest_saved": "27587.82",
+       "prepaid": "96033.80",
+       "return_pct": "8.73"
+      },
+      "kind": "prepayment_order",
+      "loan_id": "LN00008"
+     }
+    ]
+   },
+   "put the money into LN00009": {
+    "decisions": [
+     {
+      "choice": "put the money into LN00009",
+      "decision": "Which loan to pay down first, for B0007, with ₹1,00,000",
+      "figures": {
+       "charge": "3966.19",
+       "closes_loan": false,
+       "interest_saved": "25132.09",
+       "prepaid": "96033.80",
+       "return_pct": "16.86"
+      },
+      "kind": "prepayment_order",
+      "loan_id": "LN00009"
+     }
+    ]
+   }
+  },
+  "paragraph_parts": [
+   {
+    "parts": [
+     [
+      "text",
+      "My proposal is to "
+     ],
+     [
+      "figure",
+      1
+     ],
+     [
+      "text",
+      " first. It returns "
+     ],
+     [
+      "figure",
+      2
+     ],
+     [
+      "text",
+      " a year after a "
+     ],
+     [
+      "figure",
+      3
+     ],
+     [
+      "text",
+      " charge and saves "
+     ],
+     [
+      "figure",
+      4
+     ],
+     [
+      "text",
+      " in interest."
+     ]
+    ],
+    "tag": "d1",
+    "title": "Which loan to pay down first, for B0007, with ₹1,00,000"
+   }
+  ],
+  "paragraphs": [
+   "My proposal is to put the money into LN00009 first. It returns 16.86% a year after a ₹3,966.19 charge and saves ₹25,132.09 in interest."
+  ],
+  "planner": {
+   "goal": "lowest total cost",
+   "goal_note": "You did not tell me a goal, so I used the lowest total cost.",
+   "items": [
+    {
+     "close_with": [],
+     "kind": "prepayment_order",
+     "ranking": [
+      {
+       "figures": {
+        "charge": "3966.19",
+        "closes_loan": false,
+        "interest_saved": "25132.09",
+        "prepaid": "96033.80",
+        "return_pct": "16.86"
+       },
+       "flagged": null,
+       "label": "put the money into LN00009",
+       "loan_id": "LN00009"
+      },
+      {
+       "figures": {
+        "charge": "0.00",
+        "closes_loan": false,
+        "interest_saved": "441296.48",
+        "prepaid": "100000.00",
+        "return_pct": "8.64"
+       },
+       "flagged": null,
+       "label": "put the money into LN00007",
+       "loan_id": "LN00007"
+      },
+      {
+       "figures": {
+        "charge": "3966.19",
+        "closes_loan": false,
+        "interest_saved": "27587.82",
+        "prepaid": "96033.80",
+        "return_pct": "8.73"
+       },
+       "flagged": null,
+       "label": "put the money into LN00008",
+       "loan_id": "LN00008"
+      }
+     ],
+     "reasons": [
+      "It is the engine's first choice."
+     ],
+     "recommended": "put the money into LN00009",
+     "title": "Which loan to pay down first, for B0007, with ₹1,00,000",
+     "would_change_if": []
+    }
+   ],
+   "rule_notes": []
+  },
+  "recommended": "put the money into LN00009",
+  "route": [
+   "planner",
+   "explainer",
+   "number_check",
+   "approval"
+  ],
+  "scenarios": null,
+  "tries": 1
+ },
+ "history": [
+  {
+   "by": "system",
+   "from": "new",
+   "note": "analysis started",
+   "to": "analysing"
+  },
+  {
+   "by": "agent",
+   "from": "analysing",
+   "note": "proposal ready",
+   "to": "waiting_for_approval"
+  }
+ ],
+ "mode": "demo",
+ "person_gives": {
+  "amount_inr": "100000"
+ },
+ "proposal": {
+  "explanation": "My proposal is to put the money into LN00009 first. It returns 16.86% a year after a ₹3,966.19 charge and saves ₹25,132.09 in interest.\n\nEstimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "numbers_verified": true,
+  "options": [
+   "put the money into LN00009",
+   "put the money into LN00007",
+   "put the money into LN00008"
+  ],
+  "recommended": "put the money into LN00009"
+ },
+ "rules": {
+  "LN00007": {
+   "allowed": {
+    "foreclosure_pct": "0",
+    "lock_in_end": null,
+    "part_prepayment_pct": "0",
+    "reason": "floating-rate loan to an individual for a non-business purpose: no charges",
+    "rules": [
+     {
+      "rule_id": "R1",
+      "status": "verified",
+      "text": "Banks and NBFCs may not charge foreclosure or part-prepayment charges on floating-rate term loans to individuals for purposes other than business (RBI 2012, 2014, 2019)."
+     }
+    ]
+   },
+   "breaches": [],
+   "category": "floating / individual / non-business / sanctioned before 1 Jan 2026 / public_bank",
+   "contract": {
+    "foreclosure_charge_pct": "0.00",
+    "lock_in_months": "0",
+    "part_prepayment_charge_pct": "0.00"
+   },
+   "lender_id": "L02",
+   "lender_type": "public_bank",
+   "loan_id": "LN00007",
+   "nbfc_layer": null,
+   "rules": [
+    {
+     "rule_id": "R1",
+     "status": "verified",
+     "text": "Banks and NBFCs may not charge foreclosure or part-prepayment charges on floating-rate term loans to individuals for purposes other than business (RBI 2012, 2014, 2019).",
+     "used_for_this_loan": true
+    },
+    {
+     "rule_id": "R2",
+     "status": "verified",
+     "text": "RBI (Pre-payment Charges on Loans) Directions, 2025, para 5(i): for loans sanctioned or renewed on or after 1 January 2026, no pre-payment charges on floating-rate loans to individuals for non-business purposes, whatever the source of funds and without any minimum lock-in period.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R3",
+     "status": "verified",
+     "text": "At a floating-rate reset on an EMI-based personal loan (home, car, education, personal), the lender must offer a higher EMI, a longer tenure or a mix, and the option to prepay; a switch to a fixed rate is offered at the lender's option since 1 October 2025. A longer tenure must not cause negative amortisation (RBI 2023, amended 2025).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R4",
+     "status": "verified",
+     "text": "Fixed-rate loans: charges follow the lender's policy and must be disclosed in the sanction letter and loan agreement (and the Key Facts Statement); undisclosed charges may not be levied; for term loans the charge is on the amount prepaid (2025 Directions, paras 6 and 9).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R5",
+     "status": "verified",
+     "text": "2025 Directions, para 5(ii): floating-rate business loans to individuals and MSEs sanctioned on or after 1 January 2026: no charges at all for commercial banks (not small finance banks) and NBFC-UL; no charges up to a sanctioned amount of Rs 50 lakh for small finance banks and NBFC-ML; otherwise the lender's disclosed policy applies. Where no charge is allowed, no lock-in either.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R6",
+     "status": "verified",
+     "text": "Banks must link new floating-rate retail and MSE loans from 1 October 2019 to an external benchmark, reset at least every 3 months; existing MCLR loans continue until repayment or renewal (RBI, 4 September 2019).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R7",
+     "status": "verified",
+     "text": "The external-benchmark rule covers banks only, so housing finance companies and NBFCs may price floating loans on their own reference rate.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R8",
+     "status": "secondary sources only",
+     "text": "GST at 18% is charged on processing fees and on prepayment or foreclosure charges, not on the loan amount or interest.",
+     "used_for_this_loan": false
+    }
+   ]
+  },
+  "LN00008": {
+   "allowed": {
+    "foreclosure_pct": "3.50",
+    "lock_in_end": "2025-02-10",
+    "part_prepayment_pct": "3.50",
+    "reason": "fixed-rate loan: the disclosed contract charge applies",
+    "rules": [
+     {
+      "rule_id": "R4",
+      "status": "verified",
+      "text": "Fixed-rate loans: charges follow the lender's policy and must be disclosed in the sanction letter and loan agreement (and the Key Facts Statement); undisclosed charges may not be levied; for term loans the charge is on the amount prepaid (2025 Directions, paras 6 and 9)."
+     }
+    ]
+   },
+   "breaches": [],
+   "category": "fixed / individual / non-business / sanctioned before 1 Jan 2026 / private_bank",
+   "contract": {
+    "foreclosure_charge_pct": "3.50",
+    "lock_in_months": "6",
+    "part_prepayment_charge_pct": "3.50"
+   },
+   "lender_id": "L06",
+   "lender_type": "private_bank",
+   "loan_id": "LN00008",
+   "nbfc_layer": null,
+   "rules": [
+    {
+     "rule_id": "R1",
+     "status": "verified",
+     "text": "Banks and NBFCs may not charge foreclosure or part-prepayment charges on floating-rate term loans to individuals for purposes other than business (RBI 2012, 2014, 2019).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R2",
+     "status": "verified",
+     "text": "RBI (Pre-payment Charges on Loans) Directions, 2025, para 5(i): for loans sanctioned or renewed on or after 1 January 2026, no pre-payment charges on floating-rate loans to individuals for non-business purposes, whatever the source of funds and without any minimum lock-in period.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R3",
+     "status": "verified",
+     "text": "At a floating-rate reset on an EMI-based personal loan (home, car, education, personal), the lender must offer a higher EMI, a longer tenure or a mix, and the option to prepay; a switch to a fixed rate is offered at the lender's option since 1 October 2025. A longer tenure must not cause negative amortisation (RBI 2023, amended 2025).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R4",
+     "status": "verified",
+     "text": "Fixed-rate loans: charges follow the lender's policy and must be disclosed in the sanction letter and loan agreement (and the Key Facts Statement); undisclosed charges may not be levied; for term loans the charge is on the amount prepaid (2025 Directions, paras 6 and 9).",
+     "used_for_this_loan": true
+    },
+    {
+     "rule_id": "R5",
+     "status": "verified",
+     "text": "2025 Directions, para 5(ii): floating-rate business loans to individuals and MSEs sanctioned on or after 1 January 2026: no charges at all for commercial banks (not small finance banks) and NBFC-UL; no charges up to a sanctioned amount of Rs 50 lakh for small finance banks and NBFC-ML; otherwise the lender's disclosed policy applies. Where no charge is allowed, no lock-in either.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R6",
+     "status": "verified",
+     "text": "Banks must link new floating-rate retail and MSE loans from 1 October 2019 to an external benchmark, reset at least every 3 months; existing MCLR loans continue until repayment or renewal (RBI, 4 September 2019).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R7",
+     "status": "verified",
+     "text": "The external-benchmark rule covers banks only, so housing finance companies and NBFCs may price floating loans on their own reference rate.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R8",
+     "status": "secondary sources only",
+     "text": "GST at 18% is charged on processing fees and on prepayment or foreclosure charges, not on the loan amount or interest.",
+     "used_for_this_loan": false
+    }
+   ]
+  },
+  "LN00009": {
+   "allowed": {
+    "foreclosure_pct": "4.50",
+    "lock_in_end": "2026-04-15",
+    "part_prepayment_pct": "3.50",
+    "reason": "fixed-rate loan: the disclosed contract charge applies",
+    "rules": [
+     {
+      "rule_id": "R4",
+      "status": "verified",
+      "text": "Fixed-rate loans: charges follow the lender's policy and must be disclosed in the sanction letter and loan agreement (and the Key Facts Statement); undisclosed charges may not be levied; for term loans the charge is on the amount prepaid (2025 Directions, paras 6 and 9)."
+     }
+    ]
+   },
+   "breaches": [],
+   "category": "fixed / individual / non-business / sanctioned before 1 Jan 2026 / fintech",
+   "contract": {
+    "foreclosure_charge_pct": "4.50",
+    "lock_in_months": "12",
+    "part_prepayment_charge_pct": "3.50"
+   },
+   "lender_id": "L15",
+   "lender_type": "fintech",
+   "loan_id": "LN00009",
+   "nbfc_layer": "NBFC-BL",
+   "rules": [
+    {
+     "rule_id": "R1",
+     "status": "verified",
+     "text": "Banks and NBFCs may not charge foreclosure or part-prepayment charges on floating-rate term loans to individuals for purposes other than business (RBI 2012, 2014, 2019).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R2",
+     "status": "verified",
+     "text": "RBI (Pre-payment Charges on Loans) Directions, 2025, para 5(i): for loans sanctioned or renewed on or after 1 January 2026, no pre-payment charges on floating-rate loans to individuals for non-business purposes, whatever the source of funds and without any minimum lock-in period.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R3",
+     "status": "verified",
+     "text": "At a floating-rate reset on an EMI-based personal loan (home, car, education, personal), the lender must offer a higher EMI, a longer tenure or a mix, and the option to prepay; a switch to a fixed rate is offered at the lender's option since 1 October 2025. A longer tenure must not cause negative amortisation (RBI 2023, amended 2025).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R4",
+     "status": "verified",
+     "text": "Fixed-rate loans: charges follow the lender's policy and must be disclosed in the sanction letter and loan agreement (and the Key Facts Statement); undisclosed charges may not be levied; for term loans the charge is on the amount prepaid (2025 Directions, paras 6 and 9).",
+     "used_for_this_loan": true
+    },
+    {
+     "rule_id": "R5",
+     "status": "verified",
+     "text": "2025 Directions, para 5(ii): floating-rate business loans to individuals and MSEs sanctioned on or after 1 January 2026: no charges at all for commercial banks (not small finance banks) and NBFC-UL; no charges up to a sanctioned amount of Rs 50 lakh for small finance banks and NBFC-ML; otherwise the lender's disclosed policy applies. Where no charge is allowed, no lock-in either.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R6",
+     "status": "verified",
+     "text": "Banks must link new floating-rate retail and MSE loans from 1 October 2019 to an external benchmark, reset at least every 3 months; existing MCLR loans continue until repayment or renewal (RBI, 4 September 2019).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R7",
+     "status": "verified",
+     "text": "The external-benchmark rule covers banks only, so housing finance companies and NBFCs may price floating loans on their own reference rate.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R8",
+     "status": "secondary sources only",
+     "text": "GST at 18% is charged on processing fees and on prepayment or foreclosure charges, not on the loan amount or interest.",
+     "used_for_this_loan": false
+    }
+   ]
+  }
+ },
+ "state": "waiting_for_approval",
+ "title": "Several loans where the order of repayment matters",
+ "trace": [
+  {
+   "note": "case opened",
+   "state": "- -> new"
+  },
+  {
+   "note": "analysis started",
+   "state": "new -> analysing"
+  },
+  {
+   "status": "started",
+   "step": "planner"
+  },
+  {
+   "agent": "planner",
+   "asked_for": {
+    "amount": 100000.0,
+    "borrower_id": "B0007"
+   },
+   "tool": "prioritise_prepayment"
+  },
+  {
+   "agent": "planner",
+   "asked_for": {
+    "option_id": "d1.1",
+    "reasons": [
+     "It is the engine's first choice."
+    ]
+   },
+   "tool": "record_recommendation"
+  },
+  {
+   "agent": "planner",
+   "asked_for": {
+    "next_step": "explainer",
+    "reason": "the recommendation is recorded"
+   },
+   "tool": "choose_next_step"
+  },
+  {
+   "status": "done",
+   "step": "planner"
+  },
+  {
+   "status": "started",
+   "step": "explainer"
+  },
+  {
+   "status": "done",
+   "step": "explainer"
+  },
+  {
+   "status": "started",
+   "step": "number_check"
+  },
+  {
+   "number_check": "passed",
+   "problems": []
+  },
+  {
+   "status": "done",
+   "step": "number_check"
+  },
+  {
+   "note": "proposal ready",
+   "state": "analysing -> waiting_for_approval"
+  }
+ ]
+}

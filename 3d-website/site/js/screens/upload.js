@@ -1,0 +1,134 @@
+/* Screen 9: upload a letter and confirm its details (the old src/loanpilot/screens/confirm.html, in the new look). The same Document Reader calls with the
+   same bodies: a sample (POST /api/read-sample/<name>), one file as its own bytes (POST /api/read), 2 to 5 photos as base64 (POST /api/read-pages
+   {pages}), a hard case (POST /api/demo/<kind>), then edit {key, value, reason}, check {key}, carry-on, confirm, cancel. The old browser pop-ups (alert,
+   prompt) are replaced by messages and an edit form on the page; nothing else changes. The reader never calculates and never decides. */
+(function (root) {
+  'use strict';
+  root.UploadScreen = function create(env) {
+    const F = root.Fmt, API = root.API, esc = F.esc;
+    const $ = (id) => document.getElementById(id);
+    let S = null, editing = null, samples = [], demos = {};
+
+    const intro = '<div class="notice">Choose a sample letter, or upload your sanction letter: a PDF, or photos of its pages (JPG or PNG, up to 5, in order). Photos and scanned PDFs are read on this computer; the picture never leaves it. The Document Reader reads out the details; you check them. Nothing is calculated until you confirm.</div>';
+
+    async function show() {
+      env.loading('the upload screen');
+      const t0 = env.token();
+      [samples, demos] = await Promise.all([API.samples(), API.demos()]);
+      if (env.token() !== t0) return;
+      env.show(`<h1>Upload a letter</h1>
+        <p class="lead">The Document Reader reads a sanction letter, shows where each detail came from, and stops to ask when anything is missing or unclear. You check and confirm. <span class="reader-mode" id="mode">no letter read yet</span></p>
+        <div class="startbar">
+          <div class="panel"><h2>A sample letter</h2><label>Letter<select id="sample">${samples.map((x) => `<option>${esc(x)}</option>`).join('')}</select></label>
+            <div class="row"><button class="go" id="read-sample">Read this sample letter</button></div></div>
+          <div class="panel"><h2>Your own file</h2><p class="muted small">A PDF, or up to 5 photos of the letter's pages, in order (JPG or PNG). Never upload a real customer's letter to this demo.</p>
+            <label>PDF or photos<input type="file" id="file" accept="application/pdf,image/png,image/jpeg" multiple title="A PDF, or up to 5 photos of the letter's pages, in order"></label></div>
+          <div class="panel"><h2>A hard case</h2><label>Try<select id="demo">${Object.entries(demos).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select></label>
+            <div class="row"><button class="go sec" id="read-demo">Go</button></div></div>
+        </div>
+        <div id="err" class="err" role="alert"></div>
+        <div id="app" aria-live="polite">${intro}</div>`);
+      if (root.__uploadPreset && demos[root.__uploadPreset]) { $('demo').value = root.__uploadPreset; root.__uploadPreset = null; }
+      $('read-sample').onclick = () => run(() => API.readSample($('sample').value));
+      $('read-demo').onclick = () => { if ($('demo').value.includes('scan')) reading(1); run(() => API.readDemo($('demo').value)); };
+      $('file').onchange = readFile;
+    }
+
+    async function run(call) {
+      $('err').textContent = '';
+      env.busy(true);
+      try { take(await call()); } catch (e) { $('err').textContent = e.message; } finally { env.busy(false); }
+    }
+
+    function reading(n) { $('app').innerHTML = `<div class="notice">Reading your letter${n > 1 ? ` (${n} pages)` : ''}… A photo or a scanned PDF takes a few seconds: it is read on this computer.</div>`; }
+    const b64 = (buf) => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode.apply(null, a.subarray(i, i + 32768)); return btoa(s); };
+
+    async function readFile() {
+      const fs = [...$('file').files];
+      if (!fs.length) return;
+      reading(fs.length);
+      $('err').textContent = '';
+      env.busy(true);
+      try {
+        const d = fs.length === 1 ? await API.readFile(await fs[0].arrayBuffer()) : await API.readPages(await Promise.all(fs.map(async (f) => b64(await f.arrayBuffer()))));
+        take(d);
+      } catch (e) {
+        S = null;
+        handover({ handover: { reason: e.status && e.status !== 0 ? e.message : 'the file could not be read', needed: 'upload the letter as a PDF, or as JPG or PNG photos of its pages' } });
+      } finally { env.busy(false); $('file').value = ''; }
+    }
+
+    function take(d) { if (!d) return; if (d.handover) { S = null; handover(d); return; } S = d; editing = null; render(); }
+
+    function handover(d) {
+      const h = d.handover;
+      $('app').innerHTML = `<div class="notice bad"><strong>I stopped and need you to take over.</strong><br>${esc(h.reason)}.<br>What I need: ${esc(h.needed || 'please check and decide')}.<br>Nothing was calculated and nothing was saved.</div>${d.letter ? `<div class="paper">${esc(d.letter)}</div>` : ''}`;
+    }
+
+    function paper() {
+      const raw = S.letter, spans = [];
+      for (const f of S.fields) { if (!f.citation) continue; const i = raw.indexOf(f.citation); if (i < 0) continue; spans.push({ a: i, b: i + f.citation.length, u: f.status === 'uncertain' }); }
+      spans.sort((x, y) => x.a - y.a || y.b - x.b);
+      const keep = []; let end = -1;
+      for (const sp of spans) { if (sp.a >= end) { keep.push(sp); end = sp.b; } }
+      let out = '', pos = 0;
+      for (const sp of keep) { out += esc(raw.slice(pos, sp.a)) + `<mark class="${sp.u ? 'u' : ''}">${esc(raw.slice(sp.a, sp.b))}</mark>`; pos = sp.b; }
+      return out + esc(raw.slice(pos));
+    }
+
+    const cls = (st) => ({ 'entered by you': 'entered', 'checked by you': 'checked' }[st] || st);
+
+    function card(f) {
+      const c = cls(f.status);
+      let body = '';
+      const done = S.state === 'confirmed' || S.state === 'cancelled';
+      if (done) body = `<div class="val">${esc(String(f.value ?? '—'))}</div>`;
+      else if (editing === f.key) body = `<form class="editrow" data-edit="${esc(f.key)}"><input name="value" value="${esc(String(f.value ?? ''))}" aria-label="New value for ${esc(f.label)}" required>
+          <input name="reason" placeholder="Why are you changing it? (optional)" aria-label="Why you are changing it"><button class="go" type="submit">Save</button><button class="go sec" type="button" data-cancel-edit>Go back</button></form>`;
+      else if (f.status === 'missing') body = `<form class="editrow" data-edit="${esc(f.key)}"><input name="value" id="in-${esc(f.key)}" placeholder="type it from your paper" aria-label="${esc(f.label)}" required><button class="go" type="submit">Save</button></form>`;
+      else if (f.status === 'uncertain') body = `<div class="val">${esc(String(f.value))}</div><div class="editrow"><button class="go sec" data-check="${esc(f.key)}">I checked it</button><button class="linkish" data-open-edit="${esc(f.key)}">Edit</button></div>`;
+      else body = `<div class="val">${esc(String(f.value))}</div><div class="editrow"><button class="linkish" data-open-edit="${esc(f.key)}">Edit</button></div>`;
+      return `<div class="fcard ${c}"><div class="frow"><b>${esc(f.label)}</b><span class="pill ${c}">${esc(f.status)}</span></div>${body}${f.reason && f.status !== 'found' ? `<small>${esc(f.reason)}</small>` : ''}${f.problem ? `<div class="prob">Check failed: ${esc(f.problem)}</div>` : ''}</div>`;
+    }
+
+    function render() {
+      const m = $('mode');
+      m.textContent = S.mode; m.className = 'reader-mode' + (String(S.mode).startsWith('live AI') ? ' live' : '');
+      let b;
+      if (S.state === 'confirmed') b = `<div class="notice ok"><strong>Confirmed.</strong> Your loan details were confirmed at ${esc(S.confirmed.at)} with ${esc(S.confirmed.changes)} change(s) recorded. Only now can LoanPilot start. The Document Reader did not calculate or decide anything.</div>`;
+      else if (S.state === 'cancelled') b = '<div class="notice bad"><strong>Cancelled.</strong> This loan was discarded. Nothing was saved.</div>';
+      else if (!S.can_confirm) b = `<div class="notice warn"><strong>Not calculated yet.</strong><br>${esc(S.ask)}<br>Nothing is assumed, not even zero.</div>`;
+      else b = '<div class="notice ok"><strong>All details settled.</strong> Press Confirm and LoanPilot can start. Nothing was assumed.</div>';
+      const live = S.state === 'needs_you' || S.state === 'settled';
+      const scan = S.scanned ? `<div class="notice"><strong>Read from a scan${S.pages > 1 ? ` (${esc(S.pages)} pages)` : ''}.</strong> The text on the left was read from your picture by OCR on this computer, so a digit or a word can be misread. Check every value against your paper before you confirm.</div>` : '';
+      $('app').innerHTML = `<h2>Check what was read</h2><p class="muted">Your letter is on the left${S.scanned ? ', as read from the picture' : ''}. The highlighted sentences are the proof for each value on the right.</p>${scan}${b}
+        <div class="split"><div class="paper">${paper()}</div><div>${S.fields.map(card).join('')}</div></div>
+        ${live ? `<div class="uact"><button class="go accent" id="confirm" ${S.can_confirm ? '' : 'disabled'}>Confirm these details</button><button class="go sec" id="cancel">Cancel: don't use this loan</button>${S.can_confirm ? '' : '<button class="linkish" id="push">Continue anyway?</button>'}<span class="muted small">The Document Reader never calculates and never decides. You do.</span></div><div id="pushbox"></div>` : ''}`;
+      wire();
+    }
+
+    function wire() {
+      const app = $('app');
+      app.querySelectorAll('form[data-edit]').forEach((f) => {
+        f.onsubmit = (e) => { e.preventDefault(); const key = f.dataset.edit; run2(() => API.edit(S.session, key, f.value.value, f.reason ? f.reason.value : '')); };
+      });
+      app.querySelectorAll('[data-open-edit]').forEach((b) => { b.onclick = () => { editing = b.dataset.openEdit; render(); const i = app.querySelector('form[data-edit] input'); if (i) i.focus(); }; });
+      app.querySelectorAll('[data-cancel-edit]').forEach((b) => { b.onclick = () => { editing = null; render(); }; });
+      app.querySelectorAll('[data-check]').forEach((b) => { b.onclick = () => run2(() => API.check(S.session, b.dataset.check)); });
+      if ($('confirm')) $('confirm').onclick = () => run2(() => API.confirm(S.session));
+      if ($('cancel')) $('cancel').onclick = () => run2(() => API.cancel(S.session));
+      if ($('push')) $('push').onclick = async () => {
+        try { const r = await API.carryOn(S.session); $('pushbox').innerHTML = `<div class="notice bad"><strong>I can't continue.</strong><br>${esc(r.explanation)}</div>`; }
+        catch (e) { $('err').textContent = e.message; }
+      };
+    }
+
+    async function run2(call) {
+      $('err').textContent = '';
+      env.busy(true);
+      try { const d = await call(); if (d) { S = d; editing = null; render(); } } catch (e) { $('err').textContent = e.message; } finally { env.busy(false); }
+    }
+
+    return { show };
+  };
+})(window);

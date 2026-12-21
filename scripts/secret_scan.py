@@ -11,8 +11,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SELF = Path(__file__).resolve()
-# Exact paths skipped: this scanner, and its own test, which holds fake secrets on purpose (never skip by file name alone).
-EXEMPT = {SELF, (ROOT / "tests" / "test_secret_scan.py").resolve()}
+# Exact paths skipped: this scanner, and its own test, which holds fake secrets on purpose (never skip by file name alone);
+# and the 3D website's pinned, unmodified copy of supabase-js 2.49.4, whose minified code (apikey:this.supabaseKey) looks like an assignment but holds no key.
+EXEMPT = {SELF, (ROOT / "tests" / "test_secret_scan.py").resolve(), (ROOT / "3d-website" / "site" / "vendor" / "supabase.js").resolve()}
 
 # Keys with a recognisable shape
 PATTERNS = {

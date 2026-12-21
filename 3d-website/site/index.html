@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LoanPilot — See the Loan Behind the EMI</title>
+<meta name="description" content="LoanPilot: five AI agents read your loan, re-plan it when life changes and check whether switching lenders really pays. Every number comes from tested code; you decide. Educational project on synthetic data.">
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="fonts/playfair-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="locked">
+
+<a class="sr" href="#main">Skip to the content</a>
+<div id="scrolltrack"></div>
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<!-- the portfolio sphere (home) -->
+<div id="stage" aria-label="The portfolio: a sphere of the demo borrowers' cases. Drag to rotate; press Enter on a card to open it.">
+  <div id="world">
+    <div id="orb"></div>
+    <h1 id="headline"><span class="inner"><span style="--i:0">See</span> <span style="--i:1">the</span> <span style="--i:2">Loan</span> <span style="--i:3">Behind</span> <span style="--i:4">the</span> <span style="--i:5"><em>EMI</em></span></span></h1>
+  </div>
+</div>
+<div class="vig"></div>
+<div id="grid" class="homeonly" aria-label="All the screens, flat"><div class="rows"></div></div>
+
+<header class="top" id="top">
+  <a class="wordmark" href="#/" aria-label="LoanPilot, home">Loan<em>Pilot</em></a>
+  <nav class="qnav" id="qnav" aria-label="Main"></nav>
+  <form class="picker" id="picker" autocomplete="off">
+    <label class="sr" for="lp-select">Borrower</label>
+    <select id="lp-select" aria-label="Pick a demo borrower"></select>
+    <input id="lp-id" placeholder="or type B0123" aria-label="Type a borrower id" maxlength="8">
+    <button type="submit" class="go sec" style="min-height:36px;padding:6px 14px">Go</button>
+    <span class="err" id="lp-err" role="alert"></span>
+  </form>
+  <span class="user" id="user"></span>
+  <button id="menuBtn" class="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Open menu">
+    <span class="menu-label">Menu</span>
+    <span class="bars"><i></i><i></i></span>
+  </button>
+</header>
+<div class="progress" id="progress"></div>
+<div class="netbar" id="netbar" role="alert" hidden><span>Can't reach the LoanPilot server. Nothing was changed.</span><button class="go sec" id="netretry" style="min-height:34px;padding:4px 14px">Retry</button></div>
+
+<main id="main" tabindex="-1"></main>
+<footer class="foot" id="foot">Educational project, not financial advice. All data is made up. <a href="#/about">Disclaimer and privacy</a></footer>
+
+<!-- home chrome -->
+<aside class="bio chrome homeonly">
+  <div class="who"><span class="mark" aria-hidden="true">L</span><b>LoanPilot</b></div>
+  <p>Five AI agents read your loan, re-plan it when life changes and check whether switching lenders pays. Every number comes from tested code; you decide.</p>
+</aside>
+<div class="colophon chrome homeonly" id="colophon">Synthetic data · Not financial advice</div>
+<button id="gridBtn" class="gridbtn homeonly" aria-label="Toggle grid view"><b></b><b></b><b></b><b></b></button>
+<div class="cue chrome homeonly" aria-hidden="true"><s></s><span>Drag to rotate</span></div>
+<div class="story chrome homeonly" id="story" aria-live="polite"></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div id="menu" aria-hidden="true">
+  <div>
+    <nav class="big" aria-label="Pages">
+      <a href="#/">Portfolio</a>
+      <a href="#/events" data-needs="borrower">Events</a>
+      <a href="#/upload">Upload a letter</a>
+      <a href="#/try">Try it</a>
+      <a href="#/how">How it works</a>
+      <a href="#/trust">Trust</a>
+      <a href="#/team">Team</a>
+    </nav>
+    <div class="phone-only">
+      <nav class="small-links" id="mnav" aria-label="This borrower"></nav>
+      <form class="picker" id="mpicker" autocomplete="off" style="display:flex;margin:14px auto 0;max-width:420px;flex-wrap:wrap;justify-content:center">
+        <select id="m-select" aria-label="Pick a demo borrower" style="flex:1 1 100%"></select>
+        <input id="m-id" placeholder="or type B0123" aria-label="Type a borrower id" maxlength="8" style="flex:1 1 auto;width:auto">
+        <button type="submit" class="go sec">Go</button>
+        <span class="err" id="m-err" role="alert" style="flex:1 1 100%;text-align:center"></span>
+      </form>
+    </div>
+    <div class="small-links"><a href="#/about">Disclaimer and privacy</a><button type="button" id="signout">Sign out</button></div>
+    <div class="addr">Team LoanPilot · Ahmedabad University<br>jenilchardva11@gmail.com · jay.p.11@ahduni.edu.in</div>
+  </div>
+</div>
+
+<div id="lit" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="pfTitle">
+  <div class="scrim" data-close></div>
+  <div class="plate" id="plate"></div>
+</div>
+
+<div id="intro" aria-hidden="true">
+  <div class="fallback"></div>
+  <div class="ititle" id="ititle">Loan<em>Pilot</em><small>1,000 borrowers · one engine · you decide</small></div>
+  <div class="veil"></div>
+  <button class="skip" id="skip">Skip</button>
+</div>
+
+<div id="splash" aria-label="Loading LoanPilot">
+  <div class="smark">Loan<em>Pilot</em></div>
+  <div class="bar"><s id="bar"></s></div>
+  <div class="tag">Reimagining Finance · 2026</div>
+</div>
+
+<div id="dot"></div>
+
+<noscript><div style="position:fixed;inset:0;z-index:400;background:#000;color:#f4f2ef;display:grid;place-items:center;font:16px sans-serif;padding:20px">LoanPilot needs JavaScript to show its screens.</div></noscript>
+
+<script src="js/config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="js/format.js"></script>
+<script src="js/case-logic.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/sphere.js"></script>
+<script src="js/screens/borrower.js"></script>
+<script src="js/screens/cases.js"></script>
+<script src="js/screens/upload.js"></script>
+<script src="js/views/login.js"></script>
+<script src="js/views/try.js"></script>
+<script src="js/views/how.js"></script>
+<script src="js/views/trust.js"></script>
+<script src="js/views/team.js"></script>
+<script type="module" src="js/three/scene.js"></script>
+<script src="js/router.js"></script>
+</body>
+</html>
