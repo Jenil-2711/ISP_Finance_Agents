@@ -1,0 +1,371 @@
+{
+ "case": "DC01",
+ "event": {
+  "borrower_id": "B0001",
+  "detail": {},
+  "event_type": "new_offer",
+  "loan_id": "LN00001"
+ },
+ "extra": {
+  "assumptions": [
+   "Floating rates stay at today's benchmark for the rest of both loans."
+  ],
+  "cost": "0.00108",
+  "currency": "rupees",
+  "estimate": "Estimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "figures": [
+   {
+    "display": "Break-even in month 15, 226 months before the loan ends.",
+    "n": 1,
+    "slot": "v1.reason1",
+    "source": "the Refinance Monitor, loan LN00001"
+   },
+   {
+    "display": "OF0211",
+    "n": 2,
+    "slot": "v1.offer",
+    "source": "the Refinance Monitor, loan LN00001"
+   },
+   {
+    "display": "₹49,700",
+    "n": 3,
+    "slot": "v1.switching_cost",
+    "source": "the Refinance Monitor, loan LN00001"
+   },
+   {
+    "display": "₹7,41,644.70",
+    "n": 4,
+    "slot": "v1.net_saving",
+    "source": "the Refinance Monitor, loan LN00001"
+   }
+  ],
+  "monitor": {
+   "affected_loans": [],
+   "alert": null,
+   "estimate": "This is an estimate, not an offer. The figures assume floating rates stay at today's benchmark. Confirm every number with the bank before you act. You decide.",
+   "resets": [],
+   "verdicts": [
+    {
+     "best_offer": {
+      "break_even": {
+       "assumption": "Floating rates stay at today's benchmark for the rest of both loans.",
+       "break_even_month": 15,
+       "first_month_saving": "3475.00",
+       "months_left": 241,
+       "new_emi": "43770.46",
+       "old_emi": "47245.46",
+       "switching_cost": "49700.00",
+       "total_saving": "791344.70"
+      },
+      "cost": {
+       "foreclosure_charge": "0.00",
+       "gst": "2700.00",
+       "gst_included": true,
+       "other_charges": "32000.00",
+       "processing_fee": "15000.00"
+      },
+      "is_teaser": true,
+      "margin": {
+       "break_even_month": 15,
+       "margin_months": 226,
+       "passed": true,
+       "reason": "break-even in month 15, 226 months before the loan ends"
+      },
+      "offer_id": "OF0211",
+      "rate_pct": "8.35"
+     },
+     "estimate": "This is an estimate, not an offer. The figures assume floating rates stay at today's benchmark. Confirm every number with the bank before you act. You decide.",
+     "incomplete": false,
+     "loan_id": "LN00001",
+     "lock_in_end": null,
+     "needs": [],
+     "notes": [],
+     "reasons": [
+      "Break-even in month 15, 226 months before the loan ends.",
+      "Ask your current lender to match this offer before you switch.",
+      "OF0211 is a teaser offer: its discount rests on the teaser's terms."
+     ],
+     "teaser_note": "OF0211 is a teaser offer at 8.35%: the cheapest on total cost over the whole loan (₹1,03,31,637.18 against ₹1,03,95,677.96 for OF0120), with a fee of ₹15,000 and other charges of ₹32,000. Its discount rests on the teaser's terms.",
+     "verdict": "Switch"
+    }
+   ],
+   "what_changed": []
+  },
+  "notes": [],
+  "numbers_shown": {
+   "1": "Break-even in month 15, 226 months before the loan ends.",
+   "2": "OF0211",
+   "3": "₹49,700",
+   "4": "₹7,41,644.70"
+  },
+  "options": {
+   "LN00001: Stay": {
+    "decisions": [
+     {
+      "choice": "Stay",
+      "decision": "Switch or stay",
+      "figures": {},
+      "kind": "verdict",
+      "loan_id": "LN00001"
+     }
+    ]
+   },
+   "LN00001: Switch": {
+    "decisions": [
+     {
+      "choice": "Switch",
+      "decision": "Switch or stay",
+      "figures": {},
+      "kind": "verdict",
+      "loan_id": "LN00001"
+     }
+    ]
+   }
+  },
+  "paragraph_parts": [
+   {
+    "parts": [
+     [
+      "text",
+      "The answer is "
+     ],
+     [
+      "term",
+      "Switch"
+     ],
+     [
+      "text",
+      ". "
+     ],
+     [
+      "figure",
+      1
+     ],
+     [
+      "text",
+      " Offer "
+     ],
+     [
+      "figure",
+      2
+     ],
+     [
+      "text",
+      " would cost "
+     ],
+     [
+      "figure",
+      3
+     ],
+     [
+      "text",
+      " to switch to, and saves "
+     ],
+     [
+      "figure",
+      4
+     ],
+     [
+      "text",
+      " after that."
+     ]
+    ],
+    "tag": "v1",
+    "title": "Should you switch LN00001?"
+   }
+  ],
+  "paragraphs": [
+   "The answer is Switch. Break-even in month 15, 226 months before the loan ends. Offer OF0211 would cost ₹49,700 to switch to, and saves ₹7,41,644.70 after that."
+  ],
+  "planner": null,
+  "recommended": "LN00001: Switch",
+  "route": [
+   "monitor",
+   "explainer",
+   "number_check",
+   "approval"
+  ],
+  "scenarios": null,
+  "tries": 1
+ },
+ "history": [
+  {
+   "by": "system",
+   "from": "new",
+   "note": "analysis started",
+   "to": "analysing"
+  },
+  {
+   "by": "agent",
+   "from": "analysing",
+   "note": "proposal ready",
+   "to": "waiting_for_approval"
+  }
+ ],
+ "mode": "demo",
+ "person_gives": {},
+ "proposal": {
+  "explanation": "The answer is Switch. Break-even in month 15, 226 months before the loan ends. Offer OF0211 would cost ₹49,700 to switch to, and saves ₹7,41,644.70 after that.\n\nFloating rates stay at today's benchmark for the rest of both loans.\n\nEstimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "numbers_verified": true,
+  "options": [
+   "LN00001: Switch",
+   "LN00001: Stay"
+  ],
+  "recommended": "LN00001: Switch"
+ },
+ "rules": {
+  "LN00001": {
+   "allowed": {
+    "foreclosure_pct": "0",
+    "lock_in_end": null,
+    "part_prepayment_pct": "0",
+    "reason": "floating-rate loan to an individual for a non-business purpose: no charges",
+    "rules": [
+     {
+      "rule_id": "R1",
+      "status": "verified",
+      "text": "Banks and NBFCs may not charge foreclosure or part-prepayment charges on floating-rate term loans to individuals for purposes other than business (RBI 2012, 2014, 2019)."
+     }
+    ]
+   },
+   "breaches": [],
+   "category": "floating / individual / non-business / sanctioned before 1 Jan 2026 / small_finance_bank",
+   "contract": {
+    "foreclosure_charge_pct": "0.00",
+    "lock_in_months": "0",
+    "part_prepayment_charge_pct": "0.00"
+   },
+   "lender_id": "L13",
+   "lender_type": "small_finance_bank",
+   "loan_id": "LN00001",
+   "nbfc_layer": null,
+   "rules": [
+    {
+     "rule_id": "R1",
+     "status": "verified",
+     "text": "Banks and NBFCs may not charge foreclosure or part-prepayment charges on floating-rate term loans to individuals for purposes other than business (RBI 2012, 2014, 2019).",
+     "used_for_this_loan": true
+    },
+    {
+     "rule_id": "R2",
+     "status": "verified",
+     "text": "RBI (Pre-payment Charges on Loans) Directions, 2025, para 5(i): for loans sanctioned or renewed on or after 1 January 2026, no pre-payment charges on floating-rate loans to individuals for non-business purposes, whatever the source of funds and without any minimum lock-in period.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R3",
+     "status": "verified",
+     "text": "At a floating-rate reset on an EMI-based personal loan (home, car, education, personal), the lender must offer a higher EMI, a longer tenure or a mix, and the option to prepay; a switch to a fixed rate is offered at the lender's option since 1 October 2025. A longer tenure must not cause negative amortisation (RBI 2023, amended 2025).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R4",
+     "status": "verified",
+     "text": "Fixed-rate loans: charges follow the lender's policy and must be disclosed in the sanction letter and loan agreement (and the Key Facts Statement); undisclosed charges may not be levied; for term loans the charge is on the amount prepaid (2025 Directions, paras 6 and 9).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R5",
+     "status": "verified",
+     "text": "2025 Directions, para 5(ii): floating-rate business loans to individuals and MSEs sanctioned on or after 1 January 2026: no charges at all for commercial banks (not small finance banks) and NBFC-UL; no charges up to a sanctioned amount of Rs 50 lakh for small finance banks and NBFC-ML; otherwise the lender's disclosed policy applies. Where no charge is allowed, no lock-in either.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R6",
+     "status": "verified",
+     "text": "Banks must link new floating-rate retail and MSE loans from 1 October 2019 to an external benchmark, reset at least every 3 months; existing MCLR loans continue until repayment or renewal (RBI, 4 September 2019).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R7",
+     "status": "verified",
+     "text": "The external-benchmark rule covers banks only, so housing finance companies and NBFCs may price floating loans on their own reference rate.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R8",
+     "status": "secondary sources only",
+     "text": "GST at 18% is charged on processing fees and on prepayment or foreclosure charges, not on the loan amount or interest.",
+     "used_for_this_loan": false
+    }
+   ]
+  }
+ },
+ "state": "waiting_for_approval",
+ "title": "A refinance that clearly pays",
+ "trace": [
+  {
+   "note": "case opened",
+   "state": "- -> new"
+  },
+  {
+   "note": "analysis started",
+   "state": "new -> analysing"
+  },
+  {
+   "status": "started",
+   "step": "monitor"
+  },
+  {
+   "agent": "monitor",
+   "asked_for": {
+    "loan_id": "LN00001"
+   },
+   "tool": "scan_better_offers"
+  },
+  {
+   "agent": "monitor",
+   "asked_for": {
+    "loan_id": "LN00001"
+   },
+   "tool": "check_rules"
+  },
+  {
+   "agent": "monitor",
+   "asked_for": {
+    "amount": 5107583.98,
+    "balance_transfer": true,
+    "credit_score": 792,
+    "loan_type": "home",
+    "months": 231
+   },
+   "tool": "compare_loan_offers"
+  },
+  {
+   "agent": "monitor",
+   "asked_for": {
+    "loan_id": "LN00001",
+    "verdict": "Switch"
+   },
+   "tool": "record_verdict"
+  },
+  {
+   "status": "done",
+   "step": "monitor"
+  },
+  {
+   "status": "started",
+   "step": "explainer"
+  },
+  {
+   "status": "done",
+   "step": "explainer"
+  },
+  {
+   "status": "started",
+   "step": "number_check"
+  },
+  {
+   "number_check": "passed",
+   "problems": []
+  },
+  {
+   "status": "done",
+   "step": "number_check"
+  },
+  {
+   "note": "proposal ready",
+   "state": "analysing -> waiting_for_approval"
+  }
+ ]
+}

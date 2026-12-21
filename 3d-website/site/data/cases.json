@@ -1,0 +1,74 @@
+{
+  "about": "The eight demo cases, as the person would start them on the Events screen. Each case is the borrower and loan from dataset v1 (see docs/demo-cases.md), the event to start, and the only values the person gives. Nothing here is a figure the engine calculates: every number in a case's record.json comes from the engine when the case runs.",
+  "person_gave": "Values only a person can give are written here and are never assumed: the demo person expects 7% a year after tax on any money invested (decision D-053), and names the amount to prepay.",
+  "cases": [
+    {
+      "id": "DC01", "title": "A refinance that clearly pays", "borrower_id": "B0001", "loan_id": "LN00001",
+      "story": "A large home loan with many years left and a high spread, and balance-transfer offers with a much lower spread.",
+      "should_conclude": "Switching pays; the break-even month comes early.",
+      "event": {"event_type": "new_offer", "borrower_id": "B0001", "loan_id": "LN00001", "detail": {}},
+      "ui": {"box": "offer", "loan": "LN00001"},
+      "steps": ["Pick borrower B0001 (DC01) on the top bar or the Portfolio cards.", "Open Events, find 'Should I switch lenders?', choose LN00001 and press 'Check offers for this loan'.", "Watch the live Trace, then open Refinance, Explanation and Approval."]
+    },
+    {
+      "id": "DC02", "title": "A refinance that does not pay", "borrower_id": "B0002", "loan_id": "LN00002",
+      "story": "A small spread gap, high switching fees and little tenure left.",
+      "should_conclude": "Stay with the current lender; the saving never covers the costs.",
+      "event": {"event_type": "new_offer", "borrower_id": "B0002", "loan_id": "LN00002", "detail": {}},
+      "ui": {"box": "offer", "loan": "LN00002"},
+      "steps": ["Pick borrower B0002 (DC02).", "Open Events, 'Should I switch lenders?', choose LN00002 and press 'Check offers for this loan'.", "Open Refinance, Explanation and Approval."]
+    },
+    {
+      "id": "DC03", "title": "A fixed-rate loan where prepaying is expensive", "borrower_id": "B0003", "loan_id": "LN00003",
+      "story": "A fixed-rate personal loan whose contract carries a prepayment charge that the rules allow.",
+      "should_conclude": "Prepaying costs more than it seems; the charge is shown.",
+      "event": {"event_type": "bonus", "borrower_id": "B0003", "loan_id": "LN00003", "detail": {"amount": "100000"}},
+      "person_gives": {"amount_inr": "100000", "investment_return_pct": "7", "return_basis": "after tax"},
+      "ui": {"box": "bonus", "loan": "LN00003", "amount": "100000", "return_pct": "7", "basis": "after tax"},
+      "steps": ["Pick borrower B0003 (DC03).", "Open Events, 'A bonus: prepay or invest?', choose LN00003, give 1,00,000, an expected return of 7 and 'after tax', and press Start.", "Open Scenarios, Explanation and Rules to see the charge."]
+    },
+    {
+      "id": "DC04", "title": "A bonus: prepay or invest", "borrower_id": "B0004", "loan_id": "LN00004",
+      "story": "A borrower who has just received a bonus of 3,00,000 (28 Nov 2026) and has savings of 4,50,000.",
+      "should_conclude": "A side-by-side comparison of interest saved against investment growth, with the assumed return shown; the person decides.",
+      "event": {"event_type": "bonus", "borrower_id": "B0004", "loan_id": "LN00004", "detail": {"amount": "300000"}},
+      "person_gives": {"amount_inr": "300000", "investment_return_pct": "7", "return_basis": "after tax"},
+      "ui": {"box": "bonus", "loan": "LN00004", "amount": "300000", "return_pct": "7", "basis": "after tax"},
+      "steps": ["Pick borrower B0004 (DC04).", "Open Events, 'A bonus: prepay or invest?', choose LN00004, give 3,00,000, an expected return of 7 and 'after tax', and press Start.", "Open Scenarios for the side-by-side, then Explanation and Approval."]
+    },
+    {
+      "id": "DC05", "title": "The tenure stretches after a rate hike", "borrower_id": "B0005", "loan_id": "LN00005",
+      "story": "A repo-linked floating loan where the EMI stayed the same after the hike, so the tenure grew.",
+      "should_conclude": "Shows how much longer the loan now runs (171 months, not 162) and the options: raise the EMI, prepay, or accept the longer tenure.",
+      "event": {"event_type": "rate_change", "borrower_id": "B0005", "loan_id": "LN00005", "detail": {"effective_date": "2026-12-04"}},
+      "ui": {"box": "rate", "loan": "LN00005", "date": "2026-12-04"},
+      "steps": ["Pick borrower B0005 (DC05).", "Open Events, 'A rate change the engine found', and press 'Analyse this change' on the 4 Dec 2026 row.", "Open Scenarios, Explanation and Approval."]
+    },
+    {
+      "id": "DC06", "title": "A teaser offer, and why total cost matters", "borrower_id": "B0006", "loan_id": "LN00006",
+      "story": "A teaser offer with the lowest headline rate but a high fee, against a slightly higher rate with a low fee (decision D-038).",
+      "should_conclude": "LoanPilot flags the teaser, shows its fee, and says the discount rests on the teaser's terms. The person decides.",
+      "event": {"event_type": "new_offer", "borrower_id": "B0006", "loan_id": "LN00006", "detail": {}},
+      "ui": {"box": "offer", "loan": "LN00006"},
+      "steps": ["Pick borrower B0006 (DC06).", "Open Events, 'Should I switch lenders?', choose LN00006 and press 'Check offers for this loan'.", "Open Refinance and Explanation."]
+    },
+    {
+      "id": "DC07", "title": "Several loans where the order of repayment matters", "borrower_id": "B0007", "loan_id": null,
+      "story": "One borrower with a home loan, a car loan and a personal loan at different rates and charges, and spare money each month.",
+      "should_conclude": "Which loan to pay down first, and why: the personal loan, where each rupee earns most after its charge.",
+      "event": {"event_type": "borrower_question", "borrower_id": "B0007", "loan_id": null, "detail": {"topic": "loan_order", "amount": "100000"}},
+      "person_gives": {"amount_inr": "100000"},
+      "ui": {"box": "order", "amount": "100000"},
+      "steps": ["Pick borrower B0007 (DC07).", "Open Events, 'Which loan should I pay down first?', give 1,00,000 and press Start.", "Open Explanation for the engine's ranking, then Approval."]
+    },
+    {
+      "id": "DC08", "title": "A small-business borrower", "borrower_id": "B0008", "loan_id": "LN00010",
+      "story": "A business term loan for a self-employed business owner, sanctioned after 1 January 2026 by an NBFC (middle layer) for 25,00,000.",
+      "should_conclude": "Which prepayment rules apply to a business loan: the contract's 3.5% charges and 6-month lock-in break rule R5 and are flagged, and the plan uses the charge the rules allow (none).",
+      "event": {"event_type": "bonus", "borrower_id": "B0008", "loan_id": "LN00010", "detail": {"amount": "200000"}},
+      "person_gives": {"amount_inr": "200000", "investment_return_pct": "7", "return_basis": "after tax"},
+      "ui": {"box": "bonus", "loan": "LN00010", "amount": "200000", "return_pct": "7", "basis": "after tax"},
+      "steps": ["Pick borrower B0008 (DC08).", "Open Events, 'A bonus: prepay or invest?', choose LN00010, give 2,00,000, an expected return of 7 and 'after tax', and press Start.", "Open Explanation for the rule flags, then Rules for the panel showing what the contract says against what the rules allow."]
+    }
+  ]
+}

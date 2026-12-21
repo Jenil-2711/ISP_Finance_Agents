@@ -1,0 +1,486 @@
+{
+ "case": "DC03",
+ "event": {
+  "borrower_id": "B0003",
+  "detail": {
+   "amount": "100000"
+  },
+  "event_type": "bonus",
+  "loan_id": "LN00003"
+ },
+ "extra": {
+  "assumptions": [
+   "The prepayment is made right after the last EMI paid; the charge is the one the rules allow, plus 18% GST. Benchmarks stay at today's value.",
+   "The investment return of 7% (after tax) was given by the person, not chosen by LoanPilot; both paths are compared at the end of the loan as it stands."
+  ],
+  "cost": "0.00108",
+  "currency": "rupees",
+  "estimate": "Estimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "figures": [
+   {
+    "display": "₹23,001.34",
+    "n": 1,
+    "slot": "d1.rec.emi",
+    "source": "the Planner's decision on LN00003"
+   },
+   {
+    "display": "5 March 2029",
+    "n": 2,
+    "slot": "d1.rec.end_date",
+    "source": "the Planner's decision on LN00003"
+   },
+   {
+    "display": "27 months",
+    "n": 3,
+    "slot": "d1.rec.months",
+    "source": "the Planner's decision on LN00003"
+   },
+   {
+    "display": "₹1,04,245.10",
+    "n": 4,
+    "slot": "d1.rec.total_interest",
+    "source": "the Planner's decision on LN00003"
+   },
+   {
+    "display": "₹3,966.19",
+    "n": 5,
+    "slot": "d1.rec.charges",
+    "source": "the Planner's decision on LN00003"
+   },
+   {
+    "display": "₹1,54,510.22",
+    "n": 6,
+    "slot": "d1.base.total_interest",
+    "source": "the Planner's decision on LN00003"
+   }
+  ],
+  "monitor": null,
+  "notes": [
+   "You did not tell me a goal, so I used the lowest total cost."
+  ],
+  "numbers_shown": {
+   "1": "₹23,001.34",
+   "2": "5 March 2029",
+   "3": "27 months",
+   "4": "₹1,04,245.10",
+   "5": "₹3,966.19",
+   "6": "₹1,54,510.22"
+  },
+  "options": {
+   "no prepayment": {
+    "decisions": [
+     {
+      "choice": "no prepayment",
+      "decision": "What to do with ₹1,00,000 on LN00003",
+      "figures": {
+       "emi": "23001.34",
+       "end_date": "2029-09-05",
+       "extra_cost": "0",
+       "months": "33",
+       "total_cost": "154510.22",
+       "total_interest": "154510.22"
+      },
+      "kind": "options",
+      "loan_id": "LN00003"
+     }
+    ]
+   },
+   "prepay, keep the EMI, finish sooner": {
+    "decisions": [
+     {
+      "choice": "prepay, keep the EMI, finish sooner",
+      "decision": "What to do with ₹1,00,000 on LN00003",
+      "figures": {
+       "emi": "23001.34",
+       "end_date": "2029-03-05",
+       "extra_cost": "3966.19",
+       "months": "27",
+       "total_cost": "108211.29",
+       "total_interest": "104245.10"
+      },
+      "kind": "options",
+      "loan_id": "LN00003"
+     }
+    ]
+   },
+   "prepay, keep the tenure, lower EMI": {
+    "decisions": [
+     {
+      "choice": "prepay, keep the tenure, lower EMI",
+      "decision": "What to do with ₹1,00,000 on LN00003",
+      "figures": {
+       "emi": "19347.44",
+       "end_date": "2029-09-05",
+       "extra_cost": "3966.19",
+       "months": "33",
+       "total_cost": "133931.54",
+       "total_interest": "129965.35"
+      },
+      "kind": "options",
+      "loan_id": "LN00003"
+     }
+    ]
+   }
+  },
+  "paragraph_parts": [
+   {
+    "parts": [
+     [
+      "text",
+      "My proposal is to "
+     ],
+     [
+      "term",
+      "prepay, keep the EMI, finish sooner"
+     ],
+     [
+      "text",
+      ". Your EMI would be "
+     ],
+     [
+      "figure",
+      1
+     ],
+     [
+      "text",
+      " and your loan would end on "
+     ],
+     [
+      "figure",
+      2
+     ],
+     [
+      "text",
+      ", "
+     ],
+     [
+      "figure",
+      3
+     ],
+     [
+      "text",
+      " from now, with "
+     ],
+     [
+      "figure",
+      4
+     ],
+     [
+      "text",
+      " in interest and "
+     ],
+     [
+      "figure",
+      5
+     ],
+     [
+      "text",
+      " in charges. Against "
+     ],
+     [
+      "figure",
+      6
+     ],
+     [
+      "text",
+      " if you change nothing."
+     ]
+    ],
+    "tag": "d1",
+    "title": "What to do with ₹1,00,000 on LN00003"
+   }
+  ],
+  "paragraphs": [
+   "My proposal is to prepay, keep the EMI, finish sooner. Your EMI would be ₹23,001.34 and your loan would end on 5 March 2029, 27 months from now, with ₹1,04,245.10 in interest and ₹3,966.19 in charges. Against ₹1,54,510.22 if you change nothing."
+  ],
+  "planner": {
+   "goal": "lowest total cost",
+   "goal_note": "You did not tell me a goal, so I used the lowest total cost.",
+   "items": [
+    {
+     "close_with": [],
+     "kind": "options",
+     "ranking": null,
+     "reasons": [
+      "It is the engine's first choice."
+     ],
+     "recommended": "prepay, keep the EMI, finish sooner",
+     "title": "What to do with ₹1,00,000 on LN00003",
+     "would_change_if": []
+    }
+   ],
+   "rule_notes": []
+  },
+  "recommended": "prepay, keep the EMI, finish sooner",
+  "route": [
+   "scenario",
+   "planner",
+   "explainer",
+   "number_check",
+   "approval"
+  ],
+  "scenarios": {
+   "assumptions": [
+    "The prepayment is made right after the last EMI paid; the charge is the one the rules allow, plus 18% GST. Benchmarks stay at today's value.",
+    "The investment return of 7% (after tax) was given by the person, not chosen by LoanPilot; both paths are compared at the end of the loan as it stands."
+   ],
+   "comparisons": [
+    {
+     "assumed_return_pct": "7",
+     "comparison": {
+      "annual_return_pct": "7",
+      "charge": "3966.19",
+      "horizon_months": 33,
+      "interest_saved": "50265.12",
+      "invest_value": "121159.87",
+      "months_saved": 6,
+      "prepaid": "96033.80",
+      "prepay_value": "148621.71",
+      "return_basis": "after tax",
+      "usable": "100000"
+     },
+     "loan_id": "LN00003",
+     "return_basis": "after tax"
+    }
+   ],
+   "failed": [],
+   "options": [
+    {
+     "affordability": null,
+     "change_from_base": null,
+     "emi": "23001.34",
+     "end_date": "2029-09-05",
+     "extra_cost": "0",
+     "loan_id": "LN00003",
+     "months": "33",
+     "name": "no prepayment",
+     "note": "",
+     "source": "replan_part_prepayment",
+     "total_interest": "154510.22"
+    },
+    {
+     "affordability": null,
+     "change_from_base": null,
+     "emi": "23001.34",
+     "end_date": "2029-03-05",
+     "extra_cost": "3966.19",
+     "loan_id": "LN00003",
+     "months": "27",
+     "name": "prepay, keep the EMI, finish sooner",
+     "note": "",
+     "source": "replan_part_prepayment",
+     "total_interest": "104245.10"
+    },
+    {
+     "affordability": null,
+     "change_from_base": null,
+     "emi": "19347.44",
+     "end_date": "2029-09-05",
+     "extra_cost": "3966.19",
+     "loan_id": "LN00003",
+     "months": "33",
+     "name": "prepay, keep the tenure, lower EMI",
+     "note": "",
+     "source": "replan_part_prepayment",
+     "total_interest": "129965.35"
+    }
+   ],
+   "warnings": []
+  },
+  "tries": 1
+ },
+ "history": [
+  {
+   "by": "system",
+   "from": "new",
+   "note": "analysis started",
+   "to": "analysing"
+  },
+  {
+   "by": "agent",
+   "from": "analysing",
+   "note": "proposal ready",
+   "to": "waiting_for_approval"
+  }
+ ],
+ "mode": "demo",
+ "person_gives": {
+  "amount_inr": "100000",
+  "investment_return_pct": "7",
+  "return_basis": "after tax"
+ },
+ "proposal": {
+  "explanation": "My proposal is to prepay, keep the EMI, finish sooner. Your EMI would be ₹23,001.34 and your loan would end on 5 March 2029, 27 months from now, with ₹1,04,245.10 in interest and ₹3,966.19 in charges. Against ₹1,54,510.22 if you change nothing.\n\nYou did not tell me a goal, so I used the lowest total cost.\n\nThe prepayment is made right after the last EMI paid; the charge is the one the rules allow, plus 18% GST. Benchmarks stay at today's value.\n\nThe investment return of 7% (after tax) was given by the person, not chosen by LoanPilot; both paths are compared at the end of the loan as it stands.\n\nEstimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "numbers_verified": true,
+  "options": [
+   "prepay, keep the EMI, finish sooner",
+   "prepay, keep the tenure, lower EMI",
+   "no prepayment"
+  ],
+  "recommended": "prepay, keep the EMI, finish sooner"
+ },
+ "rules": {
+  "LN00003": {
+   "allowed": {
+    "foreclosure_pct": "4.50",
+    "lock_in_end": "2026-09-12",
+    "part_prepayment_pct": "3.50",
+    "reason": "fixed-rate loan: the disclosed contract charge applies",
+    "rules": [
+     {
+      "rule_id": "R4",
+      "status": "verified",
+      "text": "Fixed-rate loans: charges follow the lender's policy and must be disclosed in the sanction letter and loan agreement (and the Key Facts Statement); undisclosed charges may not be levied; for term loans the charge is on the amount prepaid (2025 Directions, paras 6 and 9)."
+     }
+    ]
+   },
+   "breaches": [],
+   "category": "fixed / individual / non-business / sanctioned before 1 Jan 2026 / nbfc",
+   "contract": {
+    "foreclosure_charge_pct": "4.50",
+    "lock_in_months": "12",
+    "part_prepayment_charge_pct": "3.50"
+   },
+   "lender_id": "L10",
+   "lender_type": "nbfc",
+   "loan_id": "LN00003",
+   "nbfc_layer": "NBFC-UL",
+   "rules": [
+    {
+     "rule_id": "R1",
+     "status": "verified",
+     "text": "Banks and NBFCs may not charge foreclosure or part-prepayment charges on floating-rate term loans to individuals for purposes other than business (RBI 2012, 2014, 2019).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R2",
+     "status": "verified",
+     "text": "RBI (Pre-payment Charges on Loans) Directions, 2025, para 5(i): for loans sanctioned or renewed on or after 1 January 2026, no pre-payment charges on floating-rate loans to individuals for non-business purposes, whatever the source of funds and without any minimum lock-in period.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R3",
+     "status": "verified",
+     "text": "At a floating-rate reset on an EMI-based personal loan (home, car, education, personal), the lender must offer a higher EMI, a longer tenure or a mix, and the option to prepay; a switch to a fixed rate is offered at the lender's option since 1 October 2025. A longer tenure must not cause negative amortisation (RBI 2023, amended 2025).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R4",
+     "status": "verified",
+     "text": "Fixed-rate loans: charges follow the lender's policy and must be disclosed in the sanction letter and loan agreement (and the Key Facts Statement); undisclosed charges may not be levied; for term loans the charge is on the amount prepaid (2025 Directions, paras 6 and 9).",
+     "used_for_this_loan": true
+    },
+    {
+     "rule_id": "R5",
+     "status": "verified",
+     "text": "2025 Directions, para 5(ii): floating-rate business loans to individuals and MSEs sanctioned on or after 1 January 2026: no charges at all for commercial banks (not small finance banks) and NBFC-UL; no charges up to a sanctioned amount of Rs 50 lakh for small finance banks and NBFC-ML; otherwise the lender's disclosed policy applies. Where no charge is allowed, no lock-in either.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R6",
+     "status": "verified",
+     "text": "Banks must link new floating-rate retail and MSE loans from 1 October 2019 to an external benchmark, reset at least every 3 months; existing MCLR loans continue until repayment or renewal (RBI, 4 September 2019).",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R7",
+     "status": "verified",
+     "text": "The external-benchmark rule covers banks only, so housing finance companies and NBFCs may price floating loans on their own reference rate.",
+     "used_for_this_loan": false
+    },
+    {
+     "rule_id": "R8",
+     "status": "secondary sources only",
+     "text": "GST at 18% is charged on processing fees and on prepayment or foreclosure charges, not on the loan amount or interest.",
+     "used_for_this_loan": false
+    }
+   ]
+  }
+ },
+ "state": "waiting_for_approval",
+ "title": "A fixed-rate loan where prepaying is expensive",
+ "trace": [
+  {
+   "note": "case opened",
+   "state": "- -> new"
+  },
+  {
+   "note": "analysis started",
+   "state": "new -> analysing"
+  },
+  {
+   "status": "started",
+   "step": "scenario"
+  },
+  {
+   "agent": "scenario",
+   "asked_for": {
+    "amount": 100000.0,
+    "loan_id": "LN00003"
+   },
+   "tool": "replan_part_prepayment"
+  },
+  {
+   "agent": "scenario",
+   "asked_for": {
+    "amount": 100000.0,
+    "loan_id": "LN00003"
+   },
+   "tool": "compare_prepay_vs_invest"
+  },
+  {
+   "status": "done",
+   "step": "scenario"
+  },
+  {
+   "status": "started",
+   "step": "planner"
+  },
+  {
+   "agent": "planner",
+   "asked_for": {
+    "option_id": "d1.2",
+    "reasons": [
+     "It is the engine's first choice."
+    ]
+   },
+   "tool": "record_recommendation"
+  },
+  {
+   "agent": "planner",
+   "asked_for": {
+    "next_step": "explainer",
+    "reason": "the recommendations are recorded"
+   },
+   "tool": "choose_next_step"
+  },
+  {
+   "status": "done",
+   "step": "planner"
+  },
+  {
+   "status": "started",
+   "step": "explainer"
+  },
+  {
+   "status": "done",
+   "step": "explainer"
+  },
+  {
+   "status": "started",
+   "step": "number_check"
+  },
+  {
+   "number_check": "passed",
+   "problems": []
+  },
+  {
+   "status": "done",
+   "step": "number_check"
+  },
+  {
+   "note": "proposal ready",
+   "state": "analysing -> waiting_for_approval"
+  }
+ ]
+}
