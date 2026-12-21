@@ -2,7 +2,7 @@
 
 The final Expo website for LoanPilot, built on 20 December 2026. It does everything the old prototype does, with the same API, the same backend, the same database and the same buttons, in the look of the approved Motion Site reference: a black page, Playfair and Inter, a 3D sphere you can turn, a 3D intro, and a login first.
 
-**Nothing in this folder is committed.** It sits in the repository's working copy and is excluded from git on this machine (`.git/info/exclude`). The repository's own code is unchanged.
+This folder is in the repository (merged into `main` on 21 December 2026, pull request 45). The repository's own code is unchanged by it.
 
 ## What is in this folder
 
@@ -11,6 +11,7 @@ The final Expo website for LoanPilot, built on 20 December 2026. It does everyth
 | `site/` | **The website.** Plain HTML, CSS and JavaScript, no build step. This folder is what gets deployed |
 | `site/js/config.js` | **The only settings:** `SERVER`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (see below) |
 | `serve_site.py` | Runs the site on your laptop on top of the real backend: new site at `/`, old site at `/classic` |
+| `host_api.py` | The same, plus CORS, for the always-on backend on Render that the Vercel site calls (see **Put the backend online**) |
 | `tests/test_contract.py` | Checks the site calls exactly the API the old prototype calls (29 paths), and that each exists in the backend |
 | `tests/check_site.js`, `tests/run_check.sh` | The every-button browser check: 166 checks against the real backend |
 | `recreation/index.html` | The approved recreation of the Motion Site reference |
@@ -77,6 +78,29 @@ While the Supabase keys are not set, the login page offers **Preview without log
 
 **Cannot be shown with the dataset:** a borrower with no open loans. Every one of the 1,000 has at least one, and that screen state is ported unchanged from the old site.
 
-## Before the Expo: two reminders
-1. **Fill in `site/js/config.js`** with your Supabase URL and publishable key, and, if the site is hosted apart from the backend, `SERVER`.
-2. **Make the QR code** for the site's final address and put it in the space on the Team page (`site/js/views/team.js`, the element with id `qr`).
+## Put the backend online (Render, free), so nobody has to run anything
+
+The site on Vercel is only the pages. Every button that shows a borrower, a loan, a chart, a case or a letter asks the backend, and until now the backend ran only on the laptop that started `uvicorn`. That is why the site worked on the first laptop and showed error pages on the second. The fix is to run the backend once, online, for everyone.
+
+**Why Render and not Vercel for the backend.** Vercel runs Python as short functions that start and stop per request, with a private `/tmp` per copy. The backend needs one process that stays up: a case runs in a background thread after `/api/events` answers, the live trace reads it from a SQLite file, and the list of running cases is kept in memory. On Vercel the case can be frozen when the answer is sent, and the trace can land on another copy that has never heard of it. Render's free plan runs one ordinary, always-the-same process, exactly like the first laptop.
+
+**Once (about 10 minutes):**
+1. Sign in at render.com with GitHub. Choose **New → Blueprint**, pick this repository and the branch that holds `render.yaml`. Render reads `render.yaml` and creates the service `loanpilot-api`.
+2. When it asks for `LOANPILOT_ALLOWED_ORIGINS`, give your Vercel address, e.g. `https://your-site.vercel.app` (no slash at the end). Leave `GEMINI_API_KEY` blank for the demo model, or paste the key and set `LOANPILOT_PROVIDER` to `gemini`.
+3. Wait for the first deploy (a few minutes), then open `https://loanpilot-api-XXXX.onrender.com/api/health` (your address is on the service's page). It should say `"status": "ok"`.
+4. In `site/js/config.js` set `SERVER: 'https://loanpilot-api-XXXX.onrender.com'` (no slash at the end), and redeploy the site to Vercel the way you did before.
+
+Every push to that branch redeploys the backend by itself.
+
+**What the free plan means at the Expo:**
+- **It sleeps after 15 minutes with no visitors**, and the first visit after that waits about a minute while it wakes. Open the site a few minutes before people arrive, or have a free uptime checker (for example UptimeRobot) open `/api/health` every 10 minutes. 750 free hours a month covers one service running all month.
+- **Its disk is wiped when it sleeps, restarts or redeploys**, so the cases people ran start again from empty. The 1,000 borrowers and their loans are in the code and always come back.
+- **Scanned photos of letters are not read** (the OCR engine is 460 MB, more than the free plan's 512 MB of memory). The page says so and asks for a text-based PDF; the sample letters and text PDFs work.
+- **The API has no login of its own**, as on the laptop. With a Gemini key, anyone with the address can run cases; the cost caps still stop it (and Gemini's free tier costs 0 rupees).
+
+**How it was checked (21 Dec 2026):** `3d-website/tests/test_host_api.py` (CORS for the Vercel address, a preflight, an unlisted address refused, a case and its live trace across addresses); and a real browser with the site on one address and the backend on another, started with Render's exact command: portfolio, loan charts, rules, a rate-change case with its live trace, Approve saved, a sample letter read, Try it. 10 of 10 pass, no failed requests. The backend starts in about a second and uses about 90 MB of memory.
+
+## Before the Expo: three reminders
+1. **Fill in `site/js/config.js`** with your Supabase URL and publishable key.
+2. **Put the backend online** (above) and set `SERVER` in `site/js/config.js` to its address.
+3. **Make the QR code** for the site's final address and put it in the space on the Team page (`site/js/views/team.js`, the element with id `qr`).
