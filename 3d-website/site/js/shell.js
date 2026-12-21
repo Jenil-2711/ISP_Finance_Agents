@@ -16,23 +16,22 @@
   };
   const $ = (id) => document.getElementById(id);
 
-  /* the quick nav for a given state: [name, where it goes (null: not available yet), is it the page you are on] (the old navItems, plus nothing removed) */
+  /* the quick nav for a given state: [name, where it goes, is it the page you are on]. Every item always works: with no borrower, loan or case
+     chosen yet, it opens a page that says so and lets you choose one (router.js, "choose"), so nothing is ever greyed out. */
   function navItems(st) {
     const b = st.borrower, l = st.loan, c = st.case, a = st.active;
     return [
       ['Portfolio', b ? `#/portfolio/${b}` : '#/', a === 'home' || a === 'portfolio'],
-      ['Loan', l ? `#/loan/${l}` : null, a === 'loan'],
-      ['Rules', l ? `#/rules/${l}` : null, a === 'rules'],
-      ['Events', b ? `#/events/${b}` : null, a === 'events'],
-      ['Trace', c ? `#/trace/${c}` : null, a === 'case'],
+      ['Loan', l ? `#/loan/${l}` : '#/loan', a === 'loan'],
+      ['Rules', l ? `#/rules/${l}` : '#/rules', a === 'rules'],
+      ['Events', b ? `#/events/${b}` : '#/events', a === 'events'],
+      ['Trace', c ? `#/trace/${c}` : '#/trace', a === 'case'],
       ['Upload', '#/upload', a === 'upload'],
     ];
   }
 
   function navHtml(items) {
-    return items.map(([name, href, on]) => href
-      ? `<a href="${F.esc(href)}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${name}</a>`
-      : `<a class="off" aria-disabled="true" title="Open a borrower, a loan or a case first">${name}</a>`).join('');
+    return items.map(([name, href, on]) => `<a href="${F.esc(href)}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${name}</a>`).join('');
   }
 
   function renderNav() {
@@ -41,7 +40,7 @@
     $('mnav').innerHTML = navHtml(items);
     /* the big menu: Events needs a borrower; mark the page you are on */
     document.querySelectorAll('#menu nav.big a').forEach((a) => {
-      if (a.dataset.needs === 'borrower') a.setAttribute('href', state.borrower ? `#/events/${state.borrower}` : '#/');
+      if (a.dataset.needs === 'borrower') a.setAttribute('href', state.borrower ? `#/events/${state.borrower}` : '#/events');
       const here = (location.hash || '#/').split('/').slice(0, 2).join('/');
       const target = a.getAttribute('href').split('/').slice(0, 2).join('/');
       a.classList.toggle('on', here === target || (target === '#/' && (here === '#/' || here === '#')));
@@ -100,6 +99,7 @@
   function setCase(id) { state.case = id; store.set('lp.case', id); }
   function clearCase() { state.case = null; store.del('lp.case'); }
   function clearBorrower() { state.borrower = null; store.del('lp.borrower'); }
+  function clearLoan() { state.loan = null; store.del('lp.loan'); }
 
   function update(next) { Object.assign(state, next || {}); renderNav(); renderPicker(); }
 
@@ -173,6 +173,6 @@
     renderNav(); renderPicker(); renderUser();
   }
 
-  root.Shell = { mount, load, update, state, DEMO, setBorrower, setLoan, setCase, clearCase, clearBorrower, openBorrower, navItems, borrowerId,
+  root.Shell = { mount, load, update, state, DEMO, setBorrower, setLoan, setCase, clearCase, clearBorrower, clearLoan, openBorrower, navItems, borrowerId,
     setMenu, toast, loading, setOffline, renderFoot, renderUser, providerName };
 })(window);

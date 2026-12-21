@@ -52,6 +52,7 @@ While the Supabase keys are not set, the login page offers **Preview without log
 - **Portfolio sphere (home):** 21 real screens of the 8 demo borrowers' cases.
   - Drag, scroll closer, grid view.
   - A card opens that borrower's live portfolio.
+- **Nothing is ever greyed out.** Every menu item, every page of a case and every button works. With no borrower, loan or case chosen yet, Loan, Rules, Events and Trace open a page that says so and offers the real choices (the demo borrowers, that borrower's loans or cases). A button that does not apply says why in its own words (one loan cannot be compared, a proposal the engine did not verify cannot be approved, a letter with a missing detail cannot be confirmed). The safety rules are unchanged, and the server enforces them too.
 - **Every screen of the old site**, at the same addresses:
   - portfolio, loan with its 3 charts, rules panel;
   - event simulator: rate change, income, bonus, switch or stay, which loan first;

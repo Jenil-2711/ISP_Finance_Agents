@@ -103,7 +103,7 @@
       const scan = S.scanned ? `<div class="notice"><strong>Read from a scan${S.pages > 1 ? ` (${esc(S.pages)} pages)` : ''}.</strong> The text on the left was read from your picture by OCR on this computer, so a digit or a word can be misread. Check every value against your paper before you confirm.</div>` : '';
       $('app').innerHTML = `<h2>Check what was read</h2><p class="muted">Your letter is on the left${S.scanned ? ', as read from the picture' : ''}. The highlighted sentences are the proof for each value on the right.</p>${scan}${b}
         <div class="split"><div class="paper">${paper()}</div><div>${S.fields.map(card).join('')}</div></div>
-        ${live ? `<div class="uact"><button class="go accent" id="confirm" ${S.can_confirm ? '' : 'disabled'}>Confirm these details</button><button class="go sec" id="cancel">Cancel: don't use this loan</button>${S.can_confirm ? '' : '<button class="linkish" id="push">Continue anyway?</button>'}<span class="muted small">The Document Reader never calculates and never decides. You do.</span></div><div id="pushbox"></div>` : ''}`;
+        ${live ? `<div class="uact"><button class="go accent" id="confirm">Confirm these details</button><button class="go sec" id="cancel">Cancel: don't use this loan</button>${S.can_confirm ? '' : '<button class="linkish" id="push">Continue anyway?</button>'}<span class="muted small">The Document Reader never calculates and never decides. You do.</span></div><div id="pushbox"></div>` : ''}`;
       wire();
     }
 

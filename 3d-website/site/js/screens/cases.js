@@ -30,9 +30,8 @@
         <div class="casetitle"><div><div class="muted small">Case ${esc(c.case_id)} · ${esc(F.words(c.event_type))}</div><h1>${esc(L.eventLabel(c))}</h1></div><div>${badge(c.state)}</div></div>
         <p class="casechips"><a class="chip" href="#/portfolio/${esc(c.borrower_id)}">Borrower ${esc(c.borrower_id)}</a>${c.loan_id ? `<a class="chip" href="#/loan/${esc(c.loan_id)}">Loan ${esc(c.loan_id)}</a><a class="chip" href="#/rules/${esc(c.loan_id)}">Rules for ${esc(c.loan_id)}</a>` : ''}
           ${aiChip(d)}</p>
-        <nav class="subnav" aria-label="This case">${nav.map((i) => i.enabled
-          ? `<a href="${esc(i.href)}" class="${i.key === active ? 'on' : ''}"${i.key === active ? ' aria-current="page"' : ''}>${esc(i.label)}</a>`
-          : `<a class="off" aria-disabled="true" title="${esc(i.why)}">${esc(i.label)}</a>`).join('')}</nav></div>`;
+        <nav class="subnav" aria-label="This case">${nav.map((i) => /* every page of a case opens; one this case does not use says so on the page */
+          `<a href="${esc(i.href)}" class="${i.key === active ? 'on' : ''}"${i.key === active ? ' aria-current="page"' : ''}${i.enabled ? '' : ` title="${esc(i.why)}"`}>${esc(i.label)}</a>`).join('')}</nav></div>`;
     }
 
     function handoverNotice(d, active) {
@@ -413,8 +412,8 @@
           ${s.mode === 'decided' ? decisionRecord(d, x) : `<div class="panel decide" role="region" aria-label="Your decision"><h2>Your decision</h2>
             <p>Only you can decide. Nothing happens to your loans: the decision is recorded, and an approved plan is saved as your baseline.</p>
             ${s.canApprove ? '' : `<div class="notice bad">${esc(s.why)}</div>`}
-            <div class="row"><button class="go" data-act="approve"${s.canApprove ? '' : ' disabled'}>Approve</button>
-              <button class="go sec" data-act="change"${s.canApprove ? '' : ' disabled'}${picks.length ? '' : ' title="There is no other option shown"'}>Change…</button>
+            <div class="row"><button class="go" data-act="approve">Approve</button>
+              <button class="go sec" data-act="change"${picks.length ? '' : ' title="There is no other option shown"'}>Change…</button>
               <button class="go sec danger" data-act="reject">Reject…</button></div>
             <div id="decision-form"></div><div class="err" id="decision-err" role="alert"></div></div>`}`);
         if (s.mode === 'waiting') wire(s);
@@ -439,6 +438,8 @@
         document.querySelectorAll('[data-act]').forEach((b) => {
           b.onclick = () => {
             const act = b.dataset.act;
+            /* the rule stays (numbers the engine did not verify cannot be approved, and the server refuses it too); the button says why instead of being greyed out */
+            if ((act === 'approve' || act === 'change') && !s.canApprove) { form.innerHTML = ''; err.textContent = s.why; return; }
             if (act === 'approve') ask('approve', `Approve: ${s.recommended}`, '<p>This records your approval and saves the plan as your baseline. It does not move money or switch anything.</p>', { button: 'Confirm approval', payload: () => ({ body: { outcome: 'approve' } }) });
             if (act === 'change') ask('change', 'Choose a different plan', `<label class="block">Which option?<select name="pick">${s.others.map((n) => `<option>${esc(n)}</option>`).join('')}<option value="__own">None of these: I will describe my own plan</option></select></label>
               <label class="block">Your own plan, or your reason (needed for your own plan)<textarea name="reason" rows="3" maxlength="400"></textarea></label>`,
