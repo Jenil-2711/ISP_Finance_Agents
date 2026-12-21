@@ -22,4 +22,7 @@ cap = os.environ.get("LP_CAP")
 app = create_app(data_dir=os.environ["LOANPILOT_DATA_DIR"], svc=svc, client_factory=lambda: fx.ModeModel(svc), mode="demo",
                  cap_per_run=Decimal(cap) if cap else None)
 app.router.routes[:] = [r for r in app.router.routes if getattr(r, "path", None) not in ("/", "/upload")]
+from placeholder_config import add_placeholder_config  # noqa: E402
+
+add_placeholder_config(app, ROOT / "3d-website" / "site")  # the check tests the site before login is set up
 app.mount("/", StaticFiles(directory=str(ROOT / "3d-website" / "site"), html=True), name="site")

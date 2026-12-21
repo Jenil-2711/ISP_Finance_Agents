@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 741 tracked files in 172 folders.
+Totals: 742 tracked files in 172 folders.
 
 ## Top level
 
@@ -246,6 +246,7 @@ Project permissions for Claude Code (protects the frozen data and `.env`).
 | [`check_site.js`](../3d-website/tests/check_site.js) | The every-button check of the new 3D website (3d-website/notes/05-site-structure-final.md, section 9), in a real browser against the real backend. |
 | [`devserver.py`](../3d-website/tests/devserver.py) | Local test server for the new 3D website: the real LoanPilot backend (unchanged) plus the new site's files. |
 | [`devserver_fix.py`](../3d-website/tests/devserver_fix.py) | The new site on the odd-case server: the real app with the rigged model of scripts/serve_fixtures.py (B0002 wrong verdict, B0003 Planner down once, |
+| [`placeholder_config.py`](../3d-website/tests/placeholder_config.py) | The test servers give out js/config.js with the Supabase values set back to PASTE-HERE. |
 | [`run_check.sh`](../3d-website/tests/run_check.sh) | !/usr/bin/env bash |
 | [`test_contract.py`](../3d-website/tests/test_contract.py) | The new website calls exactly the API the old prototype calls, and every call exists in the backend. |
 | [`test_host_api.py`](../3d-website/tests/test_host_api.py) | The hosted backend (host_api.py) lets a page from another address (the Vercel site) call the API and open the live trace. |

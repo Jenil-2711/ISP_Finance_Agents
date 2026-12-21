@@ -13,6 +13,6 @@
 const LP_ON_THIS_COMPUTER = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(location.hostname);
 window.LP_CONFIG = {
   SERVER: LP_ON_THIS_COMPUTER ? '' : 'https://loanpilot-api-kdad.onrender.com',
-  SUPABASE_URL: 'PASTE-HERE',
-  SUPABASE_PUBLISHABLE_KEY: 'PASTE-HERE',
+  SUPABASE_URL: 'https://yrlmwzrolbepwiqtfldc.supabase.co',
+  SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_03VV41a2CUlRk4WVMK71Gg_7FBk5kpQ',
 };
