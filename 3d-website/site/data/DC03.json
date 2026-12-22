@@ -15,7 +15,7 @@
   ],
   "cost": "0.00108",
   "currency": "rupees",
-  "estimate": "Estimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "estimate": "Estimate. Confirm with your bank before you act. The AI suggests; you decide.",
   "figures": [
    {
     "display": "₹23,001.34",
@@ -310,7 +310,7 @@
   "return_basis": "after tax"
  },
  "proposal": {
-  "explanation": "My proposal is to prepay, keep the EMI, finish sooner. Your EMI would be ₹23,001.34 and your loan would end on 5 March 2029, 27 months from now, with ₹1,04,245.10 in interest and ₹3,966.19 in charges. Against ₹1,54,510.22 if you change nothing.\n\nYou did not tell me a goal, so I used the lowest total cost.\n\nThe prepayment is made right after the last EMI paid; the charge is the one the rules allow, plus 18% GST. Benchmarks stay at today's value.\n\nThe investment return of 7% (after tax) was given by the person, not chosen by LoanPilot; both paths are compared at the end of the loan as it stands.\n\nEstimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "explanation": "My proposal is to prepay, keep the EMI, finish sooner. Your EMI would be ₹23,001.34 and your loan would end on 5 March 2029, 27 months from now, with ₹1,04,245.10 in interest and ₹3,966.19 in charges. Against ₹1,54,510.22 if you change nothing.\n\nYou did not tell me a goal, so I used the lowest total cost.\n\nThe prepayment is made right after the last EMI paid; the charge is the one the rules allow, plus 18% GST. Benchmarks stay at today's value.\n\nThe investment return of 7% (after tax) was given by the person, not chosen by LoanPilot; both paths are compared at the end of the loan as it stands.\n\nEstimate. Confirm with your bank before you act. The AI suggests; you decide.",
   "numbers_verified": true,
   "options": [
    "prepay, keep the EMI, finish sooner",

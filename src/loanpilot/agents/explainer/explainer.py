@@ -29,7 +29,7 @@ from .slots import TEXT, SlotCatalog, build_catalog
 MAX_TRIES = 3  # grilling E8: the role card and the route say three
 MAX_PARAGRAPH = 1500  # a technical cap on one paragraph, for cost and readability (E3: no word limit)
 
-ESTIMATE_NOTE = "Estimate. Confirm with your bank before you act. Not financial advice."
+ESTIMATE_NOTE = "Estimate. Confirm with your bank before you act."
 DECIDE_NOTE = "The AI suggests; you decide."
 INCOMPLETE_NOTE = "This answer is not complete: I need {what}. Asking your current lender to move this loan to its repo-linked rate may be cheaper than switching."
 FLOATING_NOTE = "Floating rates stay at today's benchmark for the rest of the loan."

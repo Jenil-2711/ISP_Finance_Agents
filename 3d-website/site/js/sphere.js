@@ -1,7 +1,9 @@
 /* The portfolio sphere (home): the approved reference's archive (3d-website/recreation/index.html), with LoanPilot's content.
    21 cards on a Fibonacci sphere, each a real screen from one of the 8 demo borrowers' cases; drag to rotate (momentum, ±32° pitch), scroll 16vh to move
    closer, a flat grid, and a lightbox that grows from the card and shows that borrower's portfolio, live from the API (/api/borrowers/{id}).
-   The headline sits on the sphere's origin and is counter-rotated every frame, exactly as in the reference. */
+   The headline sits on the sphere's origin and is counter-rotated every frame, exactly as in the reference.
+   What floats depends on who is looking (D-070): a signed-in person's own cases and confirmed letters come first (the rest of the sphere is filled
+   with what LoanPilot can do); someone signed in with nothing of their own yet sees that general sphere; the demo screens float in demo mode. */
 (function (root) {
   'use strict';
   const F = root.Fmt;
@@ -17,6 +19,33 @@
   ].map(([file, dc, screen, tall]) => ({ file, dc, screen, tall: !!tall, borrower: 'B000' + dc.slice(3) }));
   const SCREEN = { refinance: 'the refinance verdict', explanation: 'the explanation', approval: 'the approval', scenarios: 'the scenarios', rules: 'the rules panel', trace: 'the live trace' };
   const STORY = ['The rate rose on 4 December.', 'The EMI stayed the same.', 'LoanPilot found 171 months left, not 162.'];  /* DC05: the engine's own figures (demo-cases/DC05) */
+  /* the general sphere: what LoanPilot can do, each card opening that part of the site */
+  const GENERAL = [
+    ['Start a case', 'Should I switch lenders?', 'Every current offer checked: Switch, Stay, Negotiate or Wait.', '#/events'],
+    ['Start a case', 'A rate change', 'What a benchmark move does to your EMI and your end date.', '#/events'],
+    ['Start a case', 'A bonus: prepay or invest?', 'Paying down the loan against investing, at the return you give.', '#/events'],
+    ['Start a case', 'Income changed', 'Every loan re-planned around your new monthly income.', '#/events'],
+    ['Start a case', 'Which loan first?', 'With several loans, which one to pay down first.', '#/events'],
+    ['Your papers', 'Upload your sanction letter', 'Each detail shown with the sentence it came from.', '#/upload'],
+    ['Agent 1', 'Document Reader', 'Reads your letter and stops to ask when anything is missing.', '#/how'],
+    ['Agent 2', 'Refinance Monitor', 'Watches the rates and the news, and checks if switching pays.', '#/how'],
+    ['Agent 3', 'Scenario', 'Prices every what-if with the calculation engine.', '#/how'],
+    ['Agent 4', 'Planner', 'Picks the engine\'s first choice among the safe options.', '#/how'],
+    ['Agent 5', 'Explainer', 'Plain words; code fills in every figure.', '#/how'],
+    ['Code', 'Number check', 'One wrong figure and the explanation is rejected.', '#/how'],
+    ['You', 'You decide', 'Nothing happens until you approve, change or reject.', '#/how'],
+    ['The data', '1,000 borrowers', '1,483 synthetic loans from 16 lenders.', '#/trust'],
+    ['The news', '29 news sources', 'Real rate news, checked by code before it is used.', '#/trust'],
+    ['The tools', '26 read-only tools', 'None can write, pay, apply or switch.', '#/how'],
+    ['The engine', 'Every figure from tested code', 'Exact decimal arithmetic, tested on every loan.', '#/trust'],
+    ['Try it', 'The 8 demo cases', 'Run them live, or read the recorded runs.', '#/try'],
+    ['Trust', 'How we tested it', 'What it gets wrong, and the controls.', '#/trust'],
+    ['The daily limit', 'Pauses, never guesses', 'At the AI\'s limit a case waits and carries on by itself.', '#/how'],
+    ['Privacy', 'Your details stay hidden', 'Names and numbers are masked before any AI reads anything.', '#/about'],
+  ].map(([kicker, title, line, href]) => ({ kicker, title, line, href }));
+  const EVENT_TITLE = { new_offer: 'Should I switch lenders?', rate_change: 'A rate change', bonus: 'A bonus: prepay or invest?', income_change: 'Income changed',
+    borrower_question: 'A question about your loans', sanction_letter: 'A sanction letter' };
+  let tiles = null, storyLines = STORY, shown = 'demo';
 
   const N = CARDS.length;
   const doc = document.documentElement, body = document.body;
@@ -138,6 +167,8 @@
       const op = Math.round(fade * 1000) / 1000, d = Math.round(dim * 1000) / 1000;
       if (op !== c.op) { c.op = op; c.el.style.opacity = op; }
       if (d !== c.d) { c.d = d; c.el.style.setProperty('--d', d); }
+      const back = zf < 0.15;  /* behind the sphere, or edge-on at its rim and poles */
+      if (back !== c.back) { c.back = back; c.el.classList.toggle('back', back); }
     }
   }
 
@@ -233,6 +264,7 @@
   }
 
   async function open(i, fromEl) {
+    if (tiles && tiles[i]) { location.hash = tiles[i].href; return; }  /* a card of the personal or general sphere opens its page */
     const c = CARDS[i];
     const ticket = ++openToken;
     source = fromEl; lastFocus = document.activeElement;
@@ -304,8 +336,8 @@
   function story(on) {
     const box = document.getElementById('story');
     clearInterval(storyTimer);
-    if (!on || matchMedia('(prefers-reduced-motion: reduce)').matches) { box.innerHTML = on ? `<span class="on">${F.esc(STORY[2])}</span>` : ''; return; }
-    box.innerHTML = STORY.map((s) => `<span>${F.esc(s)}</span>`).join('');
+    if (!on || matchMedia('(prefers-reduced-motion: reduce)').matches) { box.innerHTML = on ? `<span class="on">${F.esc(storyLines[storyLines.length - 1])}</span>` : ''; return; }
+    box.innerHTML = storyLines.map((s) => `<span>${F.esc(s)}</span>`).join('');
     const spans = box.querySelectorAll('span');
     let k = 0;
     const show = () => { spans.forEach((s, j) => s.classList.toggle('on', j === k)); k = (k + 1) % spans.length; };
@@ -313,9 +345,80 @@
     storyTimer = setInterval(show, 3600);
   }
 
+  // ---------------------------------------------------------------- who is looking: their own cards, the general sphere, or the demo screens
+  function caseTile(c) {
+    const L = root.CaseLogic;
+    return { mine: true, kicker: `Your case · ${c.case_id}`, title: EVENT_TITLE[c.event_type] || F.words(c.event_type),
+      line: (L && L.STATE_TEXT[c.state]) || F.words(c.state), tone: (L && L.STATE_TONE[c.state]) || '',
+      foot: [c.borrower_id, c.loan_id, c.recommended ? `recommended: ${c.recommended}` : ''].filter(Boolean).join(' · '),
+      href: c.state === 'waiting_for_approval' ? `#/approval/${c.case_id}` : `#/trace/${c.case_id}` };
+  }
+  function letterTile(l) {
+    const t = l.terms || {};
+    const rate = t.rate ? `${t.rate}%${t.rate_type ? ' ' + t.rate_type : ''}` : '';
+    return { mine: true, kicker: 'Your sanction letter', title: t.lender || 'Your loan', tone: 'ok',
+      line: [t.loan_type ? `${F.words(t.loan_type)} loan` : '', t.amount ? F.inr(t.amount) : ''].filter(Boolean).join(' · ') || 'Confirmed by you',
+      foot: [rate, t.tenure ? `${t.tenure} months` : ''].filter(Boolean).join(' · '), href: '#/upload' };
+  }
+
+  function tileHtml(t) {
+    return `<div class="tile${t.mine ? ' mine' : ''}"><div class="tk">${F.esc(t.kicker)}</div><div class="tt">${F.esc(t.title)}</div>`
+      + `<div class="tl${t.tone ? ' ' + t.tone : ''}">${F.esc(t.line)}</div>${t.foot ? `<div class="tf">${F.esc(t.foot)}</div>` : ''}</div>`;
+  }
+
+  /* put a set of cards on the sphere (null: the demo screens) */
+  function setTiles(list) {
+    tiles = list;
+    cards.forEach((c, i) => {
+      const fig = c.el.querySelector('figure'), old = fig.querySelector('.tile'), t = list && list[i];
+      if (old) old.remove();
+      c.img.hidden = !!t;
+      if (t) fig.insertAdjacentHTML('beforeend', tileHtml(t));
+      c.el.classList.toggle('mine', !!(t && t.mine));
+      const label = t ? `${t.kicker}: ${t.title}` : `Open borrower ${CARDS[i].borrower} · ${root.Shell.DEMO[CARDS[i].dc]} (${SCREEN[CARDS[i].screen]})`;
+      c.el.setAttribute('aria-label', label);
+      const g = gridFigs[i], gold = g.el.querySelector('.tile');
+      if (gold) gold.remove();
+      g.img.hidden = !!t;
+      if (t) g.el.insertAdjacentHTML('afterbegin', tileHtml(t));
+      g.el.querySelector('figcaption').hidden = !!t;
+      g.el.setAttribute('aria-label', label);
+    });
+  }
+
+  let asking = 0;
+  async function personalise() {
+    const ticket = ++asking, A = root.Auth, h = root.Shell.state.health;
+    let me = null, token = null;
+    try {
+      token = A && A.user ? await A.accessToken() : null;
+      if (token) me = await root.API.me();
+    } catch (e) { me = null; }
+    if (ticket !== asking) return shown;
+    const mine = me && me.signed_in ? [...me.letters.map(letterTile), ...me.cases.map(caseTile)] : [];
+    const kind = mine.length ? 'mine' : (token && h && h.mode === 'live') ? 'general' : 'demo';
+    if (kind === 'demo') { setTiles(null); storyLines = STORY; }
+    else {
+      /* the person's own cards take the slots that face the viewer first (the front of the sphere, near its equator) */
+      const order = cards.map((c, i) => i).sort((a, b) => (cards[b].z - Math.abs(cards[b].y) * 0.7) - (cards[a].z - Math.abs(cards[a].y) * 0.7));
+      const queue = mine.slice(0, N).concat(GENERAL.slice(0, Math.max(0, N - mine.length)));
+      const list = new Array(N);
+      order.forEach((slot, k) => { list[slot] = queue[k]; });
+      setTiles(list);
+      const nc = me ? me.cases.length : 0, nl = me ? me.letters.length : 0;
+      storyLines = kind === 'mine'
+        ? [`Your ${nc ? `${nc} case${nc === 1 ? '' : 's'}` : ''}${nc && nl ? ' and ' : ''}${nl ? `${nl} letter${nl === 1 ? '' : 's'}` : ''}, floating first.`, 'Open a card to see where it stands.', 'Every figure comes from the calculation engine.']
+        : ['Nothing of yours here yet.', 'Start a case, or upload your sanction letter.', 'Every card opens a part of LoanPilot.'];
+    }
+    shown = kind;
+    body.dataset.sphere = kind;
+    if (body.classList.contains('home')) story(true);
+    return kind;
+  }
+
   /* entering and leaving home */
-  function enter() { layout(true); setTimeout(() => story(true), 600); }
+  function enter() { layout(true); personalise(); setTimeout(() => story(true), 600); }
   function leave() { if (body.classList.contains('lit')) closeNow(); setGrid(false); story(false); body.classList.remove('deep'); }
 
-  root.Sphere = { build, load, enter, leave, close, setGrid, CARDS, get radius() { return R; } };
+  root.Sphere = { build, load, enter, leave, close, setGrid, personalise, CARDS, GENERAL, get shown() { return shown; }, get radius() { return R; } };
 })(window);

@@ -58,8 +58,8 @@
     const h = state.health;
     const mode = h ? `<span class="lp-mode ${h.mode === 'live' ? 'live' : ''}">${h.mode === 'live' ? 'Live AI' : 'Demo mode'}</span>: ${Fmt.esc(h.mode_note.replace(/^(Demo|Live) mode: /, ''))}${h.fallback ? ` <strong>${Fmt.esc(h.fallback)}</strong>` : ''}${h.requests_per_day ? ` AI requests today: ${Fmt.esc(h.requests_today)} of ${Fmt.esc(h.requests_per_day)}.` : ''} Rates and balances are as of ${Fmt.esc(Fmt.date(h.as_of))}.` : '';
     const n = state.news;
-    const news = n ? ` <span class="lp-news ${n.state === 'running' ? 'ok' : ''}">${Fmt.esc(n.message)}</span> The news is real; the loans and rates it is applied to are made up.` : '';
-    $('lp-foot').innerHTML = `Educational project, not financial advice. All data is made up. Names, addresses and numbers are hidden before any AI reads anything. ${mode}${news} ${ABOUT}`;
+    const news = n ? ` <span class="lp-news ${n.state === 'running' ? 'ok' : ''}">${Fmt.esc(n.message)}</span> The news is real; the loans and rates it is applied to are synthetic.` : '';
+    $('lp-foot').innerHTML = `All data are synthetic. Names, addresses and numbers are hidden before any AI reads anything. ${mode}${news} ${ABOUT}`;
   }
 
   /* "b0007 " -> "B0007"; anything that is not a borrower id -> null */
@@ -104,7 +104,7 @@
       <form class="lp-picker" id="lp-picker" autocomplete="off"><label for="lp-select">Borrower</label>
         <select id="lp-select" aria-label="Pick a demo borrower"></select>
         <input id="lp-id" placeholder="or type B0123" aria-label="Type a borrower id" maxlength="8"><button type="submit">Go</button><span class="lp-err" id="lp-err" role="alert"></span></form>`;
-    foot.innerHTML = `Educational project, not financial advice. All data is made up. ${ABOUT}`;
+    foot.innerHTML = `All data are synthetic. ${ABOUT}`;
     $('lp-picker').addEventListener('submit', (e) => { e.preventDefault(); const typed = $('lp-id').value.trim(); if (openBorrower(typed || $('lp-select').value) && typed) $('lp-id').value = ''; });
     $('lp-select').addEventListener('change', (e) => { if (e.target.value) openBorrower(e.target.value); });
     renderNav(); renderPicker();

@@ -23,7 +23,7 @@
       const d = await load();
       if (env.token() !== t0) return;
       env.show(`<h1>Try it</h1>
-        <div class="synth" role="note"><strong>Synthetic data only.</strong> These borrowers and loans are made up. Never enter real account or loan details anywhere on this site.</div>
+        <div class="synth" role="note"><strong>Synthetic data only.</strong> These borrowers and loans are synthetic. Never enter real account or loan details anywhere on this site.</div>
         <p class="lead">Eight cases our team built to show what LoanPilot does. <strong>Run it live</strong> starts the case through the real agents and the real calculation engine, and you watch every step. The agents stop at your approval; nothing moves money.</p>
         <div class="casecards">${d.cases.map((c) => `<article class="ccard" data-id="${esc(c.id)}">
             <img src="img/cards/${IMG[c.id]}-s.webp" alt="" loading="lazy">

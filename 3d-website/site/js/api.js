@@ -63,6 +63,11 @@
 
     // ---------------------------------------------------------------- the app
     health: () => api('/api/health'),
+    /* the signed-in person's own cases and letters (their sphere); the login is sent so the backend knows whose (D-070) */
+    me: async () => {
+      const token = root.Auth && root.Auth.accessToken ? await root.Auth.accessToken() : null;
+      return send('/api/me', token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+    },
     demoBorrowers: () => api('/api/borrowers?demo_only=true'),
     borrower: (id) => api(`/api/borrowers/${encodeURIComponent(id)}`),
     loan: (id) => api(`/api/loans/${encodeURIComponent(id)}`),

@@ -118,7 +118,7 @@ def test_the_ai_saw_the_values_but_wrote_only_slots(tmp_path, svc):
 def test_the_fixed_sentences_are_added_by_code_not_the_ai(tmp_path, svc):
     session, *_ = explain(tmp_path, dc05(svc, tmp_path))
     out = session.run("e")
-    assert out.estimate == ESTIMATE_NOTE + " " + DECIDE_NOTE and "not financial advice" in out.estimate.lower()
+    assert out.estimate == ESTIMATE_NOTE + " " + DECIDE_NOTE and "confirm with your bank" in out.estimate.lower() and "advice" not in out.estimate.lower()
     assert "You did not tell me a goal, so I used the lowest total cost." in out.notes
     assert any("Benchmarks stay at today's value" in a for a in out.assumptions)  # the Scenario agent's assumption travels on
     assert "Estimate" not in GOOD_DC05 and "assum" not in GOOD_DC05.lower()  # the AI did not write them

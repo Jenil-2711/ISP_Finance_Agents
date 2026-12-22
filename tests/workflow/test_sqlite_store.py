@@ -199,3 +199,19 @@ def test_a_new_case_gets_its_id_from_the_store_and_a_taken_id_is_never_overwritt
     with pytest.raises(CaseError):
         store.add_case(broken)
     assert store.next_case_id() == "CASE-0003" and store.case_ids() == ["CASE-0001", "CASE-0002"]
+
+
+def test_the_owner_of_a_case_or_letter_is_kept_and_only_they_see_it(store):  # D-070: the signed-in person's own sphere
+    store.set_owner("case", "CASE-0001", "user-a")
+    store.set_owner("letter", "abc", "user-a", {"terms": {"lender": "Bank of Test", "amount": "500000"}})
+    store.set_owner("case", "CASE-0002", "user-b")
+    mine = store.owned_by("user-a")
+    assert [(x["kind"], x["item_id"]) for x in mine] == [("case", "CASE-0001"), ("letter", "abc")]
+    assert mine[1]["record"]["terms"]["lender"] == "Bank of Test"
+    assert [x["item_id"] for x in store.owned_by("user-b")] == ["CASE-0002"] and store.owned_by("nobody") == []
+    store.set_owner("case", "CASE-0001", "user-a")  # recorded again: replaced, never doubled
+    assert len(store.owned_by("user-a")) == 2
+    with pytest.raises(ValueError):
+        store.set_owner("loan", "x", "user-a")
+    with pytest.raises(ValueError):
+        store.set_owner("case", "x", "")

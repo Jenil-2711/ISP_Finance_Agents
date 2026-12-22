@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS trace       (case_id TEXT NOT NULL, seq INTEGER NOT N
 CREATE TABLE IF NOT EXISTS person_facts(kind TEXT NOT NULL, subject TEXT NOT NULL, saved_at TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (kind, subject));
 CREATE TABLE IF NOT EXISTS spend       (day TEXT PRIMARY KEY, amount TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ai_requests (day TEXT PRIMARY KEY, requests INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS owned       (kind TEXT NOT NULL, item_id TEXT NOT NULL, user_id TEXT NOT NULL, at TEXT NOT NULL, record TEXT NOT NULL, PRIMARY KEY (kind, item_id));
 """
 
 
@@ -237,6 +238,23 @@ class SqliteStore:
         with self._lock:
             self._db.execute("INSERT OR REPLACE INTO person_facts (kind, subject, saved_at, value) VALUES (?, ?, ?, ?)",
                              (kind, subject, _now(), json.dumps(_plain(value), sort_keys=True)))
+
+    # ---------------------------------------------------------------- who started what (the signed-in person's own cases and letters, D-070)
+    def set_owner(self, kind: str, item_id: str, user_id: str, record: dict | None = None, known: KnownPersonalData = KnownPersonalData()) -> None:
+        """Remember that the account `user_id` (the login's id, never an email or a name) started this case or confirmed this letter."""
+        if kind not in ("case", "letter"):
+            raise ValueError("kind must be case or letter")
+        if not user_id or not item_id:
+            raise ValueError("an owner and an item are needed")
+        safe = mask_structure(_plain(record or {}), known.names, known.addresses)
+        with self._lock:
+            self._db.execute("INSERT OR REPLACE INTO owned (kind, item_id, user_id, at, record) VALUES (?, ?, ?, ?, ?)",
+                             (kind, item_id, user_id, _now(), json.dumps(safe, sort_keys=True)))
+
+    def owned_by(self, user_id: str) -> list[dict]:
+        """Everything this account started, oldest first."""
+        rows = self._read("SELECT kind, item_id, at, record FROM owned WHERE user_id = ? ORDER BY at, item_id", (user_id,))
+        return [{"kind": r["kind"], "item_id": r["item_id"], "at": r["at"], "record": json.loads(r["record"])} for r in rows]
 
     def facts(self, kind: str | None = None) -> list[dict]:
         rows = self._read("SELECT kind, subject, value FROM person_facts" + (" WHERE kind = ?" if kind else "") + " ORDER BY kind, subject", (kind,) if kind else ())

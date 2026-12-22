@@ -45,8 +45,11 @@ def test_the_new_site_calls_every_path_the_old_site_calls():
     assert not missing, f"the new site never calls: {sorted(missing)}"
 
 
+NEW_ONLY = {"/api/me"}  # the signed-in person's own cases and letters, for their sphere (D-070); the old site had no login
+
+
 def test_the_new_site_calls_nothing_the_old_site_did_not():
-    extra = new_paths() - old_paths()
+    extra = new_paths() - old_paths() - NEW_ONLY
     assert not extra, f"calls the old site never made: {sorted(extra)}"
 
 

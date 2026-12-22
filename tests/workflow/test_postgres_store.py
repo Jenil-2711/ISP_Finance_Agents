@@ -40,7 +40,8 @@ for _name in ("test_records_get_numbered_ids_and_are_read_back_exactly", "test_a
               "test_a_new_baseline_replaces_the_old_one_and_the_old_one_is_kept", "test_a_case_round_trips_and_ids_count_up",
               "test_a_forged_case_is_refused_when_loaded_and_when_saved", "test_the_trace_is_numbered_masked_and_can_be_read_from_any_point",
               "test_the_persons_own_values_and_the_days_spending_are_kept", "test_extras_are_masked",
-              "test_a_new_case_gets_its_id_from_the_store_and_a_taken_id_is_never_overwritten"):
+              "test_a_new_case_gets_its_id_from_the_store_and_a_taken_id_is_never_overwritten",
+              "test_the_owner_of_a_case_or_letter_is_kept_and_only_they_see_it"):
     globals()[_name] = needs_db(getattr(same, _name))
 
 

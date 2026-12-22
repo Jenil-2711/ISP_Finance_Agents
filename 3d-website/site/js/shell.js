@@ -66,9 +66,9 @@
     const h = state.health;
     const mode = h ? ` <span class="lp-mode ${h.mode === 'live' ? 'live' : ''}">${h.mode === 'live' ? 'Live AI' : 'Demo mode'}</span> ${F.esc(String(h.mode_note || '').replace(/^(Demo|Live) mode: /, ''))}${h.fallback ? ` <strong>${F.esc(h.fallback)}</strong>` : ''}${h.requests_per_day ? ` AI requests today: ${F.esc(h.requests_today)} of ${F.esc(h.requests_per_day)}.` : ''} Rates and balances are as of ${F.esc(F.date(h.as_of))}.` : '';
     const n = state.news;
-    const news = n ? ` <span class="lp-news ${n.state === 'running' ? 'ok' : ''}">${F.esc(n.message)}</span> The news is real; the loans and rates it is applied to are made up.` : '';
-    $('foot').innerHTML = `Educational project, not financial advice. All data is made up. Names, addresses and numbers are hidden before any AI reads anything.${mode}${news} <a href="#/about">Disclaimer and privacy</a> · <a href="#/team">Team</a>`;
-    $('colophon').textContent = `Synthetic data · Not financial advice · ${h ? (h.mode === 'live' ? 'Live AI' : 'Demo mode') : ''}`;
+    const news = n ? ` <span class="lp-news ${n.state === 'running' ? 'ok' : ''}">${F.esc(n.message)}</span> The news is real; the loans and rates it is applied to are synthetic.` : '';
+    $('foot').innerHTML = `All data are synthetic. Names, addresses and numbers are hidden before any AI reads anything.${mode}${news} <a href="#/about">Disclaimer and privacy</a> · <a href="#/team">Team</a>`;
+    $('colophon').textContent = `Synthetic data · ${h ? (h.mode === 'live' ? 'Live AI' : 'Demo mode') : ''}`;
   }
 
   function renderUser() {

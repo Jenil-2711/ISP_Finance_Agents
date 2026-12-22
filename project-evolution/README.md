@@ -46,6 +46,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 027 | 20 Dec 2026 (Day 10) | [Expo material: slides, one-pager, demo script, Q&A sheet, known bugs](027-expo-material.md) |
 | 028 | 21 Dec 2026 (Day 11) | [The live AI on the hosted site: pause at the daily limit, the sign-in lock, the demo tour](028-live-ai-pause-sign-in-tour.md) |
 | 029 | 22 Dec 2026 (Day 12) | [The news search engine: an article looking back is not a new move, and it remembers what it read](029-news-looking-back-and-memory.md) |
+| 030 | 22 Dec 2026 (Day 12) | [Your own sphere, Google sign-in, a catchier landing page and the new wording](030-account-sphere-wording-google.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 

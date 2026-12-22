@@ -1,4 +1,4 @@
-/* The login: Supabase Auth with an email and a password (the simplest form), and an optional name kept in the user's profile.
+/* The login: Supabase Auth with an email and a password, or with a Google account; the name (required at sign-up, or Google's) is kept in the profile.
    While js/config.js still holds the PASTE-HERE placeholders, login is "not set up yet": the login page says so and offers a preview without login,
    remembered for this browser tab only, so the site can be built and tested first. The preview disappears once both Supabase values are filled in.
    This decides who sees the pages; the site's data is synthetic and public. */
@@ -55,7 +55,7 @@
   function shape(u) {
     if (!u) return null;
     const meta = u.user_metadata || {};
-    return { id: u.id, email: u.email, name: (meta.name || '').trim() || null, preview: false };
+    return { id: u.id, email: u.email, name: String(meta.name || meta.full_name || '').trim() || null, preview: false };
   }
 
   async function signIn(email, password) {
@@ -66,8 +66,16 @@
     return user;
   }
 
+  /* Google: Supabase sends the person to Google's page and back to this page; the session is picked up on return (detectSessionInUrl) */
+  async function signInWithGoogle() {
+    if (!configured) throw new Error('Login is not set up yet.');
+    const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+    if (error) throw new Error(/provider is not enabled|unsupported provider/i.test(error.message || '') ? 'Google sign-in is not switched on yet for this site. Please use email and password for now.' : words(error));
+  }
+
   async function signUp(name, email, password) {
     if (!configured) throw new Error('Login is not set up yet.');
+    if (!String(name || '').trim()) throw new Error('Please enter your name.');
     const { data, error } = await client.auth.signUp({ email: email.trim(), password, options: { data: { name: (name || '').trim() }, emailRedirectTo: location.origin + location.pathname } });
     if (error) throw new Error(words(error));
     if (!data.session) return { needsConfirm: true };  /* the project asks new users to confirm their email first */
@@ -91,7 +99,7 @@
   /* the signed-in person's current access token (supabase-js keeps it fresh), sent with every request that changes something: the hosted
      backend checks it with Supabase (3d-website/host_api.py). None without a real login (the preview, a laptop). */
   async function accessToken() {
-    if (!configured || !client) return null;
+    if (!configured || !client) return root.LP_DEV_TOKEN || null;  /* the local test servers only; any real backend checks every token with Supabase */
     try { const { data } = await client.auth.getSession(); return (data && data.session && data.session.access_token) || null; } catch (e) { return null; }
   }
 
@@ -103,7 +111,7 @@
   }
 
   root.Auth = {
-    configured, init, signIn, signUp, reset, signOut, preview, accessToken,
+    configured, init, signIn, signInWithGoogle, signUp, reset, signOut, preview, accessToken,
     get user() { return user; },
     get signedIn() { return !!user; },
     label() { return user ? (user.preview ? 'Preview (login not set up)' : (user.name || user.email || '')) : ''; },
