@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 751 tracked files in 172 folders.
+Totals: 754 tracked files in 172 folders.
 
 ## Top level
 
@@ -990,6 +990,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`028-live-ai-pause-sign-in-tour.md`](../project-evolution/028-live-ai-pause-sign-in-tour.md) | 028. The live AI on the hosted site: pause at the daily limit, the sign-in lock, the demo tour |
 | [`029-news-looking-back-and-memory.md`](../project-evolution/029-news-looking-back-and-memory.md) | 029. The news search engine: an article looking back is not a new move, and it remembers what it read |
 | [`030-account-sphere-wording-google.md`](../project-evolution/030-account-sphere-wording-google.md) | 030. Your own sphere, Google sign-in, a catchier landing page and the new wording |
+| [`031-reading-letters-of-any-layout.md`](../project-evolution/031-reading-letters-of-any-layout.md) | 031. Reading sanction letters of any layout |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -1415,6 +1416,7 @@ Agent 1 code: reader, confirmation state machine, offline reader, evaluation, an
 | [`offline_reader.py`](../src/loanpilot/agents/document_reader/offline_reader.py) | A scripted stand-in for the AI model: reads the specimen sanction letters with patterns. |
 | [`reader.py`](../src/loanpilot/agents/document_reader/reader.py) | The Document Reader (agent 1): a sanction letter in (a text PDF, a scanned PDF, or photos of the pages), draft loan record out. |
 | [`reader_eval.py`](../src/loanpilot/agents/document_reader/reader_eval.py) | Accuracy of the Document Reader over all 60 sample letters and a set of difficult ones (ticket 07). |
+| [`restructure.py`](../src/loanpilot/agents/document_reader/restructure.py) | Restructuring a letter's text before it is read, so a letter laid out differently from the sample letters is read as well (D-072). |
 | [`scan_eval.py`](../src/loanpilot/agents/document_reader/scan_eval.py) | Accuracy of the Document Reader on scanned letters (ticket 08, D-060): every sample letter as a clean scan and as a rough photo. |
 | [`scans.py`](../src/loanpilot/agents/document_reader/scans.py) | Scanned versions of the sample letters, made in code for the tests and the accuracy report (D-060); dataset v1.1 stays as it is. |
 | [`webapp.py`](../src/loanpilot/agents/document_reader/webapp.py) | The Document Reader's confirmation screen: a small web app (version B, 'paper beside the details'). |
@@ -1596,6 +1598,7 @@ Tests, mirroring `src/`.
 | [`test_ocr.py`](../tests/agents/document_reader/test_ocr.py) | Ticket 08 (D-060): scanned letters, photos and scanned PDFs, read by OCR on this computer. |
 | [`test_reader.py`](../tests/agents/document_reader/test_reader.py) | Document Reader ticket 02: read a clean letter end to end, offline. |
 | [`test_reader_accuracy.py`](../tests/agents/document_reader/test_reader_accuracy.py) | Document Reader ticket 07: accuracy over all 60 letters and the difficult set. |
+| [`test_restructure.py`](../tests/agents/document_reader/test_restructure.py) | A letter laid out differently from the sample letters is read as well (D-072): the reading order is rebuilt from the layout, labels are |
 | [`test_webapp.py`](../tests/agents/document_reader/test_webapp.py) | Document Reader ticket 06: the confirmation screen's backend, end to end. |
 
 ### `tests/agents/explainer/`

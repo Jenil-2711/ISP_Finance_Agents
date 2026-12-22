@@ -11,7 +11,8 @@ OCR misreads, so the text is cleaned by fixed rules that only undo known OCR sli
     96.months, 0.50%.of), except inside an email address; so does a stray apostrophe inside a word (Lock-in'period, never Lender's);
   * a missing space is put back between a lower-case word and a capitalised one (SparrowSmall), between a word and a number
     (10March2021, 300months) and after a percent sign; an all-capitals code such as a PAN or an IFSC is never split;
-  * a month glued to its year by a stray mark gets its space (March:2021), and doubled dots collapse.
+  * a month glued to its year by a stray mark gets its space (March:2021), and doubled dots collapse;
+  * a form's "Nil" misread as Nit, NiI or Ni1 is read as Nil again.
 A value is still "found" only if a quoted line of this text supports it (the same rule as a PDF); the screen says the letter was read
 from a scan and asks the person to check every value against the paper.
 """
@@ -21,6 +22,7 @@ import re
 from dataclasses import dataclass
 
 from ...agent import HandOverNeeded
+from .restructure import rows_from_boxes
 
 MAX_PAGES = 5
 MAX_BYTES = 15 * 1024 * 1024  # one image or one PDF
@@ -58,23 +60,6 @@ class OcrText:
     pages: int
 
 
-def _lines(result) -> list[str]:
-    """The engine's boxes as lines of text, top to bottom and left to right (boxes on the same line are joined)."""
-    boxes = []
-    for box, text, score in result or []:
-        ys, xs = [p[1] for p in box], [p[0] for p in box]
-        boxes.append((min(ys), max(ys), min(xs), text.strip()))
-    boxes.sort()
-    lines: list[list] = []
-    for top, bottom, left, text in boxes:
-        mid = (top + bottom) / 2
-        if lines and abs(lines[-1][0] - mid) < (bottom - top) / 2:
-            lines[-1][1].append((left, text))
-        else:
-            lines.append([mid, [(left, text)]])
-    return [" ".join(t for _, t in sorted(parts)) for _, parts in lines]
-
-
 def read_images(images: list[bytes]) -> OcrText:
     """OCR one or more page images (PNG or JPEG bytes), in order. Raises HandOverNeeded for anything it cannot read reliably."""
     from PIL import Image, UnidentifiedImageError
@@ -104,7 +89,7 @@ def read_images(images: list[bytes]) -> OcrText:
             img = img.resize((round(img.width * factor), round(img.height * factor)), Image.LANCZOS)
         result, _ = engine(np.asarray(img))
         scores += [float(s) for _, _, s in result or []]
-        pages.append("\n".join(_lines(result)))
+        pages.append("\n".join(rows_from_boxes(result, img.width)))  # straightened, in rows, columns in order (restructure.py, D-072)
     text = clean("\n\n".join(pages))
     if len(re.sub(r"\s", "", text)) < MIN_CHARS:
         raise HandOverNeeded("no readable text was found in the picture", SKILL, CLEARER)
@@ -152,6 +137,7 @@ def clean_line(line: str) -> str:
     line = re.sub(r"(?<=%)(?=[A-Za-z])", " ", line)  # 3.40%per -> 3.40% per
     line = re.sub(rf"(?<![A-Za-z])({_MONTHS})[:'’.,](?=\d)", r"\1 ", line)  # 5 April:2021 -> 5 April 2021
     line = re.sub(r"(?<!\.)\.\.(?!\.)", ".", line)  # Rs.. -> Rs.
+    line = re.sub(r"(?<![A-Za-z])N[iíl1|][tlI1|](?![A-Za-z])", "Nil", line)  # Nit, NiI, Ni1 -> Nil: a form's "Nil" misread
     return re.sub(r"[ \t]+", " ", line).strip()
 
 
