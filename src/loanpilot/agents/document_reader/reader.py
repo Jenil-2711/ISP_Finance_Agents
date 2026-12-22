@@ -24,7 +24,7 @@ from ...store import KnownPersonalData
 from ...tools import Tool, ToolRegistry
 from ...untrusted import REMOVED, screen_values
 from ...validation import Problem, validate_loan
-from .restructure import pair_labels
+from .restructure import enabled as restructure_on, pair_labels
 
 FOUND, UNCERTAIN, MISSING = "found", "uncertain", "missing"
 STATUSES = (FOUND, UNCERTAIN, MISSING)
@@ -181,6 +181,8 @@ def letter_text(source: "Letter | Path | bytes | str | list[bytes] | tuple[bytes
     (a list, in order). Raises HandOverNeeded for anything it cannot read reliably; never guesses (D-060). Whatever the source, a label
     left alone on its line is joined to its value (restructure.pair_labels, D-072): the letter's own words, in a readable order."""
     letter = _letter_text(source)
+    if not restructure_on():  # off by default (D-072): the letter's text exactly as before
+        return letter
     text = pair_labels(letter.text)
     return letter if text == letter.text else Letter(text, letter.scanned, letter.confidence, letter.pages)
 
@@ -238,13 +240,14 @@ def scanned_personal_values(text: str) -> tuple[str, ...]:
     return tuple(sorted({v for v in _PERSONAL_LABEL.findall(text) if len(v) >= 4}))
 
 
-LOAN_WORDS = ("loan", "sanction", "tenure", "interest", "emi", "repayment", "lender", "borrower", "principal", "rate")  # any 3: a form says "repayment period" and "roi"
+LOAN_WORDS = ("loan", "sanction", "tenure", "interest", "emi")
+MORE_LOAN_WORDS = LOAN_WORDS + ("repayment", "lender", "borrower", "principal", "rate")  # with the restructuring on: a form says "repayment period" and "roi"
 
 
 def check_is_one_loan_document(text: str) -> None:
     """Stop before the model is called if the file is not a loan letter, or holds more than one loan."""
     low = text.lower()
-    if sum(1 for w in LOAN_WORDS if w in low) < 3:
+    if sum(1 for w in (MORE_LOAN_WORDS if restructure_on() else LOAN_WORDS) if w in low) < 3:
         raise HandOverNeeded("this does not look like a loan document", "read-loan-document", "upload your sanction letter")
     if len(re.findall(r"(?i)loan amount sanctioned", text)) > 1 or len(re.findall(r"(?i)sanctions you an? ", text)) > 1:
         raise HandOverNeeded("this file holds more than one loan, and version 1 reads one loan at a time", "read-loan-document", "upload one letter per loan")
@@ -292,9 +295,9 @@ def _supports(key: str, value: str, citation: str) -> bool:
     c, v = citation.lower(), value.strip().lower()
     if v == "none":  # not applicable (fixed loan): the sentence must at least say the rate is fixed
         return "fixed" in c
-    if key == "rate_type" and v == "floating":
+    if key == "rate_type" and v == "floating" and restructure_on():
         return "floating" in c or "variable" in c
-    if key == "reset" and re.fullmatch(r"\d+", v) and RESET_WORDS.get(int(v)) and re.search(RESET_WORDS[int(v)], c):
+    if key == "reset" and restructure_on() and re.fullmatch(r"\d+", v) and RESET_WORDS.get(int(v)) and re.search(RESET_WORDS[int(v)], c):
         return True  # "reset quarterly" shows 3 months
     if key in ("loan_type", "rate_type", "purpose"):
         return v in c
@@ -306,7 +309,10 @@ def _supports(key: str, value: str, citation: str) -> bool:
         m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", v)
         if not m:
             return False
-        return (int(m[1]), int(m[2]), int(m[3])) in dates_in(citation)
+        y, mo, d = int(m[1]), int(m[2]), int(m[3])
+        if restructure_on():  # 19/11/2026, 05-Jan-2027 ... (D-072)
+            return (y, mo, d) in dates_in(citation)
+        return any(int(dd) == d and _MONTHS.get(mm.lower()) == mo and int(yy) == y for dd, mm, yy in re.findall(r"(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\s+(\d{4})", citation))
     try:
         num = Decimal(v)
     except InvalidOperation:

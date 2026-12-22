@@ -19,8 +19,10 @@ The team uploaded a sanction letter laid out differently from the 60 synthetic l
 
 ## How to reproduce
 
-`python3 -m pytest -q tests/agents/document_reader/test_restructure.py`. Each of the four layouts is scanned, read by OCR and the demo reader, and every detail comes out right: found and proven by a line of the letter, except the purpose, which the person checks (the letter says "Purchase of residential flat", never "personal"). The sample letters read exactly as before (`scan_eval`, the accuracy report).
+`python3 -m pytest -q tests/agents/document_reader/test_restructure.py` (the tests switch the feature on). Each of the four layouts is scanned, read by OCR and the demo reader, and every detail comes out right: found and proven by a line of the letter, except the purpose, which the person checks (the letter says "Purchase of residential flat", never "personal"). The sample letters read exactly as before (`scan_eval`, the accuracy report).
 
 ## Limits
+
+**Ready, but not live.** The feature is OFF by default (`LOANPILOT_LAYOUT_RESTRUCTURE=1` switches it on; the owner's choice on 22 Dec) and is not used by the hosted website until the plan is upgraded; off, the reader works exactly as before.
 
 The hosted backend on Render's free plan has no OCR engine (it needs more memory than the plan has), so photos and scanned PDFs are read only where the OCR extra is installed (a laptop); text PDFs of any layout benefit everywhere. A letter that states a value in other units (years, lakhs) or not at all is still handed over or left for the person, by design (ADR 0001).

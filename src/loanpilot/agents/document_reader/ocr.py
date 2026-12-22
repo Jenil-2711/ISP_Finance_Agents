@@ -22,7 +22,7 @@ import re
 from dataclasses import dataclass
 
 from ...agent import HandOverNeeded
-from .restructure import rows_from_boxes
+from .restructure import enabled as restructure_on, rows_from_boxes
 
 MAX_PAGES = 5
 MAX_BYTES = 15 * 1024 * 1024  # one image or one PDF
@@ -60,6 +60,23 @@ class OcrText:
     pages: int
 
 
+def _lines(result) -> list[str]:
+    """The engine's boxes as lines of text, top to bottom and left to right (boxes on the same line are joined)."""
+    boxes = []
+    for box, text, score in result or []:
+        ys, xs = [p[1] for p in box], [p[0] for p in box]
+        boxes.append((min(ys), max(ys), min(xs), text.strip()))
+    boxes.sort()
+    lines: list[list] = []
+    for top, bottom, left, text in boxes:
+        mid = (top + bottom) / 2
+        if lines and abs(lines[-1][0] - mid) < (bottom - top) / 2:
+            lines[-1][1].append((left, text))
+        else:
+            lines.append([mid, [(left, text)]])
+    return [" ".join(t for _, t in sorted(parts)) for _, parts in lines]
+
+
 def read_images(images: list[bytes]) -> OcrText:
     """OCR one or more page images (PNG or JPEG bytes), in order. Raises HandOverNeeded for anything it cannot read reliably."""
     from PIL import Image, UnidentifiedImageError
@@ -89,7 +106,8 @@ def read_images(images: list[bytes]) -> OcrText:
             img = img.resize((round(img.width * factor), round(img.height * factor)), Image.LANCZOS)
         result, _ = engine(np.asarray(img))
         scores += [float(s) for _, _, s in result or []]
-        pages.append("\n".join(rows_from_boxes(result, img.width)))  # straightened, in rows, columns in order (restructure.py, D-072)
+        rows = rows_from_boxes(result, img.width) if restructure_on() else _lines(result)  # restructured only when switched on (D-072)
+        pages.append("\n".join(rows))
     text = clean("\n\n".join(pages))
     if len(re.sub(r"\s", "", text)) < MIN_CHARS:
         raise HandOverNeeded("no readable text was found in the picture", SKILL, CLEARER)

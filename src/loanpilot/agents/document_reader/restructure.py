@@ -11,13 +11,24 @@ reading order, in code, from two things only:
 It only reorders the letter's own words and joins them with a space: it never adds, changes or drops a word, and never calculates.
 The restructured text is the text the reader, the citation checks and the person all see, so every cited line is still in it.
 
+Status: ready and tested, but OFF by default (`enabled()`): set LOANPILOT_LAYOUT_RESTRUCTURE=1 to use it. It is not switched on in the
+hosted website, whose free Render plan cannot run the OCR engine; see 3d-website/README.md, "Reading letters of any layout".
+
 `LABELS` lists the usual wordings of each detail in Indian sanction letters; the demo reader uses it to read a form or a table
 (offline_reader.py), and `pair_labels` uses it to recognise a label.
 """
 
 import math
+import os
 import re
 from statistics import median
+
+
+def enabled() -> bool:
+    """The restructuring is OFF unless LOANPILOT_LAYOUT_RESTRUCTURE=1 (D-072). It is ready and tested, but not switched on in the hosted
+    website: the hosted backend runs on Render's free plan, which cannot run the OCR engine that scanned letters need (it needs more
+    memory than the plan has), so the feature waits for a plan upgrade. Off, the reader works exactly as before."""
+    return os.environ.get("LOANPILOT_LAYOUT_RESTRUCTURE", "").strip().lower() in ("1", "true", "yes", "on")
 
 # the usual wordings of each detail's label (lower case); the longest are tried first
 LABELS: dict[str, tuple[str, ...]] = {

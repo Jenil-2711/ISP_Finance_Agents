@@ -13,7 +13,7 @@ import re
 
 from loanpilot.llm import LLMResponse, ToolCall, Usage
 
-from .restructure import label_of
+from .restructure import enabled as restructure_on, label_of
 
 LT = {"Home Loan": "home", "Car Loan": "car", "Education Loan": "education", "Personal Loan": "personal", "Business Loan": "business"}
 MONTHS = {m: i for i, m in enumerate(["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], 1)}
@@ -105,7 +105,7 @@ def read_letter(text: str, drop=(), blur=()) -> list[dict]:
     else:
         _, c = first(r"There\s*is\s*no\s*lock-in\W{0,2}period\.?", text)
         add("lock_in", "0" if c else None, c, "found" if c else "missing")
-    form = read_form(text)
+    form = read_form(text) if restructure_on() else {}  # off by default (D-072)
     for i, e in enumerate(out):  # a detail the sample-letter patterns missed, read from a form or a table line
         if e["name"] in form and (e["status"] == "missing" or not e.get("value") or not e.get("citation")) and e["name"] not in drop:
             value, cite, status, reason = form[e["name"]]

@@ -126,6 +126,10 @@ The client secret is typed only in Supabase, never in this repository or in chat
 - **Signed in, nothing of your own yet:** a general sphere of what LoanPilot can do, each card opening that part of the site.
 - **Demo mode** (no live AI, or the preview without login): the demo screens, as before.
 
+## Reading letters of any layout (ready, not live)
+
+**Disclaimer: ready, but not switched on in the live website.** The layout restructuring (D-072) is built and tested and is in the repository, but it is OFF by default and is not used by the hosted website. The website's backend runs on Render's free plan, which cannot run the OCR engine that scanned letters need (it needs more memory than the free plan's 512 MB), so the feature waits for a plan upgrade. To use it on a computer with the OCR extra installed, set `LOANPILOT_LAYOUT_RESTRUCTURE=1` before starting the app.
+
 ## Before the Expo: three reminders
 1. **Fill in `site/js/config.js`** with your Supabase URL and publishable key.
 2. **Put the backend online** (above). `SERVER` in `site/js/config.js` already holds its address, and Render's `LOANPILOT_ALLOWED_ORIGINS` must hold the Vercel address.
