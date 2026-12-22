@@ -1,4 +1,4 @@
-/* Team and resources (guideline 6): who built it, the course, the repository, the slides and the one-pager, the contact emails and the QR space. */
+/* Team and resources (guideline 6): who built it, the course, the repository, the slides and the one-pager, and the contact emails. */
 (function (root) {
   'use strict';
   root.TeamView = function create(env) {
@@ -17,10 +17,9 @@
           <a href="files/LoanPilot-one-pager.pdf" target="_blank" rel="noopener"><b>The one-pager</b><span>LoanPilot on one page (PDF)</span></a>
           <a href="#/how"><b>How it works</b><span>The agents, the tools and where you decide</span></a>
         </div>
-        <div class="two" style="margin-top:22px;align-items:center">
+        <div style="margin-top:22px">
           <div class="panel"><h2>Contact</h2><p>Jenil Charadva: <a href="mailto:jenilchardva11@gmail.com">jenilchardva11@gmail.com</a></p><p>Jay Patel: <a href="mailto:jay.p.11@ahduni.edu.in">jay.p.11@ahduni.edu.in</a></p>
             <p class="muted small">We are happy to talk about the project. Please do not send real loan papers or account details.</p></div>
-          <div style="display:grid;place-items:center"><div class="qr" id="qr">Scan for this site<br><span class="small">(QR code to be added)</span></div></div>
         </div>`);
     }
     return { show };

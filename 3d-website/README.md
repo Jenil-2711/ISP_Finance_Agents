@@ -43,7 +43,7 @@ While the Supabase keys are not set, the login page offers **Preview without log
 | `SUPABASE_PUBLISHABLE_KEY` | The publishable key (`sb_publishable_…`, or the older "anon" key). Made to be visible in a web page. **Never** the secret key |
 
 **Login:**
-- Supabase email and password, with an optional name.
+- Supabase email and password, with the person's name (required at sign-up), or **Continue with Google** (see "Google sign-in" below).
 - If your project asks new users to confirm their email, the page says so after sign-up.
 - The login decides who sees the pages. On the hosted backend it also decides who can start a case, read a letter or decide (the sign-in lock, D-067); on your laptop the API stays open.
 
@@ -65,7 +65,7 @@ While the Supabase keys are not set, the login page offers **Preview without log
   - **Try it:** the 8 demo cases, run live or read as recorded runs.
   - **How it works:** the agents as a 3D ring.
   - **Trust:** the tests and figures, plus a 3D field of 1,483 loans.
-  - **Team:** people, repo, slides, one-pager, emails, a QR space.
+  - **Team:** people, repo, slides, one-pager, emails.
 - **Demo tour** (the button in the top bar, or in the menu on a phone): ten steps over the real pages for showing someone the project in a few minutes. Back, Next, Exit (or Escape) and Auto-play. It points at one part of each page: the borrower, the loan's chart, the rules, the events, the live trace, the explanation, the approval, the letter with a hidden instruction, and Trust. It starts one real switch-or-stay case for the "A switch that pays" borrower only if that borrower has none yet (the card says so first), and it never reads a letter for you: "Read it now" is your button.
 
 ## How it was checked (20 Dec 2026)
@@ -109,7 +109,24 @@ Every push to that branch redeploys the backend by itself.
 
 **How it was checked (21 Dec 2026):** `3d-website/tests/test_host_api.py` (CORS for the Vercel address, a preflight, an unlisted address refused, a case and its live trace across addresses); and a real browser with the site on one address and the backend on another, started with Render's exact command: portfolio, loan charts, rules, a rate-change case with its live trace, Approve saved, a sample letter read, Try it. 10 of 10 pass, no failed requests. The backend starts in about a second and uses about 90 MB of memory.
 
+## Google sign-in (switch it on once)
+
+The site's **Continue with Google** button works once Google is switched on in Supabase. Until then it says so and email and password work as before.
+
+1. **Google Cloud** (console.cloud.google.com): create a project, then **APIs & Services → OAuth consent screen**: choose External, fill in the app name (LoanPilot) and a support email, and save.
+2. **APIs & Services → Credentials → Create credentials → OAuth client ID**: type **Web application**. Under **Authorized redirect URIs** add `https://yrlmwzrolbepwiqtfldc.supabase.co/auth/v1/callback`. Create, and copy the **Client ID** and **Client secret**.
+3. **Supabase → Authentication → Sign In / Providers → Google**: switch it on, paste the Client ID and Client secret, and save.
+4. **Supabase → Authentication → URL Configuration**: Site URL `https://ispfinanceagents-site.vercel.app`, and add the same address under **Redirect URLs**.
+
+The client secret is typed only in Supabase, never in this repository or in chat.
+
+## The sphere: whose cards float (D-070)
+
+- **Signed in, with cases or a confirmed letter of your own:** your cards float first (green), and each opens your case. The backend remembers who started each case and confirmed each letter, by the login's account id only, after Supabase has checked the login (`host_api.py`); `/api/me` answers with that person's own items and nobody else's.
+- **Signed in, nothing of your own yet:** a general sphere of what LoanPilot can do, each card opening that part of the site.
+- **Demo mode** (no live AI, or the preview without login): the demo screens, as before.
+
 ## Before the Expo: three reminders
 1. **Fill in `site/js/config.js`** with your Supabase URL and publishable key.
 2. **Put the backend online** (above). `SERVER` in `site/js/config.js` already holds its address, and Render's `LOANPILOT_ALLOWED_ORIGINS` must hold the Vercel address.
-3. **Make the QR code** for the site's final address and put it in the space on the Team page (`site/js/views/team.js`, the element with id `qr`).
+3. The QR box on the Team page was removed (22 Dec): a visitor is already on the site. Put a QR code on the printed one-pager instead if one is wanted.

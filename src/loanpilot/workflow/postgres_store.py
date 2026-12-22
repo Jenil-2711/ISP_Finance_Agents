@@ -18,10 +18,10 @@ import threading
 from .sqlite_store import SCHEMA, SqliteStore
 
 SCHEMA_NAME = "loanpilot"
-TABLES = ("decisions", "baselines", "checkpoints", "cases", "case_extras", "trace", "person_facts", "spend", "ai_requests",
+TABLES = ("decisions", "baselines", "checkpoints", "cases", "case_extras", "trace", "person_facts", "spend", "ai_requests", "owned",
           # the news search engine's run state (news/store.py), kept here too so a restart does not read the same articles again (D-069)
           "news_seen", "news_page_copy", "news_figures", "news_moves", "news_notices", "news_health", "news_state")
-UPSERT_KEYS = {"case_extras": ("case_id",), "person_facts": ("kind", "subject"), "spend": ("day",), "ai_requests": ("day",),
+UPSERT_KEYS = {"case_extras": ("case_id",), "person_facts": ("kind", "subject"), "spend": ("day",), "ai_requests": ("day",), "owned": ("kind", "item_id"),
                "news_seen": ("url",), "news_page_copy": ("source_id",), "news_state": ("key",)}
 _TABLE = re.compile(r"\b(FROM|INTO|UPDATE|EXISTS)\s+(" + "|".join(TABLES) + r")\b")
 _UPSERT = re.compile(r"^\s*INSERT OR REPLACE INTO (\w+) \(([^)]*)\) VALUES \(([^)]*)\)\s*$", re.S)

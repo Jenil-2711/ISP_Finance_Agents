@@ -13,7 +13,7 @@
   "assumptions": [],
   "cost": "0.00108",
   "currency": "rupees",
-  "estimate": "Estimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "estimate": "Estimate. Confirm with your bank before you act. The AI suggests; you decide.",
   "figures": [
    {
     "display": "put the money into LN00009",
@@ -232,7 +232,7 @@
   "amount_inr": "100000"
  },
  "proposal": {
-  "explanation": "My proposal: put the money into LN00009 first. It returns 16.86% a year after a ₹3,966.19 charge and saves ₹25,132.09 in interest.\n\nEstimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "explanation": "My proposal: put the money into LN00009 first. It returns 16.86% a year after a ₹3,966.19 charge and saves ₹25,132.09 in interest.\n\nEstimate. Confirm with your bank before you act. The AI suggests; you decide.",
   "numbers_verified": true,
   "options": [
    "put the money into LN00009",

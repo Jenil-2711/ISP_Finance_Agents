@@ -12,7 +12,7 @@
   ],
   "cost": "0.00108",
   "currency": "rupees",
-  "estimate": "Estimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "estimate": "Estimate. Confirm with your bank before you act. The AI suggests; you decide.",
   "figures": [
    {
     "display": "Only 11 months left; refinancing rarely pays this late.",
@@ -116,7 +116,7 @@
  "mode": "demo",
  "person_gives": {},
  "proposal": {
-  "explanation": "The answer is Stay. Only 11 months left; refinancing rarely pays this late.\n\nFloating rates stay at today's benchmark for the rest of the loan.\n\nEstimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "explanation": "The answer is Stay. Only 11 months left; refinancing rarely pays this late.\n\nFloating rates stay at today's benchmark for the rest of the loan.\n\nEstimate. Confirm with your bank before you act. The AI suggests; you decide.",
   "numbers_verified": true,
   "options": [
    "LN00002: Stay"

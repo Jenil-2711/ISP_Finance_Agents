@@ -65,16 +65,26 @@ def check_token(token: str) -> str | None:
 
 
 class SignInLock:
-    """Plain ASGI, so the live trace (a stream) passes through untouched. Only POST requests under /api/ are checked."""
+    """Plain ASGI, so the live trace (a stream) passes through untouched. Every POST under /api/ needs a checked login. A GET stays open; if it
+    carries a login that checks out, the app is told whose it is (`request.state.user_id`), so /api/me can answer with that person's own
+    cases and letters (D-070). The account id comes only from Supabase's answer, never from anything the browser says."""
 
     def __init__(self, inner):
         self.inner = inner
 
     async def __call__(self, scope, receive, send):
-        if not (LOCKED and scope["type"] == "http" and scope["method"] == "POST" and scope["path"].startswith("/api/")):
+        if not (LOCKED and scope["type"] == "http" and scope["path"].startswith("/api/")):
             return await self.inner(scope, receive, send)
         auth = dict(scope.get("headers") or []).get(b"authorization", b"").decode("latin-1")
         token = auth[7:].strip() if auth[:7].lower() == "bearer " else ""
+        if scope["method"] != "POST":
+            user = None
+            if token:
+                try:
+                    user = await run_in_threadpool(check_token, token)
+                except Exception:  # reading never fails on the login service: the person is simply not known for this request
+                    user = None
+            return await self.inner(self._as(scope, user), receive, send)
         if not token:
             return await self._refuse(send, 401, NEED)
         try:
@@ -83,7 +93,15 @@ class SignInLock:
             return await self._refuse(send, 503, UNREACHABLE)
         if not user:
             return await self._refuse(send, 401, EXPIRED)
-        return await self.inner(scope, receive, send)
+        return await self.inner(self._as(scope, user), receive, send)
+
+    @staticmethod
+    def _as(scope, user):
+        """The request with the checked account id in its state (and never one from elsewhere)."""
+        state = {k: v for k, v in (scope.get("state") or {}).items() if k != "user_id"}
+        if user:
+            state["user_id"] = user
+        return {**scope, "state": state}
 
     @staticmethod
     async def _refuse(send, status: int, detail: str):

@@ -12,7 +12,7 @@
   ],
   "cost": "0.00108",
   "currency": "rupees",
-  "estimate": "Estimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "estimate": "Estimate. Confirm with your bank before you act. The AI suggests; you decide.",
   "figures": [
    {
     "display": "Break-even in month 15, 226 months before the loan ends.",
@@ -205,7 +205,7 @@
  "mode": "demo",
  "person_gives": {},
  "proposal": {
-  "explanation": "The answer is Switch. Break-even in month 15, 226 months before the loan ends. Offer OF0211 would cost ₹49,700 to switch to, and saves ₹7,41,644.70 after that.\n\nFloating rates stay at today's benchmark for the rest of both loans.\n\nEstimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "explanation": "The answer is Switch. Break-even in month 15, 226 months before the loan ends. Offer OF0211 would cost ₹49,700 to switch to, and saves ₹7,41,644.70 after that.\n\nFloating rates stay at today's benchmark for the rest of both loans.\n\nEstimate. Confirm with your bank before you act. The AI suggests; you decide.",
   "numbers_verified": true,
   "options": [
    "LN00001: Switch",

@@ -30,5 +30,22 @@ def new_day():
     return {"continued": app.state.resume_paused(), "asked_so_far": tier.asked}
 
 
+class TestAccounts:
+    """Test only: "Bearer test-user-<name>" stands for a checked login, as host_api.py's SignInLock sets it after asking Supabase."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            auth = dict(scope.get("headers") or []).get(b"authorization", b"").decode("latin-1")
+            state = {k: v for k, v in (scope.get("state") or {}).items() if k != "user_id"}
+            if auth.startswith("Bearer test-user-"):
+                state["user_id"] = auth[7:]
+            scope = {**scope, "state": state}
+        return await self.inner(scope, receive, send)
+
+
+app.add_middleware(TestAccounts)
 add_placeholder_config(app, ROOT / "3d-website" / "site")
 app.mount("/", StaticFiles(directory=str(ROOT / "3d-website" / "site"), html=True), name="site")

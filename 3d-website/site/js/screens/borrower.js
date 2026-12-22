@@ -173,7 +173,7 @@
       const live = h.mode === 'live';
       const who = Shell.providerName(h);
       show(`<h1>Disclaimer and privacy</h1>
-        <div class="notice warn"><strong>Educational project, not financial advice.</strong> LoanPilot is not a bank, a lender or a broker. Every answer is an estimate: confirm every number with your bank before you act.</div>
+        <div class="notice warn">LoanPilot is not a bank, a lender or a broker. Every answer is an estimate: confirm every number with your bank before you act.</div>
         <div class="panel"><h2>What LoanPilot does, and does not do</h2><ul>
           <li>It suggests. Only you decide: nothing happens without your approval, and your decision is only recorded.</li>
           <li>It cannot move money, apply for a loan or switch a loan. No part of it can.</li>
@@ -182,7 +182,7 @@
           <li>Every figure comes from the tested calculation engine, never from the AI. Each figure in an explanation is checked against the engine, and the text is rejected if one does not match.</li>
           <li>Floating rates are assumed to stay at today's benchmark for the rest of the loan. A switch answer is an estimate, not an offer.</li>
           <li>RBI rules R1 to R7 were checked against RBI sources. R8 (GST at 18%) rests on secondary sources only.</li></ul></div>
-        <div class="panel"><h2>The data</h2><p>Every borrower, loan, lender and offer here is made up (dataset ${F.esc(h.dataset_version)}). Rates and balances are as of ${F.esc(F.date(h.as_of))}.</p></div>
+        <div class="panel"><h2>The data</h2><p>Every borrower, loan, lender and offer here is synthetic (dataset ${F.esc(h.dataset_version)}). Rates and balances are as of ${F.esc(F.date(h.as_of))}.</p></div>
         <div class="panel"><h2>Privacy</h2><ul>
           <li>Before any text reaches the AI or a log, code hides personal data: names and addresses, PAN, Aadhaar, mobile and landline numbers, email and UPI IDs, account numbers, IFSC codes, GSTINs and PIN codes. The AI sees placeholders such as [PAN-1].</li>
           <li>The table that links a placeholder to the real value stays in the code. It is never shown, logged or sent to the AI.</li>

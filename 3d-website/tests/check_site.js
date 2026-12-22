@@ -403,12 +403,13 @@ const count = (p, sel) => p.locator(sel).count();
   note('Y3b', JSON.stringify(rec.extra.numbers_shown) === JSON.stringify(JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', '..', 'demo-cases', 'DC01', 'record.json'), 'utf8')).extra.numbers_shown), 'DC01 run from Try it shows exactly the stored record\'s figures');
   await go(p, '#/how', 1500);
   note('W1', (await count(p, '.node')) === 7 && (await count(p, '.how-step')) === 7 && (await text(p, '.principle')).includes('decide'), 'How it works: the ring of 7, the steps, the principle');
+  note('W1c', (await count(p, '.agentbox dl')) === 7 && (await count(p, '.agentbox dd.never')) === 7 && (await p.textContent('.how-step[data-step="1"] .agentbox')).includes('What it does'), 'How it works: every agent box says what it reads, what it does and what it can never do');
   await p.locator('.how-step[data-step="4"]').scrollIntoViewIfNeeded(); await p.waitForTimeout(1500);
   note('W1b', (await p.getAttribute('.node[data-node="4"]', 'class')).includes('on'), 'scrolling turns the ring to the agent being read');
   await go(p, '#/trust', 2500);
-  note('W2', (await count(p, '#field canvas')) === 1 && (await text(p, 'main')).includes('21,302') && (await text(p, 'main')).includes('Not financial advice'), 'Trust: the 3D field, the measured figures, the disclaimer');
+  note('W2', (await count(p, '#field canvas')) === 1 && (await text(p, 'main')).includes('21,302') && (await text(p, 'main')).includes('confirm with your bank') && !(await text(p, 'main')).includes('financial advice'), 'Trust: the 3D field, the measured figures, the estimate note');
   await go(p, '#/team', 1200);
-  note('W3', (await count(p, 'a[href="mailto:jenilchardva11@gmail.com"]')) >= 1 && (await count(p, 'a[href="mailto:jay.p.11@ahduni.edu.in"]')) >= 1 && (await count(p, 'a[href="files/LoanPilot_Expo_Presentation.pdf"]')) === 1 && (await count(p, '#qr')) === 1, 'Team: emails, slides, one-pager, the QR space');
+  note('W3', (await count(p, 'a[href="mailto:jenilchardva11@gmail.com"]')) >= 1 && (await count(p, 'a[href="mailto:jay.p.11@ahduni.edu.in"]')) >= 1 && (await count(p, 'a[href="files/LoanPilot_Expo_Presentation.pdf"]')) === 1 && (await count(p, '#qr')) === 0, 'Team: emails, slides, one-pager, and no QR box (you are already on the site)');
   for (const f of ['files/LoanPilot_Expo_Presentation.pdf', 'files/LoanPilot-one-pager.pdf']) { const res = await fetch(BASE + f); note('W3b', res.ok, `${f} downloads`); }
   await go(p, '#/about', 1300);
   note('W4', (await count(p, 'main .panel')) === 4 && (await text(p, 'main')).includes('demo mode: no AI is called'), 'About: the panels, the mode named');
@@ -478,6 +479,42 @@ const count = (p, sel) => p.locator(sel).count();
     note('PA5', (await text(l, '#trace-live')) === 'Finished' && (await text(l, '.casetitle .badge')).includes('Waiting'), 'the open trace page notices by itself, shows the case continue, and it reaches your approval', await text(l, '#trace-live'));
     note('PA6', (await text(l, 'main')).includes('after the AI\'s daily limit reset') && (await count(l, '.notice.paused')) === 0, 'the record says it continued from its checkpoint; the paused notice is gone');
     await lctx.close();
+  }
+
+  // =========================================================== THE SPHERE: whose cards float (D-070)
+  {
+    const dctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await signedIn(dctx);
+    const d = await open(dctx, BASE, '#/', errs);  /* demo mode, no login: the demo screens */
+    await d.waitForTimeout(2200);
+    note('SP1', (await d.evaluate(() => document.body.dataset.sphere)) === 'demo' && (await count(d, '.card3 .tile')) === 0 && (await count(d, '.card3 img:not([hidden])')) === 21, 'demo mode: the sphere floats the demo screens');
+    await dctx.close();
+  }
+  if (LIMIT) {  /* a live-mode server with test accounts ("Bearer test-user-...", devserver_limit.py) */
+    const gctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await signedIn(gctx);
+    await gctx.addInitScript(() => { window.LP_DEV_TOKEN = 'test-user-newcomer'; });
+    const g = await open(gctx, LIMIT, '#/', errs);
+    await g.waitForTimeout(2500);
+    note('SP2', (await g.evaluate(() => document.body.dataset.sphere)) === 'general' && (await count(g, '.card3 .tile')) === 21 && (await count(g, '.card3.mine')) === 0
+      && (await text(g, '#story')).includes('Nothing of yours'), 'signed in with nothing of your own yet: the general sphere of what LoanPilot can do');
+    await gctx.close();
+    const owned = await fetch(LIMIT.replace(/\/$/, '') + '/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-user-owner' },
+      body: JSON.stringify({ event_type: 'new_offer', borrower_id: 'B0006', loan_id: 'LN00006', detail: { offer_id: 'any' } }) }).then((r) => r.json());
+    await settle(LIMIT, owned.case_id).catch(() => {});
+    const mctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await signedIn(mctx);
+    await mctx.addInitScript(() => { window.LP_DEV_TOKEN = 'test-user-owner'; });
+    const m = await open(mctx, LIMIT, '#/', errs);
+    await m.waitForTimeout(2500);
+    note('SP3', (await m.evaluate(() => document.body.dataset.sphere)) === 'mine' && (await count(m, '.card3.mine')) === 1 && (await text(m, '.card3.mine .tile')).includes(owned.case_id)
+      && (await count(m, '.card3 .tile')) === 21, 'signed in with a case of your own: it floats first, the rest is the general sphere', await text(m, '.card3.mine .tile'));
+    await m.screenshot({ path: `${OUT}/sphere-mine.png` });
+    await m.mouse.wheel(0, 1500); await m.waitForTimeout(1300);  /* the grid button shows once you scroll in */
+    await m.click('#gridBtn'); await m.waitForTimeout(800);
+    await m.click('.rows figure .tile.mine'); await m.waitForTimeout(1500);
+    note('SP4', new RegExp(`^#/(trace|approval)/${owned.case_id}$`).test(await m.evaluate(() => location.hash)), 'your card opens your case');
+    await mctx.close();
   }
 
   // =========================================================== THE DEMO TOUR: ten steps over the real pages

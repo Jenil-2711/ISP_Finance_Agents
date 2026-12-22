@@ -54,7 +54,7 @@
         <div class="two">
           <div class="panel"><h2>What it gets wrong, or cannot do</h2><ul class="limits">
             <li>The accuracy figures above were measured with a scripted stand-in for the AI, not the live model. A smoke test ran on Gemini; the full live runs are still to be measured.</li>
-            <li>The loans, lenders and offers are synthetic. The rate news is real; the loans it is applied to are made up.</li>
+            <li>The loans, lenders and offers are synthetic. The rate news is real; the loans it is applied to are synthetic.</li>
             <li>A Negotiate verdict cannot be shown on this data: no loan's repricing passes the margin check.</li>
             <li>Dates are limited to days 1 to 28 of a month.</li>
             <li>GST at 18% rests on secondary sources until an official notification is checked.</li>
@@ -69,7 +69,7 @@
             <li>Cost caps per case and per day.</li>
             <li>Nothing happens without your approval. LoanPilot cannot move money, apply for, sign or switch a loan.</li></ul></div>
         </div>
-        <div class="notice warn"><strong>Not financial advice.</strong> LoanPilot is an educational project. Every result is an estimate: confirm with your bank and a qualified adviser before you act. <a href="#/about">The full disclaimer and privacy note</a></div>`);
+        <div class="notice warn">Every result is an estimate: confirm with your bank and a qualified adviser before you act. <a href="#/about">The full disclaimer and privacy note</a></div>`);
       if (field) field.dispose();
       field = null;
       const host = document.getElementById('field');

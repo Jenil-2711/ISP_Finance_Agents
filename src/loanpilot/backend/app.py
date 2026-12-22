@@ -281,8 +281,13 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         return json_response(svc.rules_panel(loan_id))
 
     # ================================================================ events and cases
+    def account(request: Request) -> str | None:
+        """The signed-in person's account id, set by the hosted backend once Supabase has checked their login (3d-website/host_api.py); None on a
+        laptop, or for someone not signed in."""
+        return getattr(request.state, "user_id", None)
+
     @app.post("/api/events", status_code=202)
-    def post_event(body: EventIn):
+    def post_event(body: EventIn, request: Request):
         if {"news_move", "news"} & set(body.detail):  # only the news engine, after its code checks, may start a case with a market move
             raise HTTPException(422, "a news move cannot be given through this endpoint")
         try:
@@ -291,8 +296,30 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
             raise HTTPException(404, str(exc)) from None
         except CaseError as exc:  # an unknown event type, a letter (it has its own screen), a loan that is not the borrower's
             raise HTTPException(422, str(exc)) from None
+        if account(request):  # the person's own case: it floats in their sphere (D-070)
+            store.set_owner("case", case.case_id, account(request))
         start(case.case_id, orchestrator.run)
         return json_response({"case_id": case.case_id, "state": case.state, "mode": mode, "stream": f"/api/cases/{case.case_id}/stream"}, 202)
+
+    @app.get("/api/me")
+    def me(request: Request):
+        """The signed-in person's own cases and confirmed letters, newest first, for their sphere. Nothing for someone not signed in."""
+        user = account(request)
+        if not user:
+            return json_response({"signed_in": False, "cases": [], "letters": []})
+        cases_out, letters = [], []
+        for item in reversed(store.owned_by(user)):
+            if item["kind"] == "letter":
+                letters.append({"letter_id": item["item_id"], "confirmed_at": item["at"], **item["record"]})
+                continue
+            try:
+                c = store.load_case(item["item_id"])
+            except (KeyError, LookupError, CaseError):
+                continue  # a case removed since
+            proposal = c.to_dict().get("proposal") or {}
+            cases_out.append({"case_id": c.case_id, "state": c.state, "event_type": c.event_type, "borrower_id": c.borrower_id, "loan_id": c.loan_id,
+                              "started_at": item["at"], "recommended": proposal.get("recommended")})
+        return json_response({"signed_in": True, "cases": cases_out, "letters": letters})
 
     @app.get("/api/cases")
     def cases(borrower_id: str | None = None, state: str | None = None):
@@ -403,11 +430,21 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
 
     # ================================================================ the Document Reader's routes, part of the same app and unchanged
     from ..agents.document_reader.webapp import app as reader
+    from ..agents.document_reader.webapp import confirm as reader_confirm
 
     @app.get("/upload", response_class=HTMLResponse)
     def upload_page() -> str:
         """Screen 9, the Document Reader's page, now at /upload (the home page is the portfolio)."""
         return (WEB / "confirm.html").read_text(encoding="utf-8")
+
+    @app.post("/api/{session}/confirm")
+    def confirm_letter(session: str, request: Request):
+        """The Document Reader's confirm, unchanged; a signed-in person's confirmed letter is also remembered as theirs (D-070): the loan terms only."""
+        out = reader_confirm(session)
+        if account(request) and out.get("confirmed"):
+            terms = {f["key"]: f["value"] for f in out["fields"] if f["value"] not in (None, "")}
+            store.set_owner("letter", session, account(request), {"terms": terms})
+        return out
 
     for route in reader.router.routes:
         if getattr(route, "path", None) not in DOCS_PATHS:

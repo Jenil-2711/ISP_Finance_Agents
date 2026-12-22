@@ -165,3 +165,63 @@ def test_check_token_asks_supabase_once_and_remembers_only_a_hash(monkeypatch, t
         raise AssertionError("a 500 must not count as a valid or an invalid login")
     except RuntimeError:
         pass
+
+
+# ---- whose cases and letters: the sphere of the signed-in person (D-070) ----
+
+def accounts(monkeypatch, host_api, tokens):
+    monkeypatch.setattr(host_api, "check_token", lambda t: tokens.get(t))
+
+
+def test_a_signed_in_persons_own_case_is_theirs_alone(monkeypatch, tmp_path):
+    c = hosted(monkeypatch, tmp_path, locked=True)
+    host_api = sys.modules["host_api"]
+    accounts(monkeypatch, host_api, {"tok-a": "user-a", "tok-b": "user-b"})
+    assert c.get("/api/me").json() == {"signed_in": False, "cases": [], "letters": []}  # no login: nothing, and no refusal
+    assert c.get("/api/me", headers={"Authorization": "Bearer tok-a"}).json() == {"signed_in": True, "cases": [], "letters": []}
+    r = c.post("/api/events", json=a_case(c), headers={"Authorization": "Bearer tok-a"})
+    assert r.status_code == 202
+    case_id = r.json()["case_id"]
+    mine = c.get("/api/me", headers={"Authorization": "Bearer tok-a"}).json()
+    assert [x["case_id"] for x in mine["cases"]] == [case_id] and mine["cases"][0]["event_type"] == "bonus"
+    assert c.get("/api/me", headers={"Authorization": "Bearer tok-b"}).json()["cases"] == []  # another person never sees it
+    assert c.get("/api/me", headers={"Authorization": "Bearer forged"}).json()["signed_in"] is False  # a token Supabase refuses is no one
+
+
+def test_reading_never_fails_because_the_login_service_is_down(monkeypatch, tmp_path):
+    c = hosted(monkeypatch, tmp_path, locked=True)
+    host_api = sys.modules["host_api"]
+
+    def down(token):
+        raise RuntimeError("connection refused")
+    monkeypatch.setattr(host_api, "check_token", down)
+    r = c.get("/api/me", headers={"Authorization": "Bearer tok-a"})
+    assert r.status_code == 200 and r.json()["signed_in"] is False
+    assert c.get("/api/health", headers={"Authorization": "Bearer tok-a"}).status_code == 200
+
+
+def test_a_browser_cannot_name_its_own_account(monkeypatch, tmp_path):
+    """Only Supabase's answer sets the account: no header or state from the request can."""
+    c = hosted(monkeypatch, tmp_path, locked=True)
+    host_api = sys.modules["host_api"]
+    accounts(monkeypatch, host_api, {})
+    assert c.get("/api/me", headers={"Authorization": "Bearer user-a", "X-User-Id": "user-a"}).json()["signed_in"] is False
+
+
+def test_a_confirmed_letter_is_remembered_as_the_persons_with_its_terms_only(monkeypatch, tmp_path):
+    c = hosted(monkeypatch, tmp_path, locked=True)
+    host_api = sys.modules["host_api"]
+    accounts(monkeypatch, host_api, {"tok-a": "user-a"})
+    h = {"Authorization": "Bearer tok-a"}
+    read = c.post("/api/read-sample/SL0001", headers=h).json()
+    session = read["session"]
+    if not read["can_confirm"]:  # the demo reader leaves a value open: the person types it from the paper, as on the page
+        for f in read["fields"]:
+            if f["status"] == "missing":
+                c.post(f"/api/{session}/edit", json={"key": f["key"], "value": "0", "reason": "typed from the paper"}, headers=h)
+    done = c.post(f"/api/{session}/confirm", headers=h)
+    assert done.status_code == 200, done.text
+    letters = c.get("/api/me", headers=h).json()["letters"]
+    assert [l["letter_id"] for l in letters] == [session]
+    terms = letters[0]["terms"]
+    assert terms["lender"] and terms["amount"] and set(terms) <= {k for k in read and [f["key"] for f in read["fields"]]}
