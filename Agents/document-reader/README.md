@@ -54,3 +54,7 @@ Connect the live AI and measure it; test on real, redacted letters; then the oth
 | 1. The spec-driven procedure | grill: [grilling-log.md](grilling-log.md); prototype: [prototype/](prototype/) and [screenshots/](screenshots/); spec: [spec.md](spec.md); tickets: [tickets/](tickets/); build: `src/loanpilot/agents/document_reader/` with tests in `tests/agents/document_reader/`; review and look-back: [reports/](reports/) |
 | 2. Roast Room analysis | [roast-room/](roast-room/README.md): [idea card](roast-room/idea-card.md), [verdict](roast-room/verdict.md) |
 | 3. 500-word reflection | [reflection/](reflection/) |
+
+## Reading letters of any layout (D-072)
+
+**Disclaimer: ready, but not switched on in the live website.** The layout restructuring (D-072) is built and tested and is in the repository, but it is OFF by default and is not used by the hosted website. The website's backend runs on Render's free plan, which cannot run the OCR engine that scanned letters need (it needs more memory than the free plan's 512 MB), so the feature waits for a plan upgrade. To use it on a computer with the OCR extra installed, set `LOANPILOT_LAYOUT_RESTRUCTURE=1` before starting the app. The code: `src/loanpilot/agents/document_reader/restructure.py`; the tests: `tests/agents/document_reader/test_restructure.py`.

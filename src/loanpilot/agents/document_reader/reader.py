@@ -24,6 +24,7 @@ from ...store import KnownPersonalData
 from ...tools import Tool, ToolRegistry
 from ...untrusted import REMOVED, screen_values
 from ...validation import Problem, validate_loan
+from .restructure import enabled as restructure_on, pair_labels
 
 FOUND, UNCERTAIN, MISSING = "found", "uncertain", "missing"
 STATUSES = (FOUND, UNCERTAIN, MISSING)
@@ -177,7 +178,16 @@ class Letter:
 
 def letter_text(source: "Letter | Path | bytes | str | list[bytes] | tuple[bytes, ...]") -> Letter:
     """Read a letter: text given as a string, a text PDF, a scanned PDF, one photo (JPG or PNG), or several photos of its pages
-    (a list, in order). Raises HandOverNeeded for anything it cannot read reliably; never guesses (D-060)."""
+    (a list, in order). Raises HandOverNeeded for anything it cannot read reliably; never guesses (D-060). Whatever the source, a label
+    left alone on its line is joined to its value (restructure.pair_labels, D-072): the letter's own words, in a readable order."""
+    letter = _letter_text(source)
+    if not restructure_on():  # off by default (D-072): the letter's text exactly as before
+        return letter
+    text = pair_labels(letter.text)
+    return letter if text == letter.text else Letter(text, letter.scanned, letter.confidence, letter.pages)
+
+
+def _letter_text(source) -> Letter:
     from . import ocr
 
     if isinstance(source, Letter):
@@ -231,12 +241,13 @@ def scanned_personal_values(text: str) -> tuple[str, ...]:
 
 
 LOAN_WORDS = ("loan", "sanction", "tenure", "interest", "emi")
+MORE_LOAN_WORDS = LOAN_WORDS + ("repayment", "lender", "borrower", "principal", "rate")  # with the restructuring on: a form says "repayment period" and "roi"
 
 
 def check_is_one_loan_document(text: str) -> None:
     """Stop before the model is called if the file is not a loan letter, or holds more than one loan."""
     low = text.lower()
-    if sum(1 for w in LOAN_WORDS if w in low) < 3:
+    if sum(1 for w in (MORE_LOAN_WORDS if restructure_on() else LOAN_WORDS) if w in low) < 3:
         raise HandOverNeeded("this does not look like a loan document", "read-loan-document", "upload your sanction letter")
     if len(re.findall(r"(?i)loan amount sanctioned", text)) > 1 or len(re.findall(r"(?i)sanctions you an? ", text)) > 1:
         raise HandOverNeeded("this file holds more than one loan, and version 1 reads one loan at a time", "read-loan-document", "upload one letter per loan")
@@ -284,6 +295,10 @@ def _supports(key: str, value: str, citation: str) -> bool:
     c, v = citation.lower(), value.strip().lower()
     if v == "none":  # not applicable (fixed loan): the sentence must at least say the rate is fixed
         return "fixed" in c
+    if key == "rate_type" and v == "floating" and restructure_on():
+        return "floating" in c or "variable" in c
+    if key == "reset" and restructure_on() and re.fullmatch(r"\d+", v) and RESET_WORDS.get(int(v)) and re.search(RESET_WORDS[int(v)], c):
+        return True  # "reset quarterly" shows 3 months
     if key in ("loan_type", "rate_type", "purpose"):
         return v in c
     if key == "benchmark":
@@ -295,6 +310,8 @@ def _supports(key: str, value: str, citation: str) -> bool:
         if not m:
             return False
         y, mo, d = int(m[1]), int(m[2]), int(m[3])
+        if restructure_on():  # 19/11/2026, 05-Jan-2027 ... (D-072)
+            return (y, mo, d) in dates_in(citation)
         return any(int(dd) == d and _MONTHS.get(mm.lower()) == mo and int(yy) == y for dd, mm, yy in re.findall(r"(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\s+(\d{4})", citation))
     try:
         num = Decimal(v)
@@ -303,6 +320,27 @@ def _supports(key: str, value: str, citation: str) -> bool:
     if num in _numbers(citation):
         return True
     return num == 0 and bool(_ZERO_WORDS.search(citation))  # "no charge applies" shows a zero; an unrelated sentence does not
+
+
+RESET_WORDS = {1: r"\bmonthly\b", 3: r"\bquarterly\b", 6: r"\bhalf[- ]?yearly\b|\bsemi[- ]?annual", 12: r"\bannual(?:ly)?\b|\byearly\b"}
+
+
+def dates_in(text: str) -> set[tuple[int, int, int]]:
+    """Every date written in the text, as (year, month, day): 19 December 2026, 19th Dec 2026, 19-Dec-2026, December 19, 2026, 19/12/2026,
+    19-12-2026, 19.12.2026 (day first, as Indian letters write it) and 2026-12-19. Reading the date as written; nothing is worked out."""
+    out = set()
+    month = lambda w: _MONTHS.get(w.lower()) or next((n for name, n in _MONTHS.items() if len(w) >= 3 and name.startswith(w.lower())), None)  # noqa: E731
+    for d, mm, y in re.findall(r"(\d{1,2})(?:st|nd|rd|th)?[\s\-]+([A-Za-z]{3,})\.?,?[\s\-]+(\d{4})", text):
+        if month(mm):
+            out.add((int(y), month(mm), int(d)))
+    for mm, d, y in re.findall(r"\b([A-Za-z]{3,})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})", text):
+        if month(mm):
+            out.add((int(y), month(mm), int(d)))
+    for d, mo, y in re.findall(r"\b(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})\b", text):
+        out.add((int(y), int(mo), int(d)))
+    for y, mo, d in re.findall(r"\b(\d{4})-(\d{2})-(\d{2})\b", text):
+        out.add((int(y), int(mo), int(d)))
+    return {t for t in out if 1 <= t[1] <= 12 and 1 <= t[2] <= 31}
 
 
 def _norm(s: str) -> str:
