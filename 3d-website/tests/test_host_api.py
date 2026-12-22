@@ -225,3 +225,35 @@ def test_a_confirmed_letter_is_remembered_as_the_persons_with_its_terms_only(mon
     assert [l["letter_id"] for l in letters] == [session]
     terms = letters[0]["terms"]
     assert terms["lender"] and terms["amount"] and set(terms) <= {k for k in read and [f["key"] for f in read["fields"]]}
+
+
+# ---- LoanPilot Help: signed-in people only, each their own history (D-073) ----
+
+def test_help_needs_a_signed_in_person_and_each_chat_is_their_own(monkeypatch, tmp_path):
+    c = hosted(monkeypatch, tmp_path, locked=True)
+    host_api = sys.modules["host_api"]
+    accounts(monkeypatch, host_api, {"tok-a": "user-a", "tok-b": "user-b"})
+    a, b = {"Authorization": "Bearer tok-a"}, {"Authorization": "Bearer tok-b"}
+    assert c.get("/api/help").status_code == 401  # no login: no chat, not even an empty one
+    assert c.post("/api/help", json={"message": "What is EMI?"}).status_code == 401
+    first = c.get("/api/help", headers=a).json()
+    assert first["messages"] == [] and first["left_today"] == 30 and first["keep_days"] == 90
+    r = c.post("/api/help", json={"message": "Why is my case paused?"}, headers=a).json()
+    assert r["kind"] == "demo" and "500 AI requests a day" in r["reply"] and r["left_today"] == 29
+    off = c.post("/api/help", json={"message": "How do I bake a cake?"}, headers=a).json()
+    assert off["kind"] == "refused" and "outside LoanPilot" in off["reply"]
+    assert [m["role"] for m in c.get("/api/help", headers=a).json()["messages"]] == ["you", "help", "you", "help"]
+    assert c.get("/api/help", headers=b).json()["messages"] == []  # another person never sees it
+    assert c.post("/api/help/clear", headers=a).json() == {"cleared": 4}
+    assert c.get("/api/help", headers=a).json()["messages"] == []
+
+
+def test_help_stops_at_thirty_questions_a_day(monkeypatch, tmp_path):
+    c = hosted(monkeypatch, tmp_path, locked=True)
+    host_api = sys.modules["host_api"]
+    accounts(monkeypatch, host_api, {"tok-a": "user-a"})
+    h = {"Authorization": "Bearer tok-a"}
+    for _ in range(30):
+        assert c.post("/api/help", json={"message": "What is EMI?"}, headers=h).json()["kind"] == "demo"
+    last = c.post("/api/help", json={"message": "What is EMI?"}, headers=h).json()
+    assert last["kind"] == "limit" and last["left_today"] == 0 and "come back tomorrow" in last["reply"]

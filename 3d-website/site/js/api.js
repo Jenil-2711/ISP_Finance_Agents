@@ -63,6 +63,13 @@
 
     // ---------------------------------------------------------------- the app
     health: () => api('/api/health'),
+    /* LoanPilot Help (D-073): the signed-in person's own chat; every call carries the login */
+    helpHistory: async () => {
+      const token = root.Auth && root.Auth.accessToken ? await root.Auth.accessToken() : null;
+      return send('/api/help', token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+    },
+    helpAsk: (message) => api('/api/help', { message }),
+    helpClear: () => post('/api/help/clear'),
     /* the signed-in person's own cases and letters (their sphere); the login is sent so the backend knows whose (D-070) */
     me: async () => {
       const token = root.Auth && root.Auth.accessToken ? await root.Auth.accessToken() : null;

@@ -31,6 +31,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 "loanpilot.screens" = ["*.html", "*.js", "*.css", "*.md"]
 "loanpilot.news" = ["*.json", "recorded/*.json"]
+"loanpilot.help" = ["*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -48,6 +48,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 029 | 22 Dec 2026 (Day 12) | [The news search engine: an article looking back is not a new move, and it remembers what it read](029-news-looking-back-and-memory.md) |
 | 030 | 22 Dec 2026 (Day 12) | [Your own sphere, Google sign-in, a catchier landing page and the new wording](030-account-sphere-wording-google.md) |
 | 031 | 22 Dec 2026 (Day 12) | [Reading sanction letters of any layout](031-reading-letters-of-any-layout.md) |
+| 032 | 22 Dec 2026 (Day 12) | [LoanPilot Help: a help chat for signed-in people](032-loanpilot-help.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 

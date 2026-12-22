@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS trace       (case_id TEXT NOT NULL, seq INTEGER NOT N
 CREATE TABLE IF NOT EXISTS person_facts(kind TEXT NOT NULL, subject TEXT NOT NULL, saved_at TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (kind, subject));
 CREATE TABLE IF NOT EXISTS spend       (day TEXT PRIMARY KEY, amount TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ai_requests (day TEXT PRIMARY KEY, requests INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS help_messages (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, at TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS owned       (kind TEXT NOT NULL, item_id TEXT NOT NULL, user_id TEXT NOT NULL, at TEXT NOT NULL, record TEXT NOT NULL, PRIMARY KEY (kind, item_id));
 """
 
@@ -255,6 +256,42 @@ class SqliteStore:
         """Everything this account started, oldest first."""
         rows = self._read("SELECT kind, item_id, at, record FROM owned WHERE user_id = ? ORDER BY at, item_id", (user_id,))
         return [{"kind": r["kind"], "item_id": r["item_id"], "at": r["at"], "record": json.loads(r["record"])} for r in rows]
+
+    # ---------------------------------------------------------------- LoanPilot Help's chat history (D-073): the person's own, kept 3 months
+    def add_help_message(self, user_id: str, role: str, text: str, at: str | None = None) -> str:
+        """Save one message of the person's chat (role: you or help), masked; returns its id."""
+        import uuid
+
+        from ..privacy import mask
+
+        if role not in ("you", "help") or not user_id:
+            raise ValueError("a message needs its account and a role, you or help")
+        mid = uuid.uuid4().hex
+        with self._lock:
+            self._db.execute("INSERT INTO help_messages (id, user_id, at, role, text) VALUES (?, ?, ?, ?, ?)",
+                             (mid, user_id, at or datetime.now(timezone.utc).isoformat(timespec="microseconds"), role, mask(text).text))
+        return mid
+
+    def help_messages(self, user_id: str, limit: int = 200) -> list[dict]:
+        """The person's own chat, oldest first (the newest `limit` messages)."""
+        rows = self._read("SELECT at, role, text FROM help_messages WHERE user_id = ? ORDER BY at DESC, id DESC LIMIT ?", (user_id, limit))
+        return [{"at": r["at"], "role": r["role"], "text": r["text"]} for r in reversed(rows)]
+
+    def help_questions_since(self, user_id: str, since: str) -> int:
+        return self._read("SELECT COUNT(*) AS n FROM help_messages WHERE user_id = ? AND role = 'you' AND at >= ?", (user_id, since))[0]["n"]
+
+    def purge_help_messages(self, older_than: str) -> int:
+        """Delete every message written before `older_than` (an ISO time): the 3-month retention."""
+        with self._lock:
+            n = self._db.execute("SELECT COUNT(*) AS n FROM help_messages WHERE at < ?", (older_than,)).fetchone()["n"]
+            self._db.execute("DELETE FROM help_messages WHERE at < ?", (older_than,))
+        return n
+
+    def clear_help_messages(self, user_id: str) -> int:
+        with self._lock:
+            n = self._db.execute("SELECT COUNT(*) AS n FROM help_messages WHERE user_id = ?", (user_id,)).fetchone()["n"]
+            self._db.execute("DELETE FROM help_messages WHERE user_id = ?", (user_id,))
+        return n
 
     def facts(self, kind: str | None = None) -> list[dict]:
         rows = self._read("SELECT kind, subject, value FROM person_facts" + (" WHERE kind = ?" if kind else "") + " ORDER BY kind, subject", (kind,) if kind else ())

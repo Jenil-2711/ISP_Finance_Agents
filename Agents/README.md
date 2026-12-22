@@ -10,6 +10,8 @@ LoanPilot has five agents. Each one has a folder here for everything about it th
 | 4 | Planner | Picks the best option and proposes it | Built (scripted AI stand-in; live AI not yet connected; refinance cases wait for agent 2) | [planner/](planner/README.md) |
 | 5 | Explainer | Explains the proposal in plain words; code fills every figure from the engine through slots | Built (scripted AI stand-in; live AI not yet connected) | [explainer/](explainer/README.md) |
 
+**LoanPilot Help** (the signed-in help chat) is not an agent but has a folder here too: [loanpilot-help/](loanpilot-help/README.md).
+
 The tools the agents use are also offered through MCP: see [docs/mcp](../docs/mcp/README.md).
 
 The calculation engine (`src/loanpilot/engine/`) does every calculation. No agent does any maths. A person decides.
