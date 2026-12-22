@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 749 tracked files in 172 folders.
+Totals: 750 tracked files in 172 folders.
 
 ## Top level
 
@@ -988,6 +988,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`026-news-search-engine.md`](../project-evolution/026-news-search-engine.md) | 026. The news search engine inside the Refinance Monitor |
 | [`027-expo-material.md`](../project-evolution/027-expo-material.md) | 027. Expo material: slides, one-pager, demo script, Q&A sheet, known bugs |
 | [`028-live-ai-pause-sign-in-tour.md`](../project-evolution/028-live-ai-pause-sign-in-tour.md) | 028. The live AI on the hosted site: pause at the daily limit, the sign-in lock, the demo tour |
+| [`029-news-looking-back-and-memory.md`](../project-evolution/029-news-looking-back-and-memory.md) | 029. The news search engine: an article looking back is not a new move, and it remembers what it read |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 

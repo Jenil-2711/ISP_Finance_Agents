@@ -224,9 +224,12 @@ class NewsEngine:
 
     def _apply(self, c: C.Candidate, recorded: bool, report: CheckReport) -> None:
         if c.target == "repo" and c.delta_pct is not None and not recorded:
-            pub = c.published.date()
-            if any(ch == c.delta_pct and timedelta(0) <= pub - d <= timedelta(days=C.FOLLOW_UP_DAYS) for d, ch in self._data_repo_moves()):
-                report.dropped.append({"url": c.url, "what": f"repo {c.delta_pct}", "why": "this repo move is already in the data; it is not applied twice"})
+            known = C.already_in_data(c.delta_pct, c.published.date(), self._data_repo_moves())
+            if known:  # D-069: one of the data's own moves, or several of them added up ("the cumulative 75 bps increase")
+                first, last = known
+                when = first.isoformat() if first == last else f"{first.isoformat()} to {last.isoformat()}, added up"
+                report.dropped.append({"url": c.url, "what": f"repo {c.delta_pct}",
+                                       "why": f"this repo move is already in the data (the move{'' if first == last else 's'} of {when}); it is not applied twice"})
                 return
         fu = None
         if c.target != "repo" and c.delta_pct is not None:

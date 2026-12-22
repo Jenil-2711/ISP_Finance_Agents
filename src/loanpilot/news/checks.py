@@ -32,6 +32,7 @@ DOWN_WORDS = r"\b(decrease[ds]?|cut[s]?|cutting|reduce[ds]?|reducing|lower(?:ed|
 FOLLOW_UP_DAYS = 15  # the owner's choice: a bank's change of the same size published up to 15 days after a repo move is a follow-up
 SAME_MOVE_DAYS = 7  # the same move from several sources within the 7-day news window is one move
 MAX_CHANGE = Decimal(5)
+KNOWN_MOVE_DAYS = 120  # D-069: a repo change in the news that the data's own moves of the last 120 days already explain is not new
 _BPS = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s?(?:bps|bp|basis\s+points?)\b", re.IGNORECASE)
 
 
@@ -129,6 +130,23 @@ def follow_up(cites_repo_move: bool, delta: Decimal, published: date, repo_moves
     for d, change in sorted(repo_moves, reverse=True):
         if change == delta and timedelta(0) <= published - d <= timedelta(days=FOLLOW_UP_DAYS):
             return d, change
+    return None
+
+
+def already_in_data(delta: Decimal, published: date, data_moves: list[tuple[date, Decimal]]) -> tuple[date, date] | None:
+    """The data's own repo moves that already explain a change in the news, as (first, last) dates, or None (D-069).
+
+    A change is already known if it equals one move, or several moves in a row added up, all taking effect in the KNOWN_MOVE_DAYS
+    before the article. An article looking back ("the MPC raised the repo rate by 25 bps in October", "the cumulative 75 bps increase")
+    otherwise reads as a new move and is applied twice. The cost, accepted by the owner: a genuinely new move of exactly that size inside
+    the window is not applied either."""
+    recent = sorted((d, ch) for d, ch in data_moves if timedelta(0) <= published - d <= timedelta(days=KNOWN_MOVE_DAYS))
+    for i in range(len(recent)):
+        total = Decimal(0)
+        for j in range(i, len(recent)):
+            total += recent[j][1]
+            if total == delta:
+                return recent[i][0], recent[j][0]
     return None
 
 

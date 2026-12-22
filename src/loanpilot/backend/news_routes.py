@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from ..agent import RunLog
 from ..store import KnownPersonalData
 from ..news.engine import NewsEngine
-from ..news.store import NewsStore
+from ..news.store import open_news_store
 
 INTERVAL_MIN = 15
 FAIL_LIMIT = 4  # a source that fails this many checks in a row (one hour) makes the footer say "news check partly paused"
@@ -28,7 +28,7 @@ class ReplayIn(BaseModel):
 
 def add_news(app: FastAPI, *, data: Path, svc, store, orchestrator, start, json_response, mode: str, cap_run: Decimal, cap_day: Decimal, pricing,
              loop: bool, fetcher, client_factory) -> NewsEngine:
-    news_store = NewsStore(data / "loanpilot.db")
+    news_store = open_news_store(data)  # Postgres on the hosted backend, next to the cases (D-069)
     if fetcher is None and client_factory is not None:
         from ..news.fetch import HttpFetcher
 
