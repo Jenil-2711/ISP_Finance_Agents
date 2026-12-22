@@ -18,8 +18,11 @@ import threading
 from .sqlite_store import SCHEMA, SqliteStore
 
 SCHEMA_NAME = "loanpilot"
-TABLES = ("decisions", "baselines", "checkpoints", "cases", "case_extras", "trace", "person_facts", "spend", "ai_requests")
-UPSERT_KEYS = {"case_extras": ("case_id",), "person_facts": ("kind", "subject"), "spend": ("day",), "ai_requests": ("day",)}
+TABLES = ("decisions", "baselines", "checkpoints", "cases", "case_extras", "trace", "person_facts", "spend", "ai_requests",
+          # the news search engine's run state (news/store.py), kept here too so a restart does not read the same articles again (D-069)
+          "news_seen", "news_page_copy", "news_figures", "news_moves", "news_notices", "news_health", "news_state")
+UPSERT_KEYS = {"case_extras": ("case_id",), "person_facts": ("kind", "subject"), "spend": ("day",), "ai_requests": ("day",),
+               "news_seen": ("url",), "news_page_copy": ("source_id",), "news_state": ("key",)}
 _TABLE = re.compile(r"\b(FROM|INTO|UPDATE|EXISTS)\s+(" + "|".join(TABLES) + r")\b")
 _UPSERT = re.compile(r"^\s*INSERT OR REPLACE INTO (\w+) \(([^)]*)\) VALUES \(([^)]*)\)\s*$", re.S)
 
@@ -64,8 +67,14 @@ class _Cursor:
         return None if r is None else _Row(r, self._names())
 
     def fetchall(self):
+        if self._cur.description is None:  # INSERT, UPDATE, DELETE: no rows, as sqlite3 answers
+            return []
         names = self._names()
         return [_Row(r, names) for r in self._cur.fetchall()]
+
+    @property
+    def rowcount(self) -> int:
+        return self._cur.rowcount
 
 
 class PgConnection:

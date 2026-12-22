@@ -200,7 +200,7 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [ ] Gates G6 and G7: every screen on the live model; the demo end to end in 8 minutes or less
 
 - [x] The hosted site on the live AI: a case pauses at the daily limit and carries on by itself from its checkpoint (D-066), cases kept in Supabase's Postgres, the sign-in lock on the backend (D-067), the Demo tour button (D-068): done 21 Dec ([028](../project-evolution/028-live-ai-pause-sign-in-tour.md))
-- [ ] Put `GEMINI_API_KEY` and `LOANPILOT_DATABASE_URL` in Render's dashboard, then one live case on the hosted site
+- [x] Put `GEMINI_API_KEY` and `LOANPILOT_DATABASE_URL` in Render's dashboard, then one live case on the hosted site: done 22 Dec (the Demo tour's case reached approval on Gemini, saved in Supabase)
 - [ ] Re-record the "Try it" runs on the live AI
 
 ## Tue 22 Dec: buffer, close, freeze (hard deadline 18:00)
@@ -237,7 +237,7 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [ ] 4.6 Recorded live-model checks on the 8 demo cases
 
 ## News search engine (Refinance Monitor, D-062)
-- [ ] One live check against the real sites (`POST /api/news/check` with the Gemini key set)
+- [x] One live check against the real sites: done on the hosted backend on 22 Dec. It found a real problem, an article looking back at old moves read as new ones; fixed (D-069, [029](../project-evolution/029-news-looking-back-and-memory.md))
 - [ ] Watch Gemini's free limit: the news check and the cases share the 500 requests a day
 - [x] The SBI-after-RBI double count: fixed by widening the follow-up rule (D-065); one case and one banner per loan
 - [x] The four choices the plan left open: confirmed as they are (D-065)

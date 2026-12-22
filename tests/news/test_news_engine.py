@@ -1,5 +1,6 @@
 """The news search engine (the Refinance Monitor's brain): code filters, code checks, the engine's market move, the recorded replay and the backend."""
 
+import os
 import time
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -15,7 +16,7 @@ from loanpilot.news import checks as C
 from loanpilot.news.engine import NewsEngine, load_recorded, recorded_readings
 from loanpilot.news.fetch import Article, FetchError, Source, new_blocks, page_blocks, parse_feed
 from loanpilot.news.read import Blocked, Reading, Unreadable, read_article
-from loanpilot.news.store import NewsStore
+from loanpilot.news.store import NewsStore, PgNewsStore, open_news_store
 from loanpilot.service import LoanPilotService
 from loanpilot.store import KnownPersonalData
 
@@ -213,7 +214,7 @@ class FakeFetcher:
         return page
 
 
-def make_engine(tmp_path, svc, fetcher, client_factory, sources):
+def make_engine(tmp_path, svc, fetcher, client_factory, sources, news_store=None):
     from loanpilot.workflow.orchestrator import Orchestrator
     from loanpilot.workflow.sqlite_store import SqliteStore
     from loanpilot.backend.demo_model import DemoModel
@@ -222,7 +223,7 @@ def make_engine(tmp_path, svc, fetcher, client_factory, sources):
     log = RunLog(tmp_path / "run.jsonl", KnownPersonalData())
     orch = Orchestrator(svc, cases, lambda: DemoModel(svc), log, cap_per_run=Decimal(2), cap_per_day=Decimal(20))
     started = []
-    eng = NewsEngine(svc, orch, cases, NewsStore(tmp_path / "db.sqlite"), log, fetcher=fetcher, client_factory=client_factory,
+    eng = NewsEngine(svc, orch, cases, news_store or NewsStore(tmp_path / "db.sqlite"), log, fetcher=fetcher, client_factory=client_factory,
                      start_case=lambda cid: (started.append(cid), orch.run(cid)), cap_per_run=Decimal(2), cap_per_day=Decimal(20), sources=sources)
     return eng, cases, started
 
@@ -292,3 +293,138 @@ def test_the_backend_pauses_without_ai_refuses_injected_moves_and_replays(tmp_pa
     notices = client.get("/api/news/notices").json()["notices"]
     assert notices and client.post(f"/api/news/notices/{notices[0]['notice_id']}/dismiss").status_code == 200
     assert len(client.get("/api/news/notices").json()["notices"]) == len(notices) - 1
+
+
+# ---------------------------------------------------------------- an article looking back is not a new move (D-069, found live on 22 Dec 2026)
+DATA_MOVES = [(date(2026, 10, 7), Decimal("0.25")), (date(2026, 12, 4), Decimal("0.50"))]  # the frozen data's last two repo moves
+MINUTES_URL = "https://example.test/mpc-minutes"
+MINUTES = ("<p>RBI MPC minutes: Broadening price pressures underpinned 50 bps hike.</p>"
+           "<p>The MPC raised the repo rate by 25 bps in October, the first increase in the current tightening cycle.</p>"
+           "<p>At the same time, she said the impact of the cumulative 75 bps increase in the policy repo rate needed to be assessed.</p>")
+MINUTES_FEED = f"""<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>
+<item><title>RBI MPC minutes: Broadening price pressures underpinned 50 bps hike</title><link>{MINUTES_URL}</link>
+<description>The minutes of the repo rate decision</description><pubDate>Fri, 18 Dec 2026 14:46:01 GMT</pubDate></item></channel></rss>"""
+MINUTES_READINGS = [
+    {"target": "repo", "number_kind": "change", "value_pct": 0.25, "direction": "up", "cites_repo_move": False,
+     "quote": "The MPC raised the repo rate by 25 bps in October, the first increase in the current tightening cycle."},
+    {"target": "repo", "number_kind": "change", "value_pct": 0.75, "direction": "up", "cites_repo_move": False,
+     "quote": "At the same time, she said the impact of the cumulative 75 bps increase in the policy repo rate needed to be assessed."},
+]
+
+
+@pytest.mark.parametrize("delta, published, known", [
+    ("0.25", date(2026, 12, 18), (date(2026, 10, 7), date(2026, 10, 7))),  # the October move, told again in December
+    ("0.50", date(2026, 12, 18), (date(2026, 12, 4), date(2026, 12, 4))),  # the December move
+    ("0.75", date(2026, 12, 18), (date(2026, 10, 7), date(2026, 12, 4))),  # "the cumulative 75 bps increase": the two added up
+    ("-0.25", date(2026, 12, 18), None),  # a cut after two rises is new
+    ("0.35", date(2026, 12, 18), None),  # no move or run of moves adds up to it
+    ("0.25", date(2027, 2, 10), None),  # October is more than 120 days back by then: a new 25 bps rise is applied
+    ("0.75", date(2026, 10, 1), None),  # an article before the moves cannot be about them
+])
+def test_a_change_the_datas_own_moves_explain_is_already_known(delta, published, known):
+    assert C.already_in_data(Decimal(delta), published, DATA_MOVES) == known
+
+
+def minutes_engine(tmp_path, svc, news_store=None):
+    src = [Source("bs", "Business Standard, finance", 2, "rss", "https://example.test/bs-feed")]
+    fetcher = FakeFetcher({"https://example.test/bs-feed": MINUTES_FEED, MINUTES_URL: MINUTES})
+    client = FakeClient([tool_answer(MINUTES_READINGS)])
+    return make_engine(tmp_path, svc, fetcher, lambda: client, src, news_store), client
+
+
+def check_minutes_are_not_applied(eng, cases, started, client):
+    report = eng.check(NOW)
+    assert report.articles_new == 1 and len(client.calls) == 1  # the article was read once
+    assert report.moves == [] and started == [] and cases.case_ids() == [] and eng.store.notices() == []
+    why = sorted(d["why"] for d in report.dropped if d["url"] == MINUTES_URL)
+    assert why == ["this repo move is already in the data (the move of 2026-10-07); it is not applied twice",
+                   "this repo move is already in the data (the moves of 2026-10-07 to 2026-12-04, added up); it is not applied twice"]
+    assert eng.check(NOW).articles_new == 0  # read once only: the store remembers it
+
+
+def test_an_article_looking_back_at_old_moves_opens_no_case_and_no_banner(tmp_path, svc):
+    (eng, cases, started), client = minutes_engine(tmp_path, svc)
+    check_minutes_are_not_applied(eng, cases, started, client)
+
+
+# ---------------------------------------------------------------- the news store on Postgres (the hosted backend, D-069)
+PG = os.environ.get("LOANPILOT_TEST_DATABASE_URL")
+needs_pg = pytest.mark.skipif(not PG, reason="no test Postgres (LOANPILOT_TEST_DATABASE_URL is not set)")
+
+
+def fresh_pg_news_store():
+    import psycopg
+
+    with psycopg.connect(PG, autocommit=True) as c:
+        c.execute("DROP SCHEMA IF EXISTS loanpilot CASCADE")
+    return PgNewsStore(PG)
+
+
+def test_without_a_database_the_news_store_is_the_apps_sqlite_file(tmp_path, monkeypatch):
+    monkeypatch.delenv("LOANPILOT_DATABASE_URL", raising=False)
+    s = open_news_store(tmp_path)
+    assert type(s) is NewsStore and s.path == tmp_path / "loanpilot.db"
+
+
+def every_store_promise(s):
+    when = datetime(2026, 12, 18, 14, 46, tzinfo=timezone.utc)
+    assert not s.seen("https://x.test/1")
+    s.mark_seen("https://x.test/1", "bs", "numbers found")
+    s.mark_seen("https://x.test/1", "bs", "no clear number")  # read again: the outcome is replaced, not added
+    assert s.seen("https://x.test/1") and [o["outcome"] for o in s.outcomes()] == ["no clear number"]
+    s.save_page_copy("page", ["a", "b"]); s.save_page_copy("page", ["c"])
+    assert s.page_copy("page") == ["c"] and s.page_copy("other") is None
+    s.save_figure("sbi", "home", Decimal("7.50"), when, "https://x.test/2", False)
+    assert s.previous_figure("sbi", "home", when + timedelta(days=1), False) == Decimal("7.50")
+    assert s.previous_figure("sbi", "home", when, False) is None
+    move = {"target": "repo", "delta_pct": Decimal("0.25"), "published": when.isoformat(), "tier": 1, "source_id": "rbi", "url": "https://x.test/3", "quote": "q"}
+    mid = s.save_move(move, False)
+    got = s.moves_since(when - timedelta(days=1), False)
+    assert [m["move_id"] for m in got] == [mid] and got[0]["delta_pct"] == "0.25" and s.moves_since(when - timedelta(days=1), True) == []
+    nid = s.add_notice({"borrower_id": "B0001", "loan_id": "LN00001", "case_id": "CASE-0001", "message": "m"}, False)
+    s.add_notice({"borrower_id": "B0002", "loan_id": "LN00002", "case_id": None, "message": "m"}, True)
+    assert [n["notice_id"] for n in s.notices("B0001")] == [nid] and len(s.notices()) == 2
+    assert s.dismiss(nid) and not s.dismiss(nid + "x")
+    assert s.notices("B0001") == [] and len(s.notices("B0001", include_dismissed=True)) == 1
+    s.source_failed("down", "ConnectError"); assert s.source_failed("down", "ConnectError") == 2
+    s.source_ok("down"); s.source_ok("up")
+    assert {h["source_id"]: h["failures_in_a_row"] for h in s.health()} == {"down": 0, "up": 0}
+    s.set_state("last_check", "a"); s.set_state("last_check", {"b": 1})
+    assert s.state("last_check") == {"b": 1} and s.state("missing", 7) == 7
+    s.clear_recorded()  # forgets only what a replay of the recorded news left
+    assert len(s.notices(include_dismissed=True)) == 1 and s.moves_since(when - timedelta(days=1), False)
+
+
+def test_the_sqlite_news_store_keeps_every_promise(tmp_path):
+    every_store_promise(NewsStore(tmp_path / "db.sqlite"))
+
+
+@needs_pg
+def test_the_postgres_news_store_keeps_every_promise_and_survives_a_restart():
+    s = fresh_pg_news_store()
+    every_store_promise(s)
+    again = PgNewsStore(PG)  # a restart: a new connection, nothing forgotten
+    assert again.seen("https://x.test/1") and again.state("last_check") == {"b": 1}
+    import psycopg
+
+    with psycopg.connect(PG, autocommit=True) as c:  # in the private schema, never in public (the website's key reaches public)
+        names = {r[0] for r in c.execute("select table_name from information_schema.tables where table_schema = 'loanpilot'")}
+        public = {r[0] for r in c.execute("select table_name from information_schema.tables where table_schema = 'public'")}
+    assert {"news_seen", "news_moves", "news_notices", "news_state"} <= names and not public & names
+
+
+@needs_pg
+def test_on_postgres_the_article_looking_back_is_dropped_and_not_read_again_after_a_restart(tmp_path, svc):
+    (eng, cases, started), client = minutes_engine(tmp_path, svc, fresh_pg_news_store())
+    check_minutes_are_not_applied(eng, cases, started, client)
+    (eng2, _, _), client2 = minutes_engine(tmp_path / "after-restart", svc, PgNewsStore(PG))
+    assert eng2.check(NOW).articles_new == 0 and client2.calls == []  # the AI is not asked again
+
+
+@needs_pg
+def test_on_postgres_the_recorded_replay_runs_the_whole_pipeline(tmp_path, svc):
+    eng, cases, started = make_engine(tmp_path, svc, None, None, [], fresh_pg_news_store())
+    report = eng.replay(include_planted=True)
+    assert {m["target"]: Decimal(str(m["delta_pct"])) for m in report.moves} == {"repo": Decimal("0.25"), "home": Decimal("0.25")}
+    assert report.notices and len(eng.store.notices()) == len(report.notices) == len(started)
+    assert eng.replay().notices  # it can be shown again

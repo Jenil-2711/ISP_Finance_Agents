@@ -1,10 +1,13 @@
 """The news engine's run state, in the app's SQLite file (separate tables): seen URLs, the last copy of each page, each source's
-published figures, the moves applied, the notices and each source's health.
+published figures, the moves applied, the notices and each source's health. On the hosted backend (LOANPILOT_DATABASE_URL set) the same
+tables are kept in Postgres, next to the cases (`PgNewsStore`, D-069): its disk is wiped at every restart, and a news engine that forgot
+what it had read would read the same articles again, open the same cases again and spend the AI's requests again.
 
 This is run state, which the tool registry allows (D-041): nothing here changes the frozen data or the world.
 """
 
 import json
+import os
 import sqlite3
 import threading
 import uuid
@@ -57,7 +60,7 @@ class NewsStore:
         return bool(self._run("SELECT 1 FROM news_seen WHERE url = ?", (url,)))
 
     def mark_seen(self, url: str, source_id: str, outcome: str, recorded: bool = False) -> None:
-        self._run("INSERT OR REPLACE INTO news_seen VALUES (?, ?, ?, ?, ?)", (url, source_id, _iso(now_utc()), outcome, int(recorded)))
+        self._run("INSERT OR REPLACE INTO news_seen (url, source_id, seen_at, outcome, recorded) VALUES (?, ?, ?, ?, ?)", (url, source_id, _iso(now_utc()), outcome, int(recorded)))
 
     def outcomes(self, limit: int = 50) -> list[dict]:
         return [dict(r) for r in self._run("SELECT * FROM news_seen ORDER BY seen_at DESC LIMIT ?", (limit,))]
@@ -68,7 +71,7 @@ class NewsStore:
         return json.loads(rows[0]["blocks"]) if rows else None
 
     def save_page_copy(self, source_id: str, blocks: list[str]) -> None:
-        self._run("INSERT OR REPLACE INTO news_page_copy VALUES (?, ?, ?)", (source_id, json.dumps(blocks), _iso(now_utc())))
+        self._run("INSERT OR REPLACE INTO news_page_copy (source_id, blocks, saved_at) VALUES (?, ?, ?)", (source_id, json.dumps(blocks), _iso(now_utc())))
 
     # ---------------------------------------------------------------- published figures (for an absolute rate)
     def previous_figure(self, source_id: str, target: str, before: datetime, recorded: bool) -> Decimal | None:
@@ -126,7 +129,7 @@ class NewsStore:
 
     def source_failed(self, source_id: str, error: str) -> int:
         t = _iso(now_utc())
-        self._run("INSERT INTO news_health VALUES (?, 1, ?, NULL, ?) ON CONFLICT(source_id) DO UPDATE SET failures_in_a_row = failures_in_a_row + 1, last_error = ?, last_try = ?",
+        self._run("INSERT INTO news_health VALUES (?, 1, ?, NULL, ?) ON CONFLICT(source_id) DO UPDATE SET failures_in_a_row = news_health.failures_in_a_row + 1, last_error = ?, last_try = ?",
                   (source_id, error, t, error, t))
         return self._run("SELECT failures_in_a_row FROM news_health WHERE source_id = ?", (source_id,))[0]["failures_in_a_row"]
 
@@ -135,8 +138,35 @@ class NewsStore:
 
     # ---------------------------------------------------------------- small state
     def set_state(self, key: str, value) -> None:
-        self._run("INSERT OR REPLACE INTO news_state VALUES (?, ?)", (key, json.dumps(value, default=str)))
+        self._run("INSERT OR REPLACE INTO news_state (key, value) VALUES (?, ?)", (key, json.dumps(value, default=str)))
 
     def state(self, key: str, default=None):
         rows = self._run("SELECT value FROM news_state WHERE key = ?", (key,))
         return json.loads(rows[0]["value"]) if rows else default
+
+
+class PgNewsStore(NewsStore):
+    """NewsStore's methods, on the Postgres database the cases use (Supabase on the hosted backend), in the private `loanpilot` schema."""
+
+    def __init__(self, url: str):  # noqa: D107 - no call to NewsStore.__init__: there is no file to open
+        from ..workflow.postgres_store import PgConnection
+
+        self.path = "postgres"
+        self._lock = threading.Lock()
+        self._db = PgConnection(url)
+        with self._lock:
+            self._db.executescript(SCHEMA)
+
+    def _run(self, sql: str, args: tuple = ()) -> list:
+        with self._lock:
+            return self._db.execute(sql, args).fetchall()
+
+    def dismiss(self, notice_id: str) -> bool:
+        with self._lock:
+            return self._db.execute("UPDATE news_notices SET dismissed = 1 WHERE notice_id = ?", (notice_id,)).rowcount == 1
+
+
+def open_news_store(data_dir: str | Path, url: str | None = None) -> NewsStore:
+    """Postgres when a database is configured (LOANPILOT_DATABASE_URL, as for the cases: `open_store`), else the app's SQLite file."""
+    url = url if url is not None else os.environ.get("LOANPILOT_DATABASE_URL")
+    return PgNewsStore(url) if url else NewsStore(Path(data_dir) / "loanpilot.db")
