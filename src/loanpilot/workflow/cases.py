@@ -6,6 +6,8 @@ skip them:
 
     new -> analysing -> waiting_for_approval -> approved | changed | rejected
     any step can go to handed_over (a person takes over); handed_over -> analysing resumes it.
+    analysing -> paused when the live AI's requests for today are used up (D-066); paused -> analysing continues it from its checkpoint
+    when the limit resets (the system does this by itself), and a paused case can still be handed to a person.
 
   * only a person can approve, change or reject; an agent's attempt is refused;
   * a proposal whose numbers did not pass the number check can never be approved;
@@ -17,15 +19,16 @@ skip them:
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-NEW, ANALYSING, WAITING, APPROVED, CHANGED, REJECTED, HANDED_OVER, FAILED = (
-    "new", "analysing", "waiting_for_approval", "approved", "changed", "rejected", "handed_over", "failed")
+NEW, ANALYSING, WAITING, APPROVED, CHANGED, REJECTED, HANDED_OVER, FAILED, PAUSED = (
+    "new", "analysing", "waiting_for_approval", "approved", "changed", "rejected", "handed_over", "failed", "paused")
 TERMINAL = (APPROVED, CHANGED, REJECTED, FAILED)
 
 TRANSITIONS: dict[str, tuple[str, ...]] = {
     NEW: (ANALYSING, HANDED_OVER),
-    ANALYSING: (WAITING, HANDED_OVER, FAILED),
+    ANALYSING: (WAITING, HANDED_OVER, FAILED, PAUSED),
     WAITING: (APPROVED, CHANGED, REJECTED, HANDED_OVER),
     HANDED_OVER: (ANALYSING,),
+    PAUSED: (ANALYSING, HANDED_OVER),
     APPROVED: (), CHANGED: (), REJECTED: (), FAILED: (),
 }
 EVENT_TYPES = ("rate_change", "income_change", "bonus", "new_offer", "letter_uploaded", "borrower_question")
@@ -127,6 +130,19 @@ class Case:
         if self.state != HANDED_OVER:
             raise CaseError("only a handed-over case can be resumed")
         self._go(ANALYSING, by, "resumed from checkpoint " + (self.checkpoint_id or "(none)"))
+
+    def pause(self, reason: str, checkpoint_id: str, by: str = "system") -> None:
+        """The live AI's requests for today are used up: stop here, with the work so far in a checkpoint, until the limit resets (D-066)."""
+        if not reason.strip() or not checkpoint_id:
+            raise CaseError("a pause must say why and name its checkpoint")
+        self._go(PAUSED, by, reason)
+        self.checkpoint_id = checkpoint_id
+
+    def continue_paused(self, by: str = "system") -> None:
+        """The limit has reset: go on from the checkpoint (the steps already done are not done again)."""
+        if self.state != PAUSED:
+            raise CaseError("only a paused case can be continued")
+        self._go(ANALYSING, by, "continued from checkpoint " + (self.checkpoint_id or "(none)") + " after the AI's daily limit reset")
 
     def fail(self, reason: str, by: str = "system") -> None:
         self._go(FAILED, by, reason)

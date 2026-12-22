@@ -134,6 +134,7 @@
       if (env.token() !== t0) return;
       const l = d.loan, s = l.status, owner = l.borrower_id;
       if (Shell.state.borrower !== owner) Shell.setBorrower(owner);
+      Shell.setLoan(id);  /* again: a new borrower forgets the loan */
       Shell.update({ active: 'loan', borrower: owner, loan: id });
       const base = d.baseline;
       show(`<a class="back" href="#/portfolio/${F.esc(owner)}">← Borrower ${F.esc(owner)}</a>
@@ -199,6 +200,7 @@
       if (env.token() !== t0) return;
       const l = d.loan, a = r.allowed, c = r.contract, owner = l.borrower_id;
       if (Shell.state.borrower !== owner) Shell.setBorrower(owner);
+      Shell.setLoan(id);  /* again: a new borrower forgets the loan */
       Shell.update({ active: 'rules', borrower: owner, loan: id });
       const lock = (months) => (String(months) === '0' ? 'none' : `${months} months`);
       const status = (st) => `<span class="chip ${st === 'verified' ? 'ok' : 'warn'}">${F.esc(st)}</span>`;

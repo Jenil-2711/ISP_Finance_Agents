@@ -3,7 +3,7 @@
 It has the same methods as `store.Store` (record_decision, save_baseline, save_checkpoint and their readers), so
 every agent's hand-over saves a checkpoint here without any change. It adds what the orchestrator and the backend need:
 cases, the live trace of each case, the extra figures behind a proposal, the values only the person can give, and the
-day's spending.
+day's spending, and the day's count of requests to a free AI (its daily limit).
 
 The rules of `store.py` are kept:
   * decisions, baselines and checkpoints are never edited: a new row is added instead (the table has no update path);
@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS case_extras (case_id TEXT PRIMARY KEY, record TEXT NO
 CREATE TABLE IF NOT EXISTS trace       (case_id TEXT NOT NULL, seq INTEGER NOT NULL, at TEXT NOT NULL, event TEXT NOT NULL, PRIMARY KEY (case_id, seq));
 CREATE TABLE IF NOT EXISTS person_facts(kind TEXT NOT NULL, subject TEXT NOT NULL, saved_at TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (kind, subject));
 CREATE TABLE IF NOT EXISTS spend       (day TEXT PRIMARY KEY, amount TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ai_requests (day TEXT PRIMARY KEY, requests INTEGER NOT NULL);
 """
 
 
@@ -249,3 +250,25 @@ class SqliteStore:
     def set_spent_today(self, amount: Decimal, today: date | None = None) -> None:
         with self._lock:
             self._db.execute("INSERT OR REPLACE INTO spend (day, amount) VALUES (?, ?)", ((today or date.today()).isoformat(), str(amount)))
+
+    # ---------------------------------------------------------------- the day's requests to a free AI (its daily limit; gemini.DailyCounter)
+    def ai_requests(self, day: str) -> int:
+        rows = self._read("SELECT requests FROM ai_requests WHERE day = ?", (day,))
+        return int(rows[0]["requests"]) if rows else 0
+
+    def set_ai_requests(self, day: str, requests: int) -> None:
+        with self._lock:
+            self._db.execute("INSERT OR REPLACE INTO ai_requests (day, requests) VALUES (?, ?)", (day, int(requests)))
+
+
+def open_store(data_dir: str | Path, url: str | None = None) -> "SqliteStore":
+    """The store the app uses: Postgres when a database is configured (LOANPILOT_DATABASE_URL; the hosted backend, whose disk is wiped at every
+    restart), else the SQLite file in the data folder (a laptop, the tests)."""
+    import os
+
+    url = url if url is not None else os.environ.get("LOANPILOT_DATABASE_URL")
+    if url:
+        from .postgres_store import PostgresStore
+
+        return PostgresStore(url)
+    return SqliteStore(Path(data_dir) / "loanpilot.db")

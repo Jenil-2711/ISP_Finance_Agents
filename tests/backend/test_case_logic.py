@@ -197,8 +197,10 @@ def test_a_long_engine_result_is_cut_only_when_very_long_and_says_so():
 
 
 def test_the_state_words_cover_every_state_a_case_can_be_in():
-    states = ["new", "analysing", "waiting_for_approval", "approved", "changed", "rejected", "handed_over", "failed"]
+    from loanpilot.workflow.cases import TRANSITIONS
+
+    states = list(TRANSITIONS)  # every state the case machine knows, so a new one cannot be missed on the screens
     words = call("L.STATE_TEXT")
     assert set(words) == set(states) and all(words[s] for s in states)
     tones = call("L.STATE_TONE")
-    assert tones["approved"] == "ok" and tones["rejected"] == "bad" and tones["handed_over"] == "warn"
+    assert tones["approved"] == "ok" and tones["rejected"] == "bad" and tones["handed_over"] == "warn" and tones["paused"] == "warn"

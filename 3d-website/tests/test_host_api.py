@@ -13,8 +13,14 @@ HERE = Path(__file__).resolve().parents[1]
 VERCEL = "https://loanpilot-example.vercel.app"
 
 
-def hosted(monkeypatch, tmp_path, origins=None):
+def hosted(monkeypatch, tmp_path, origins=None, locked=False):
     monkeypatch.setenv("LOANPILOT_DATA_DIR", str(tmp_path / "data"))
+    if locked:
+        monkeypatch.setenv("LOANPILOT_SUPABASE_URL", "https://login.example.supabase.co/")
+        monkeypatch.setenv("LOANPILOT_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test")
+    else:
+        monkeypatch.delenv("LOANPILOT_SUPABASE_URL", raising=False)
+        monkeypatch.delenv("LOANPILOT_SUPABASE_PUBLISHABLE_KEY", raising=False)
     monkeypatch.setenv("LOANPILOT_PROVIDER", "demo")
     if origins is None:
         monkeypatch.delenv("LOANPILOT_ALLOWED_ORIGINS", raising=False)
@@ -59,3 +65,103 @@ def test_a_case_runs_and_its_live_trace_streams_cross_origin(monkeypatch, tmp_pa
         assert s.headers["access-control-allow-origin"] == VERCEL
         body = "".join(s.iter_text())
     assert "event: end" in body
+
+
+# ---- the sign-in lock: what uses the AI needs a signed-in person ----
+
+def a_case(c):
+    borrower = c.get("/api/borrowers?demo_only=true").json()["borrowers"][0]["borrower_id"]
+    loan = c.get(f"/api/borrowers/{borrower}").json()["loans"][0]["loan_id"]
+    return {"event_type": "bonus", "borrower_id": borrower, "loan_id": loan, "detail": {"amount": "100000"}}
+
+
+def test_without_the_login_settings_there_is_no_lock(monkeypatch, tmp_path):
+    c = hosted(monkeypatch, tmp_path)
+    assert c.post("/api/events", json=a_case(c)).status_code == 202
+
+
+def test_with_the_lock_a_post_without_a_login_is_refused_and_the_page_can_read_why(monkeypatch, tmp_path):
+    c = hosted(monkeypatch, tmp_path, origins=VERCEL, locked=True)
+    host_api = sys.modules["host_api"]
+    asked = []
+    monkeypatch.setattr(host_api, "check_token", lambda t: asked.append(t) or "user-1")
+    r = c.post("/api/events", json=a_case(c), headers={"Origin": VERCEL})
+    assert r.status_code == 401 and r.json()["detail"] == host_api.NEED
+    assert r.headers["access-control-allow-origin"] == VERCEL
+    r = c.post("/api/events", json=a_case(c), headers={"Origin": VERCEL, "Authorization": "Basic abc"})
+    assert r.status_code == 401 and r.json()["detail"] == host_api.NEED
+    assert asked == []  # nothing to check, Supabase is not asked
+    assert c.get("/api/cases").status_code == 200 and c.get("/api/cases").json()["cases"] == []  # and no case was started
+
+
+def test_with_the_lock_a_checked_login_gets_through_and_the_trace_streams(monkeypatch, tmp_path):
+    c = hosted(monkeypatch, tmp_path, origins=VERCEL, locked=True)
+    host_api = sys.modules["host_api"]
+    asked = []
+    monkeypatch.setattr(host_api, "check_token", lambda t: asked.append(t) or "user-1")
+    r = c.post("/api/events", json=a_case(c), headers={"Origin": VERCEL, "Authorization": "Bearer good-token"})
+    assert r.status_code == 202, r.text
+    assert asked == ["good-token"]
+    with c.stream("GET", r.json()["stream"], headers={"Origin": VERCEL}) as s:  # reading stays open: no login needed
+        assert "event: end" in "".join(s.iter_text())
+
+
+def test_with_the_lock_an_expired_login_is_refused(monkeypatch, tmp_path):
+    c = hosted(monkeypatch, tmp_path, locked=True)
+    host_api = sys.modules["host_api"]
+    monkeypatch.setattr(host_api, "check_token", lambda t: None)
+    r = c.post("/api/events", json=a_case(c), headers={"Authorization": "Bearer old"})
+    assert r.status_code == 401 and r.json()["detail"] == host_api.EXPIRED
+
+
+def test_with_the_lock_a_login_service_that_does_not_answer_lets_nothing_through(monkeypatch, tmp_path):
+    c = hosted(monkeypatch, tmp_path, locked=True)
+    host_api = sys.modules["host_api"]
+
+    def down(token):
+        raise RuntimeError("connection refused")
+    monkeypatch.setattr(host_api, "check_token", down)
+    r = c.post("/api/events", json=a_case(c), headers={"Authorization": "Bearer t"})
+    assert r.status_code == 503 and r.json()["detail"] == host_api.UNREACHABLE
+    assert c.get("/api/cases").json()["cases"] == []
+
+
+def test_with_the_lock_reading_and_the_preflight_stay_open(monkeypatch, tmp_path):
+    c = hosted(monkeypatch, tmp_path, origins=VERCEL, locked=True)
+    assert c.get("/api/health").status_code == 200
+    assert c.get("/").status_code == 200
+    r = c.options("/api/events", headers={"Origin": VERCEL, "Access-Control-Request-Method": "POST",
+                                           "Access-Control-Request-Headers": "content-type,authorization"})
+    assert r.status_code == 200 and "authorization" in r.headers["access-control-allow-headers"].lower()
+
+
+class FakeResponse:
+    def __init__(self, status, body=None):
+        self.status_code, self._body = status, body
+
+    def json(self):
+        return self._body
+
+
+def test_check_token_asks_supabase_once_and_remembers_only_a_hash(monkeypatch, tmp_path):
+    hosted(monkeypatch, tmp_path, locked=True)
+    host_api = sys.modules["host_api"]
+    import httpx
+    calls = []
+
+    def fake_get(url, headers, timeout):
+        calls.append((url, headers))
+        return {"good": FakeResponse(200, {"id": "user-1"}), "bad": FakeResponse(401, {}),
+                "down": FakeResponse(500, {})}[headers["Authorization"][7:]]
+    monkeypatch.setattr(httpx, "get", fake_get)
+    assert host_api.check_token("good") == "user-1"
+    assert host_api.check_token("good") == "user-1"
+    assert len(calls) == 1
+    assert calls[0] == ("https://login.example.supabase.co/auth/v1/user", {"apikey": "sb_publishable_test", "Authorization": "Bearer good"})
+    assert "good" not in host_api._seen  # the token itself is never kept
+    assert host_api.check_token("bad") is None
+    try:
+        host_api.check_token("down")
+        raise AssertionError("a 500 must not count as a valid or an invalid login")
+    except RuntimeError:
+        pass

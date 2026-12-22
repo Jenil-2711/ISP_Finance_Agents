@@ -36,6 +36,7 @@
     <button type="submit" class="go sec" style="min-height:36px;padding:6px 14px">Go</button>
     <span class="err" id="lp-err" role="alert"></span>
   </form>
+  <button type="button" class="tour-btn" id="tourBtn" hidden>Demo tour</button>
   <span class="user" id="user"></span>
   <button id="menuBtn" class="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Open menu">
     <span class="menu-label">Menu</span>
@@ -70,6 +71,7 @@
       <a href="#/how">How it works</a>
       <a href="#/trust">Trust</a>
       <a href="#/team">Team</a>
+      <button type="button" class="tour-link" id="mtour" hidden>Demo tour</button>
     </nav>
     <div class="phone-only">
       <nav class="small-links" id="mnav" aria-label="This borrower"></nav>
@@ -126,5 +128,6 @@
 <script src="js/views/team.js"></script>
 <script type="module" src="js/three/scene.js"></script>
 <script src="js/router.js"></script>
+<script src="js/tour.js"></script>
 </body>
 </html>

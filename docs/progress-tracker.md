@@ -199,6 +199,10 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [ ] Recorded-run mode: build it, or write down that the demo model (and the recorded news) is the offline fallback
 - [ ] Gates G6 and G7: every screen on the live model; the demo end to end in 8 minutes or less
 
+- [x] The hosted site on the live AI: a case pauses at the daily limit and carries on by itself from its checkpoint (D-066), cases kept in Supabase's Postgres, the sign-in lock on the backend (D-067), the Demo tour button (D-068): done 21 Dec ([028](../project-evolution/028-live-ai-pause-sign-in-tour.md))
+- [ ] Put `GEMINI_API_KEY` and `LOANPILOT_DATABASE_URL` in Render's dashboard, then one live case on the hosted site
+- [ ] Re-record the "Try it" runs on the live AI
+
 ## Tue 22 Dec: buffer, close, freeze (hard deadline 18:00)
 - [x] `test_a_scanned_pdf_with_nothing_to_read_hands_over_asking_for_a_clearer_scan` skips when the OCR engine is not installed: done 20 Dec (full suite green: 1,359 passed, 12 skipped)
 - [ ] Security review, prompt-injection review, secret scan; masking confirmed everywhere

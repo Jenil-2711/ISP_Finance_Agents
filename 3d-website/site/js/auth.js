@@ -88,6 +88,13 @@
     user = null; emit();
   }
 
+  /* the signed-in person's current access token (supabase-js keeps it fresh), sent with every request that changes something: the hosted
+     backend checks it with Supabase (3d-website/host_api.py). None without a real login (the preview, a laptop). */
+  async function accessToken() {
+    if (!configured || !client) return null;
+    try { const { data } = await client.auth.getSession(); return (data && data.session && data.session.access_token) || null; } catch (e) { return null; }
+  }
+
   function preview() {
     if (configured) return null;  /* never once real login is set up */
     session.set(PREVIEW, '1');
@@ -96,7 +103,7 @@
   }
 
   root.Auth = {
-    configured, init, signIn, signUp, reset, signOut, preview,
+    configured, init, signIn, signUp, reset, signOut, preview, accessToken,
     get user() { return user; },
     get signedIn() { return !!user; },
     label() { return user ? (user.preview ? 'Preview (login not set up)' : (user.name || user.email || '')) : ''; },

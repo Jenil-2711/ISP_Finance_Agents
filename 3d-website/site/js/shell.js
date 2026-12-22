@@ -75,6 +75,7 @@
     const u = root.Auth && root.Auth.user;
     $('user').textContent = u ? (u.preview ? 'Preview' : (u.name || u.email || '')) : '';
     $('signout').textContent = u && u.preview ? 'Leave the preview' : 'Sign out';
+    ['tourBtn', 'mtour'].forEach((id) => { $(id).hidden = !u; });  /* the demo tour, after sign-in only (js/tour.js) */
   }
 
   /* "b0007 " -> "B0007"; anything that is not a borrower id -> null (the old borrowerId) */
@@ -94,7 +95,12 @@
     return true;
   }
 
-  function setBorrower(id) { state.borrower = id; store.set('lp.borrower', id); }
+  /* a different borrower: forget the previous borrower's loan and case, so Loan, Rules and Trace never show someone else's (pages that open a loan
+     or a case set it again after the borrower) */
+  function setBorrower(id) {
+    if (id !== state.borrower) { state.loan = null; store.del('lp.loan'); state.case = null; store.del('lp.case'); }
+    state.borrower = id; store.set('lp.borrower', id);
+  }
   function setLoan(id) { state.loan = id; store.set('lp.loan', id); }
   function setCase(id) { state.case = id; store.set('lp.case', id); }
   function clearCase() { state.case = null; store.del('lp.case'); }
@@ -146,6 +152,7 @@
     $('menu').addEventListener('click', (e) => { if (e.target.closest('a[href]')) setMenu(false); });
     $('signout').addEventListener('click', async () => { setMenu(false); await root.Auth.signOut(); toast('Signed out.'); location.hash = '#/login'; });
     $('netretry').addEventListener('click', () => { if (retryFn) retryFn(); });
+    ['tourBtn', 'mtour'].forEach((id) => $(id).addEventListener('click', () => { setMenu(false); if (root.Tour) root.Tour.start(); }));
     root.API.onReachable((ok) => { if (ok) setOffline(false); });
     root.Auth.onChange(renderUser);
     document.addEventListener('keydown', (e) => {

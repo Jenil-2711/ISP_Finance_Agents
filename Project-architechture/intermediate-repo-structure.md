@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 742 tracked files in 172 folders.
+Totals: 749 tracked files in 172 folders.
 
 ## Top level
 
@@ -200,6 +200,7 @@ Project permissions for Claude Code (protects the frozen data and `.env`).
 | [`router.js`](../3d-website/site/js/router.js) |  |
 | [`shell.js`](../3d-website/site/js/shell.js) |  |
 | [`sphere.js`](../3d-website/site/js/sphere.js) |  |
+| [`tour.js`](../3d-website/site/js/tour.js) |  |
 
 ### `3d-website/site/js/screens/`
 
@@ -246,6 +247,7 @@ Project permissions for Claude Code (protects the frozen data and `.env`).
 | [`check_site.js`](../3d-website/tests/check_site.js) | The every-button check of the new 3D website (3d-website/notes/05-site-structure-final.md, section 9), in a real browser against the real backend. |
 | [`devserver.py`](../3d-website/tests/devserver.py) | Local test server for the new 3D website: the real LoanPilot backend (unchanged) plus the new site's files. |
 | [`devserver_fix.py`](../3d-website/tests/devserver_fix.py) | The new site on the odd-case server: the real app with the rigged model of scripts/serve_fixtures.py (B0002 wrong verdict, B0003 Planner down once, |
+| [`devserver_limit.py`](../3d-website/tests/devserver_limit.py) | The new site on a server whose AI has a tiny daily limit (D-066): the real app, with the demo model behind the stand-in free tier of |
 | [`placeholder_config.py`](../3d-website/tests/placeholder_config.py) | The test servers give out js/config.js with the Supabase values set back to PASTE-HERE. |
 | [`run_check.sh`](../3d-website/tests/run_check.sh) | !/usr/bin/env bash |
 | [`test_contract.py`](../3d-website/tests/test_contract.py) | The new website calls exactly the API the old prototype calls, and every call exists in the backend. |
@@ -985,6 +987,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`025-scanned-letters-ocr.md`](../project-evolution/025-scanned-letters-ocr.md) | 025. Scanned letters read by OCR (ticket 08) |
 | [`026-news-search-engine.md`](../project-evolution/026-news-search-engine.md) | 026. The news search engine inside the Refinance Monitor |
 | [`027-expo-material.md`](../project-evolution/027-expo-material.md) | 027. Expo material: slides, one-pager, demo script, Q&A sheet, known bugs |
+| [`028-live-ai-pause-sign-in-tour.md`](../project-evolution/028-live-ai-pause-sign-in-tour.md) | 028. The live AI on the hosted site: pause at the daily limit, the sign-in lock, the demo tour |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -1552,6 +1555,8 @@ Case state machine (only a person decides) and routing limits.
 | [`__init__.py`](../src/loanpilot/workflow/__init__.py) | How one event moves through LoanPilot, from the event to the person's decision. |
 | [`cases.py`](../src/loanpilot/workflow/cases.py) | A case: one event, one proposal, one human decision (plan item 1.4). |
 | [`orchestrator.py`](../src/loanpilot/workflow/orchestrator.py) | The orchestrator: one event goes in, one proposal comes out for a person to decide (plan items 5.1 to 5.4). |
+| [`postgres_store.py`](../src/loanpilot/workflow/postgres_store.py) | The same store as `sqlite_store.py`, kept in a Postgres database (Supabase's free one) so cases and checkpoints survive a restart. |
+| [`replay.py`](../src/loanpilot/workflow/replay.py) | Record a case's AI answers, and replay them when a paused case continues, so nothing done before the pause is asked of the AI again (D-066). |
 | [`routing.py`](../src/loanpilot/workflow/routing.py) | Agent-chosen routing inside a route that code enforces (decision D-039). |
 | [`sqlite_store.py`](../src/loanpilot/workflow/sqlite_store.py) | One SQLite file for everything a case leaves behind (plan items 6.3 and 5.2 to 5.4). |
 
@@ -1656,5 +1661,7 @@ Tests, mirroring `src/`.
 | [`stand_in.py`](../tests/workflow/stand_in.py) | A scripted stand-in for the AI, for testing the orchestrator and the backend offline (the live AI is not connected). |
 | [`test_cases.py`](../tests/workflow/test_cases.py) | Plan item 1.4: the case state machine. The rules are enforced in code. |
 | [`test_orchestrator.py`](../tests/workflow/test_orchestrator.py) | The orchestrator (plan items 5.1 to 5.5): one event to one proposal, approval, kill and resume, a failure at every step. |
+| [`test_pause_and_continue.py`](../tests/workflow/test_pause_and_continue.py) | D-066: when the live AI's requests for today run out, a case pauses with its work saved and continues from there when the limit resets. |
+| [`test_postgres_store.py`](../tests/workflow/test_postgres_store.py) | The Postgres store keeps every promise of the SQLite store: the same tests, run against a real Postgres database. |
 | [`test_routing.py`](../tests/workflow/test_routing.py) | Decision D-039: agents choose the route; code enforces what is allowed. |
 | [`test_sqlite_store.py`](../tests/workflow/test_sqlite_store.py) | The SQLite store: the same promises as the JSON store (never edited, no personal data), plus cases, trace, facts and spend. |

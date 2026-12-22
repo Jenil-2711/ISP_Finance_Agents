@@ -130,7 +130,7 @@
     "parts": [
      [
       "text",
-      "My proposal is to "
+      "My proposal: "
      ],
      [
       "term",
@@ -194,7 +194,7 @@
    }
   ],
   "paragraphs": [
-   "My proposal is to prepay, keep the EMI, finish sooner. Your EMI would be ₹56,627.06 and your loan would end on 5 August 2030, 44 months from now, with ₹4,99,183.03 in interest and ₹0 in charges. Against ₹6,26,019.32 if you change nothing."
+   "My proposal: prepay, keep the EMI, finish sooner. Your EMI would be ₹56,627.06 and your loan would end on 5 August 2030, 44 months from now, with ₹4,99,183.03 in interest and ₹0 in charges. Against ₹6,26,019.32 if you change nothing."
   ],
   "planner": {
    "goal": "lowest total cost",
@@ -317,7 +317,7 @@
   "return_basis": "after tax"
  },
  "proposal": {
-  "explanation": "My proposal is to prepay, keep the EMI, finish sooner. Your EMI would be ₹56,627.06 and your loan would end on 5 August 2030, 44 months from now, with ₹4,99,183.03 in interest and ₹0 in charges. Against ₹6,26,019.32 if you change nothing.\n\nYou did not tell me a goal, so I used the lowest total cost.\n\nLN00010: the contract term part_prepayment_charge_pct = 3.50% may not be allowed by rule R5 (NBFC-ML, sanctioned up to Rs 50 lakh: no charges). This is a flag for you, not a legal finding; the options above use the charge the rules allow.\n\nLN00010: the contract term foreclosure_charge_pct = 3.50% may not be allowed by rule R5 (NBFC-ML, sanctioned up to Rs 50 lakh: no charges). This is a flag for you, not a legal finding; the options above use the charge the rules allow.\n\nLN00010: the contract term lock_in_months = 6 may not be allowed by rule R5 (no lock-in may apply where pre-payment charges are not allowed). This is a flag for you, not a legal finding; the options above use the charge the rules allow.\n\nThe prepayment is made right after the last EMI paid; the charge is the one the rules allow, plus 18% GST. Benchmarks stay at today's value.\n\nThe investment return of 7% (after tax) was given by the person, not chosen by LoanPilot; both paths are compared at the end of the loan as it stands.\n\nEstimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
+  "explanation": "My proposal: prepay, keep the EMI, finish sooner. Your EMI would be ₹56,627.06 and your loan would end on 5 August 2030, 44 months from now, with ₹4,99,183.03 in interest and ₹0 in charges. Against ₹6,26,019.32 if you change nothing.\n\nYou did not tell me a goal, so I used the lowest total cost.\n\nLN00010: the contract term part_prepayment_charge_pct = 3.50% may not be allowed by rule R5 (NBFC-ML, sanctioned up to Rs 50 lakh: no charges). This is a flag for you, not a legal finding; the options above use the charge the rules allow.\n\nLN00010: the contract term foreclosure_charge_pct = 3.50% may not be allowed by rule R5 (NBFC-ML, sanctioned up to Rs 50 lakh: no charges). This is a flag for you, not a legal finding; the options above use the charge the rules allow.\n\nLN00010: the contract term lock_in_months = 6 may not be allowed by rule R5 (no lock-in may apply where pre-payment charges are not allowed). This is a flag for you, not a legal finding; the options above use the charge the rules allow.\n\nThe prepayment is made right after the last EMI paid; the charge is the one the rules allow, plus 18% GST. Benchmarks stay at today's value.\n\nThe investment return of 7% (after tax) was given by the person, not chosen by LoanPilot; both paths are compared at the end of the loan as it stands.\n\nEstimate. Confirm with your bank before you act. Not financial advice. The AI suggests; you decide.",
   "numbers_verified": true,
   "options": [
    "prepay, keep the EMI, finish sooner",

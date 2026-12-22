@@ -28,6 +28,11 @@
   }
 
   async function send(path, init) {
+    /* a request that changes something carries the person's login, which the hosted backend checks (reading needs none, so no extra round trip) */
+    if (init && init.method === 'POST' && root.Auth && root.Auth.accessToken) {
+      const token = await root.Auth.accessToken();
+      if (token) init = Object.assign({}, init, { headers: Object.assign({}, init.headers || {}, { Authorization: `Bearer ${token}` }) });
+    }
     let res;
     try { res = await fetch(url(path), init); } catch (e) {
       setReachable(false);

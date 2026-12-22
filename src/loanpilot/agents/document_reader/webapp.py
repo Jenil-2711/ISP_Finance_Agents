@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from ...agent import Budget, HandOverNeeded, RunLog
 from .confirmation import Confirmation, NotConfirmable
 from ...dataset.letters import LETTERS
-from ...llm import MODEL_STRONG, FakeClient, LLMResponse, Usage
+from ...llm import MODEL_STRONG, AIDailyLimit, FakeClient, LLMResponse, Usage
 from .offline_reader import letter_model
 from .reader import KEYS, letter_text, pdf_text, read_or_hand_over
 from ...runtime import AgentRuntime
@@ -84,6 +84,11 @@ def start(source, blur=()) -> JSONResponse:
     factory = make_runtime_factory(blur)
     try:
         outcome = read_or_hand_over(letter, factory, run_id, STORE, RunLog(WORK / "handover.jsonl", KnownPersonalData()))
+    except AIDailyLimit as exc:  # D-066: never the scripted reader instead; a letter is read in one sitting, so it waits for the person to try again
+        from ...gemini import next_reset
+
+        return JSONResponse({"handover": {"reason": f"{exc}, so the AI cannot read this letter now. Nothing was saved and nothing was assumed",
+                                          "needed": "upload it again after the AI's daily limit resets", "resets_at": next_reset()}, "letter": text})
     except (ValueError, KeyError, TypeError) as exc:  # never a bare 500: stop and hand over
         return JSONResponse({"handover": {"reason": "something went wrong while reading this file", "needed": "try again or upload another file"}})
     if outcome.handover:

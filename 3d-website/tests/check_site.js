@@ -7,6 +7,7 @@ const BASE = process.argv[2] || 'http://127.0.0.1:8900/';
 const FIX = process.argv[3] || 'http://127.0.0.1:8901/';
 const CAP = process.argv[4] || 'http://127.0.0.1:8902/';
 const SLOW = process.argv[5] || CAP;  /* a slow model with no cost cap, for the live trace */
+const LIMIT = process.argv[6] || null;  /* an AI with a tiny daily limit (D-066): devserver_limit.py */
 const OUT = process.env.OUT || require('path').join(require('os').tmpdir(), 'loanpilot-site-check');
 fs.mkdirSync(OUT, { recursive: true });
 const PAGES = JSON.parse(require('child_process').execFileSync('python3', ['-c', 'import base64, json; from loanpilot.agents.document_reader.reader import pdf_text; '
@@ -63,6 +64,7 @@ const count = (p, sel) => p.locator(sel).count();
     await p.click('#tryit'); await p.waitForTimeout(200);
     note('L5', (await p.getAttribute('#tab-up', 'aria-selected')) === 'true' && await p.evaluate(() => document.activeElement && document.activeElement.id === 'name'), 'Try it opens Create account and focuses it');
     await p.screenshot({ path: `${OUT}/login.png` });
+    note('TO0', await p.locator('#tourBtn').isHidden() && await p.locator('#mtour').isHidden(), 'before sign-in there is no Demo tour button');
     await p.click('#preview');
     await p.waitForTimeout(1600);
     note('H11', await p.evaluate(() => document.body.classList.contains('intro')), 'signing in plays the 3D intro');
@@ -117,6 +119,12 @@ const count = (p, sel) => p.locator(sel).count();
   await go(p, '#/about');
   await p.fill('#lp-id', 'b0007'); await p.click('#picker button'); await p.waitForTimeout(1500);
   note('S4', (await p.evaluate(() => location.hash)) === '#/portfolio/B0007', 'typing b0007 and Go opens borrower B0007');
+  await go(p, '#/loan/LN00005', 2000);
+  await p.fill('#lp-id', 'b0002'); await p.click('#picker button'); await p.waitForTimeout(1500);
+  const after = await p.$$eval('#qnav a', (as) => Object.fromEntries(as.map((a) => [a.textContent, a.getAttribute('href')])));
+  note('S4b', after.Loan === '#/loan' && after.Rules === '#/rules' && after.Trace === '#/trace' && after.Events === '#/events/B0002', 'switching borrower forgets the previous borrower\'s loan and case', JSON.stringify(after));
+  await go(p, '#/loan', 1800);
+  note('S4c', /^#\/loan\/LN\d+$/.test(await p.evaluate(() => location.hash)) && (await p.evaluate(() => location.hash)) !== '#/loan/LN00005' && (await text(p, 'main')).includes('B0002'), 'Loan then opens the new borrower\'s own loan, not the old one');
   await p.selectOption('#lp-select', 'B0005'); await p.waitForTimeout(1500);
   note('S3', (await p.evaluate(() => location.hash)) === '#/portfolio/B0005', 'the borrower list opens a portfolio');
   const foot = await text(p, '#foot');
@@ -446,6 +454,84 @@ const count = (p, sel) => p.locator(sel).count();
     await c.waitForTimeout(1200);
     note('T2b', (await text(c, 'main')).includes('cost cap') || (await text(c, '.casetitle .badge')).includes('needs you'), 'a tiny cost cap stops the case and hands it over', await text(c, '.casetitle .badge'));
     await cctx.close();
+  }
+
+  // =========================================================== PAUSED at the AI's daily limit, and continued by itself (D-066)
+  if (LIMIT) {
+    const lctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await signedIn(lctx);
+    await lctx.addInitScript(() => { window.LP_PAUSE_POLL_MS = 700; });
+    const l = await open(lctx, LIMIT, '#/events/B0001', errs);
+    await l.waitForTimeout(1500);
+    await l.click('#go-offer'); await l.waitForFunction(() => location.hash.startsWith('#/trace/'), null, { timeout: 8000 });
+    const pausedCase = (await l.evaluate(() => location.hash)).split('/').pop();
+    await l.waitForFunction(() => /Paused/.test((document.getElementById('trace-live') || {}).textContent || ''), null, { timeout: 20000 }).catch(() => {});
+    note('PA1', (await text(l, '.casetitle .badge')).includes('Paused: AI limit for today') && (await text(l, '#trace-live')).includes('continues by itself'), 'a case that meets the daily limit is shown as paused, not failed and not on the demo model');
+    note('PA2', (await text(l, '.notice.paused')).includes("today's AI requests are used up") && (await text(l, '.notice.paused')).includes('The work so far is saved (2 AI answers)') && (await text(l, '.notice.paused')).includes('Nothing has been decided'),
+      'the paused notice says what is saved, that it continues by itself, and that nothing was decided', await text(l, '.notice.paused'));
+    await go(l, `#/approval/${pausedCase}`, 1500);
+    note('PA3', (await count(l, '.notice.paused')) === 1, 'every page of a paused case says so');
+    await go(l, `#/trace/${pausedCase}`, 1800);
+    const day = await api(LIMIT, '/test/new-day', {});
+    note('PA4', day.continued.includes(pausedCase), 'at midnight the app\'s own resumer continues the paused case', JSON.stringify(day));
+    await l.waitForFunction(() => /Finished/.test((document.getElementById('trace-live') || {}).textContent || ''), null, { timeout: 25000 }).catch(() => {});
+    note('PA5', (await text(l, '#trace-live')) === 'Finished' && (await text(l, '.casetitle .badge')).includes('Waiting'), 'the open trace page notices by itself, shows the case continue, and it reaches your approval', await text(l, '#trace-live'));
+    note('PA6', (await text(l, 'main')).includes('after the AI\'s daily limit reset') && (await count(l, '.notice.paused')) === 0, 'the record says it continued from its checkpoint; the paused notice is gone');
+    await lctx.close();
+  }
+
+  // =========================================================== THE DEMO TOUR: ten steps over the real pages
+  {
+    const tctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await signedIn(tctx);
+    const t = await open(tctx, BASE, '#/', errs);
+    await t.waitForTimeout(1200);
+    const offers = async () => (await api(BASE, '/api/borrowers/B0001')).cases.filter((c) => c.event_type === 'new_offer').length;
+    const at = async (n) => { await t.waitForFunction((k) => { const c = document.getElementById('tour-count'), b = document.getElementById('tour-next'); return c && c.textContent === `Step ${k} of 10` && b && !b.disabled; }, n, { timeout: 25000 }).catch(() => {}); await t.waitForTimeout(250); };
+    const hash = () => t.evaluate(() => location.hash);
+    const spot = () => t.evaluate(() => { const el = document.querySelector('.tour-spot'); return el ? (el.id || el.className || el.tagName) + '|' + (el.textContent || '').slice(0, 60) : ''; });
+    note('TO1', await t.locator('#tourBtn').isVisible() && (await text(t, '#tourBtn')) === 'Demo tour', 'after sign-in the top bar has a Demo tour button');
+    const before = await offers();
+    await t.click('#tourBtn'); await at(1);
+    note('TO2', (await text(t, '#tour-title')).includes('ten steps') && await t.locator('#tour-back').isDisabled() && (await hash()) === '#/', 'it opens on step 1 of 10 at the home page, Back off');
+    await t.screenshot({ path: `${OUT}/tour-1.png` });
+    await t.click('#tour-next'); await at(2);
+    note('TO3', (await hash()) === '#/portfolio/B0001' && (await spot()).startsWith('grid'), 'step 2: the "A switch that pays" borrower, pointing at the engine\'s figures', await spot());
+    await t.click('#tour-next'); await at(3);
+    note('TO4', /^#\/loan\/LN\d+$/.test(await hash()) && (await spot()).startsWith('chart-balance'), 'step 3: the loan, pointing at its balance chart', await spot());
+    await t.click('#tour-next'); await at(4);
+    note('TO4b', /^#\/rules\/LN\d+$/.test(await hash()) && (await spot()).includes('notice'), 'step 4: the rules, pointing at the verdict on the contract', await spot());
+    await t.click('#tour-next'); await at(5);
+    const said = await text(t, '#tour-text');
+    note('TO5', (await hash()) === '#/events/B0001' && (await spot()).includes('Should I switch lenders') && (before ? said.includes('already has') : said.includes('Next starts one real')), 'step 5: the events, pointing at "Should I switch lenders?", and the card says whether Next starts a case', said);
+    await t.screenshot({ path: `${OUT}/tour-5.png` });
+    await t.click('#tour-next'); await at(6);
+    const tourCase = (await hash()).split('/').pop();
+    note('TO6', (await hash()).startsWith('#/trace/') && (await spot()).startsWith('trace-body') && (await offers()) === Math.max(before, 1), 'step 6: the live trace of a real case (one started only if there was none)', `${before} -> ${await offers()}`);
+    await settle(BASE, tourCase);
+    await t.click('#tour-next'); await at(7);
+    note('TO7', (await hash()) === `#/explanation/${tourCase}` && (await spot()).includes('explain'), 'step 7: the explanation of the same case', await spot());
+    await t.click('#tour-next'); await at(8);
+    note('TO8', (await hash()) === `#/approval/${tourCase}` && (await spot()).includes('decide'), 'step 8: the approval, pointing at "Your decision"', await spot());
+    await t.click('#tour-next'); await at(9);
+    note('TO9', (await hash()) === '#/upload' && (await t.inputValue('#demo')) === 'hidden-instruction' && (await text(t, '#mode')).toLowerCase().includes('no letter read yet') && (await text(t, '#tour-act')) === 'Read it now',
+      'step 9: the letter with a hidden instruction is chosen but not read until you press "Read it now"', [await hash(), await t.inputValue('#demo').catch(() => '?'), await text(t, '#mode'), await text(t, '#tour-act')].join(' | '));
+    await t.click('#tour-next'); await at(10);
+    note('TO10', (await hash()) === '#/trust' && (await text(t, '#tour-next')) === 'Finish' && (await count(t, '#tour-extra a[href="#/events/B0001"]')) === 1, 'step 10: Trust, with "Start an event" and Finish');
+    await t.click('#tour-back'); await at(9);
+    note('TO11', (await hash()) === '#/upload', 'Back goes to the step before');
+    await t.click('#tour-next'); await at(10); await t.click('#tour-next'); await t.waitForTimeout(300);
+    note('TO12', (await count(t, '#tour')) === 0 && (await count(t, '.tour-spot')) === 0 && !(await t.evaluate(() => document.body.classList.contains('touring'))), 'Finish closes the card and the pointer');
+    await t.evaluate(() => { window.LP_TOUR_DWELL_MS = 500; });
+    await t.click('#menuBtn'); await t.waitForTimeout(800);
+    await t.click('#mtour'); await at(1);
+    await t.click('#tour-play');
+    await at(10);
+    await t.waitForTimeout(1500);
+    note('TO13', (await t.textContent('#tour-count')) === 'Step 10 of 10' && (await text(t, '#tour-play')) === 'Auto-play' && (await offers()) === Math.max(before, 1), 'from the menu, auto-play runs to the last step and stops there, reusing the case (no second one)', [await text(t, '#tour-count'), await text(t, '#tour-play'), await text(t, '#tour-err'), before, await offers()].join(' | '));
+    await t.keyboard.press('Escape'); await t.waitForTimeout(200);
+    note('TO14', (await count(t, '#tour')) === 0, 'Escape exits the tour');
+    await tctx.close();
   }
 
   // =========================================================== EVERYWHERE: phones, landscape, reduced motion, offline
