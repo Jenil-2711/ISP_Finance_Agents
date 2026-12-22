@@ -215,3 +215,18 @@ def test_the_owner_of_a_case_or_letter_is_kept_and_only_they_see_it(store):  # D
         store.set_owner("loan", "x", "user-a")
     with pytest.raises(ValueError):
         store.set_owner("case", "x", "")
+
+
+def test_the_help_chat_is_the_persons_own_masked_and_gone_after_three_months(store):  # D-073
+    store.add_help_message("user-a", "you", "My PAN is ABCDE1234F. Why is my case paused?", at="2026-01-01T10:00:00.000000+00:00")
+    store.add_help_message("user-a", "help", "It continues by itself.", at="2026-06-01T10:00:00.000000+00:00")
+    store.add_help_message("user-b", "you", "What is EMI?", at="2026-06-01T11:00:00.000000+00:00")
+    mine = store.help_messages("user-a")
+    assert [m["role"] for m in mine] == ["you", "help"] and "ABCDE1234F" not in mine[0]["text"]  # personal details are never kept
+    assert [m["text"] for m in store.help_messages("user-b")] == ["What is EMI?"]  # another person's chat is never shown
+    assert store.help_questions_since("user-a", "2026-05-01T00:00:00+00:00") == 0 and store.help_questions_since("user-b", "2026-05-01T00:00:00+00:00") == 1
+    assert store.purge_help_messages("2026-03-01T00:00:00+00:00") == 1  # older than 3 months: gone
+    assert [m["role"] for m in store.help_messages("user-a")] == ["help"]
+    assert store.clear_help_messages("user-a") == 1 and store.help_messages("user-a") == [] and len(store.help_messages("user-b")) == 1
+    with pytest.raises(ValueError):
+        store.add_help_message("user-a", "system", "x")

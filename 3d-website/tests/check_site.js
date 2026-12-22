@@ -65,6 +65,7 @@ const count = (p, sel) => p.locator(sel).count();
     note('L5', (await p.getAttribute('#tab-up', 'aria-selected')) === 'true' && await p.evaluate(() => document.activeElement && document.activeElement.id === 'name'), 'Try it opens Create account and focuses it');
     await p.screenshot({ path: `${OUT}/login.png` });
     note('TO0', await p.locator('#tourBtn').isHidden() && await p.locator('#mtour').isHidden(), 'before sign-in there is no Demo tour button');
+    note('HE0', (await count(p, '#helpFab')) === 0 || await p.locator('#helpFab').isHidden(), 'before sign-in there is no LoanPilot Help button');
     await p.click('#preview');
     await p.waitForTimeout(1600);
     note('H11', await p.evaluate(() => document.body.classList.contains('intro')), 'signing in plays the 3D intro');
@@ -515,6 +516,42 @@ const count = (p, sel) => p.locator(sel).count();
     await m.click('.rows figure .tile.mine'); await m.waitForTimeout(1500);
     note('SP4', new RegExp(`^#/(trace|approval)/${owned.case_id}$`).test(await m.evaluate(() => location.hash)), 'your card opens your case');
     await mctx.close();
+  }
+
+  // =========================================================== LOANPILOT HELP: signed-in people only (D-073)
+  {
+    const pctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await signedIn(pctx);
+    const pv = await open(pctx, BASE, '#/portfolio/B0005', errs);  /* the preview without a real login */
+    await pv.waitForTimeout(1500);
+    note('HE1', await pv.locator('#helpFab').isHidden(), 'in the preview without a login, the Help button never shows');
+    await pctx.close();
+  }
+  if (LIMIT) {
+    const hctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await signedIn(hctx);
+    await hctx.addInitScript(() => { window.LP_DEV_TOKEN = 'test-user-helper'; });
+    const hp = await open(hctx, LIMIT, '#/portfolio/B0005', errs);
+    hp.on('dialog', (dlg) => dlg.accept());
+    await hp.waitForTimeout(1500);
+    note('HE2', await hp.locator('#helpFab').isVisible() && (await text(hp, '#helpFab')).includes('Ask LoanPilot'), 'signed in: the Ask LoanPilot button shows');
+    await hp.click('#helpFab'); await hp.waitForTimeout(800);
+    note('HE3', await hp.locator('#helpPanel').isVisible() && (await text(hp, '#helpLeft')).includes('30 questions left today'), 'it opens with a greeting and 30 questions left today');
+    await hp.fill('#helpInput', 'Why is my case paused?'); await hp.keyboard.press('Enter');
+    await hp.waitForFunction(() => document.querySelectorAll('#helpLog .hp-msg.help').length >= 2 && !document.getElementById('helpTyping'), null, { timeout: 15000 }).catch(() => {});
+    note('HE4', (await text(hp, '#helpLog')).includes('500 AI requests a day') && (await text(hp, '#helpLeft')).includes('29'), 'an app question is answered from the help guide', await text(hp, '#helpLog .hp-msg.help:last-child'));
+    await hp.fill('#helpInput', 'How do I bake a cake?'); await hp.click('#helpSend');
+    await hp.waitForFunction(() => document.querySelectorAll('#helpLog .hp-msg.help').length >= 3 && !document.getElementById('helpTyping'), null, { timeout: 15000 }).catch(() => {});
+    note('HE5', (await text(hp, '#helpLog .hp-msg.help:last-child')).includes('outside LoanPilot'), 'a question outside the app is politely refused');
+    await hp.screenshot({ path: `${OUT}/help.png` });
+    await hp.reload(); await hp.waitForSelector('#splash', { state: 'detached', timeout: 20000 }); await hp.waitForTimeout(1200);
+    await hp.click('#helpFab'); await hp.waitForTimeout(1200);
+    note('HE6', (await count(hp, '#helpLog .hp-msg.you')) === 2 && (await count(hp, '#helpLog .hp-msg.help')) === 2, 'the chat is kept under the account: it is still there after a reload');
+    await hp.click('#helpClear'); await hp.waitForTimeout(1500);
+    note('HE7', (await count(hp, '#helpLog .hp-msg.you')) === 0, 'Clear history deletes the chat at once');
+    await hp.keyboard.press('Escape'); await hp.waitForTimeout(300);
+    note('HE8', await hp.locator('#helpPanel').isHidden(), 'Escape closes it');
+    await hctx.close();
   }
 
   // =========================================================== THE DEMO TOUR: ten steps over the real pages

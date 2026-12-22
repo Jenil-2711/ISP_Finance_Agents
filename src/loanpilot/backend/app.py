@@ -28,7 +28,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
@@ -77,6 +77,10 @@ class ConversionFeeIn(BaseModel):
     fee: str | float | int  # rupees, as the person gave it
 
 
+class HelpIn(BaseModel):
+    message: str
+
+
 class InvestmentReturnIn(BaseModel):
     borrower_id: str
     annual_return_pct: str | float | int
@@ -100,7 +104,7 @@ def pricing_from_environment() -> Pricing | None:
 
 def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | None = None, client_factory=None, mode: str | None = None,
                cap_per_run: Decimal | None = None, cap_per_day: Decimal | None = None, workers: int = 4, news_loop: bool | None = None,
-               news_fetcher=None, news_client_factory=None, resume_every: float | None = None) -> FastAPI:
+               news_fetcher=None, news_client_factory=None, resume_every: float | None = None, help_client_factory=None) -> FastAPI:
     data = Path(data_dir or os.environ.get("LOANPILOT_DATA_DIR") or ".loanpilot")
     svc = svc or LoanPilotService()
     store = open_store(data)  # Postgres when LOANPILOT_DATABASE_URL is set (the hosted backend), else the SQLite file
@@ -301,12 +305,8 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         start(case.case_id, orchestrator.run)
         return json_response({"case_id": case.case_id, "state": case.state, "mode": mode, "stream": f"/api/cases/{case.case_id}/stream"}, 202)
 
-    @app.get("/api/me")
-    def me(request: Request):
-        """The signed-in person's own cases and confirmed letters, newest first, for their sphere. Nothing for someone not signed in."""
-        user = account(request)
-        if not user:
-            return json_response({"signed_in": False, "cases": [], "letters": []})
+    def own_items(user: str) -> tuple[list[dict], list[dict]]:
+        """The person's own cases and confirmed letters, newest first."""
         cases_out, letters = [], []
         for item in reversed(store.owned_by(user)):
             if item["kind"] == "letter":
@@ -319,7 +319,60 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
             proposal = c.to_dict().get("proposal") or {}
             cases_out.append({"case_id": c.case_id, "state": c.state, "event_type": c.event_type, "borrower_id": c.borrower_id, "loan_id": c.loan_id,
                               "started_at": item["at"], "recommended": proposal.get("recommended")})
+        return cases_out, letters
+
+    @app.get("/api/me")
+    def me(request: Request):
+        """The signed-in person's own cases and confirmed letters, newest first, for their sphere. Nothing for someone not signed in."""
+        user = account(request)
+        if not user:
+            return json_response({"signed_in": False, "cases": [], "letters": []})
+        cases_out, letters = own_items(user)
         return json_response({"signed_in": True, "cases": cases_out, "letters": letters})
+
+    # ================================================================ LoanPilot Help (D-073): signed-in people only, history kept 3 months
+    from ..help import assistant as helper
+
+    help_factory = help_client_factory if help_client_factory is not None else ((lambda: providers.live_client(choice)) if real_ai else None)
+
+    def help_user(request: Request) -> str:
+        user = account(request)
+        if not user:
+            raise HTTPException(401, "Please sign in to use LoanPilot Help.")
+        return user
+
+    def help_left(user: str) -> int:
+        """Purge what is older than 3 months, then count today's questions (the day is UTC's)."""
+        now = datetime.now(timezone.utc)
+        store.purge_help_messages((now - timedelta(days=helper.RETENTION_DAYS)).isoformat(timespec="microseconds"))
+        today = now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat(timespec="microseconds")
+        return max(0, helper.DAILY_QUESTIONS - store.help_questions_since(user, today))
+
+    @app.get("/api/help")
+    def help_history(request: Request):
+        user = help_user(request)
+        left = help_left(user)
+        return json_response({"messages": store.help_messages(user), "left_today": left, "keep_days": helper.RETENTION_DAYS, "per_day": helper.DAILY_QUESTIONS})
+
+    @app.post("/api/help")
+    def help_ask(body: HelpIn, request: Request):
+        user = help_user(request)
+        left = help_left(user)
+        if not body.message.strip():
+            raise HTTPException(422, "Please type a question.")
+        if left <= 0:
+            return json_response({"reply": f"You have asked {helper.DAILY_QUESTIONS} questions today, the most for one day. Please come back tomorrow.",
+                                  "kind": "limit", "left_today": 0, "messages": []})
+        store.add_help_message(user, "you", body.message[:helper.MAX_QUESTION])
+        cases_out, _ = own_items(user)
+        r = helper.answer(body.message, cases=cases_out, client=help_factory() if help_factory else None)
+        store.add_help_message(user, "help", r.text)
+        return json_response({"reply": r.text, "kind": r.kind, "left_today": left - 1, "messages": store.help_messages(user)[-2:]})
+
+    @app.post("/api/help/clear")
+    def help_clear(request: Request):
+        user = help_user(request)
+        return json_response({"cleared": store.clear_help_messages(user)})
 
     @app.get("/api/cases")
     def cases(borrower_id: str | None = None, state: str | None = None):

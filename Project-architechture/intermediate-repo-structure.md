@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 754 tracked files in 172 folders.
+Totals: 763 tracked files in 176 folders.
 
 ## Top level
 
@@ -197,6 +197,7 @@ Project permissions for Claude Code (protects the frozen data and `.env`).
 | [`charts.js`](../3d-website/site/js/charts.js) |  |
 | [`config.js`](../3d-website/site/js/config.js) |  |
 | [`format.js`](../3d-website/site/js/format.js) |  |
+| [`help.js`](../3d-website/site/js/help.js) |  |
 | [`router.js`](../3d-website/site/js/router.js) |  |
 | [`shell.js`](../3d-website/site/js/shell.js) |  |
 | [`sphere.js`](../3d-website/site/js/sphere.js) |  |
@@ -424,6 +425,18 @@ Step 4: the build tickets, in order.
 | [`05-the-monitors-verdicts.md`](../Agents/explainer/tickets/05-the-monitors-verdicts.md) | 05: The Monitor's verdicts |
 | [`06-several-decisions.md`](../Agents/explainer/tickets/06-several-decisions.md) | 06: Several decisions |
 | [`07-accuracy-sweep.md`](../Agents/explainer/tickets/07-accuracy-sweep.md) | 07: Accuracy over every loan |
+
+### `Agents/loanpilot-help/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../Agents/loanpilot-help/README.md) | LoanPilot Help (not an agent) |
+
+### `Agents/loanpilot-help/screenshots/`
+
+| File | What it is |
+|---|---|
+| [`help-panel.png`](../Agents/loanpilot-help/screenshots/help-panel.png) | Image |
 
 ### `Agents/planner/`
 
@@ -991,6 +1004,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`029-news-looking-back-and-memory.md`](../project-evolution/029-news-looking-back-and-memory.md) | 029. The news search engine: an article looking back is not a new move, and it remembers what it read |
 | [`030-account-sphere-wording-google.md`](../project-evolution/030-account-sphere-wording-google.md) | 030. Your own sphere, Google sign-in, a catchier landing page and the new wording |
 | [`031-reading-letters-of-any-layout.md`](../project-evolution/031-reading-letters-of-any-layout.md) | 031. Reading sanction letters of any layout |
+| [`032-loanpilot-help.md`](../project-evolution/032-loanpilot-help.md) | 032. LoanPilot Help: a help chat for signed-in people |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -1502,6 +1516,14 @@ The calculation engine: every number a person sees comes from here, in decimal a
 | [`solve.py`](../src/loanpilot/engine/solve.py) | Skill 11, solve-tenure-or-amount: start from an EMI budget. |
 | [`status.py`](../src/loanpilot/engine/status.py) | Skill 20, report-loan-status: where a loan stands on a date. |
 
+### `src/loanpilot/help/`
+
+| File | What it is |
+|---|---|
+| [`__init__.py`](../src/loanpilot/help/__init__.py) | LoanPilot Help: the in-app help for signed-in people, answering only from the project's own help guide (D-073). |
+| [`assistant.py`](../src/loanpilot/help/assistant.py) | LoanPilot Help (D-073): answers a signed-in person's questions about using LoanPilot, from the project's own help guide only. |
+| [`guide.md`](../src/loanpilot/help/guide.md) | LoanPilot Help guide |
+
 ### `src/loanpilot/mcp_server/`
 
 The MCP server offering the 26 read-only tools.
@@ -1645,6 +1667,13 @@ Tests, mirroring `src/`.
 | File | What it is |
 |---|---|
 | [`test_demo_cases.py`](../tests/demo_cases/test_demo_cases.py) | The eight demo cases (DC01 to DC08), end to end through the real backend: borrower and loan from dataset v1, the event started as the Events |
+
+### `tests/help/`
+
+| File | What it is |
+|---|---|
+| [`__init__.py`](../tests/help/__init__.py) |  |
+| [`test_help.py`](../tests/help/test_help.py) | LoanPilot Help (D-073): answers only from the project's own help guide, refuses anything outside the app, never states a figure it was |
 
 ### `tests/mcp_server/`
 

@@ -42,6 +42,10 @@ _Avoid_: simulator
 The **Agent** that picks the best of the options the **Scenario agent** priced and proposes it to the borrower.
 _Avoid_: advisor, recommender
 
+**LoanPilot Help**:
+The help chat for signed-in people. It answers questions about using LoanPilot and its loan words, from the project's own help guide only, can say where the person's own cases stand, and politely refuses anything outside the app. It is not an **Agent**: it calls no tool and decides nothing. Its history is the person's own and is deleted after 3 months.
+_Avoid_: chatbot, assistant, agent
+
 **Explainer**:
 The **Agent** that tells the borrower in simple language why the **Planner** chose what it chose, using only figures the **Calculation engine** produced.
 _Avoid_: summariser, narrator
