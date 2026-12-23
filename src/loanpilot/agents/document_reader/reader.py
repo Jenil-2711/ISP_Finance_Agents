@@ -13,12 +13,14 @@ The reader never calculates and never decides.
 import io
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 
 import pypdf
 
 from ...agent import HandOverNeeded
 from ...runtime import AgentRuntime
+from ...dataset.config import AS_OF
 from ...missing import need_message, why_incomplete_is_misleading
 from ...store import KnownPersonalData
 from ...tools import Tool, ToolRegistry
@@ -97,7 +99,7 @@ class Draft:
         out = []
         for k in KEYS:
             f = self.fields[k]
-            if f.status != FOUND or _csv_names(k, self.fields) & bad:
+            if f.status in (MISSING, UNCERTAIN) or _csv_names(k, self.fields) & bad:
                 out.append(f)
         return out
 
@@ -148,6 +150,11 @@ def _csv_names(key: str, fields: dict[str, FieldReading]) -> set[str]:
     }[key]
 
 
+def letter_today() -> date:
+    """The day a letter's dates are checked against: the real day, never before the dataset's own (11 Dec 2026). A letter from last week is not "in the future"."""
+    return max(AS_OF, date.today())
+
+
 def to_loan_record(fields: dict[str, FieldReading]) -> dict[str, str]:
     """A record with the field names of loans.csv, built only from values that exist (nothing defaulted)."""
     v = lambda k: (fields[k].value or "").strip()  # noqa: E731
@@ -182,7 +189,7 @@ def letter_text(source: "Letter | Path | bytes | str | list[bytes] | tuple[bytes
     (a list, in order). Raises HandOverNeeded for anything it cannot read reliably; never guesses (D-060). Whatever the source, a label
     left alone on its line is joined to its value (restructure.pair_labels, D-072): the letter's own words, in a readable order."""
     letter = _letter_text(source)
-    if not restructure_on():  # off by default (D-072): the letter's text exactly as before
+    if not restructure_on():  # switched off (D-072, D-084): the letter's text exactly as it was
         return letter
     text = pair_labels(letter.text)
     return letter if text == letter.text else Letter(text, letter.scanned, letter.confidence, letter.pages)
@@ -259,16 +266,6 @@ def check_is_one_loan_document(text: str) -> None:
         raise HandOverNeeded("this does not look like a loan document", "read-loan-document", "upload your sanction letter")
     if len(re.findall(r"(?i)loan amount sanctioned", text)) > 1 or len(re.findall(r"(?i)sanctions you an? ", text)) > 1:
         raise HandOverNeeded("this file holds more than one loan, and version 1 reads one loan at a time", "read-loan-document", "upload one letter per loan")
-
-
-CORE = ("amount", "tenure", "rate_type", "rate")
-
-
-def check_core_fields(draft: "Draft") -> None:
-    """The amount, rate and tenure can never be guessed: if the letter lacks one, hand over with what is needed."""
-    gone = [LABEL[k] for k in CORE if draft.fields[k].status == MISSING]
-    if gone:
-        raise HandOverNeeded("the letter does not state " + ", ".join(gone), "read-loan-document", "the missing values from your paper: " + ", ".join(gone))
 
 
 def header_names(text: str) -> tuple[str, ...]:
@@ -453,9 +450,7 @@ def read_loan_papers(source: Path | bytes | str, make_runtime, run_id: str) -> D
 
     from ...privacy import mask  # the masked text is what the citations must come from
     masked = mask(text, known.names, known.addresses).text
-    draft = _build_draft(captured["fields"], masked)
-    check_core_fields(draft)
-    return draft
+    return _build_draft(captured["fields"], masked)  # a detail the letter does not state, the amount and rate included, is left empty for the person to type in: never guessed, and Confirm stays locked (D-084)
 
 
 @dataclass(frozen=True)
@@ -507,5 +502,5 @@ def _build_draft(entries: list[dict], masked_text: str) -> Draft:
     for key in KEYS:
         if key not in got:
             got[key] = FieldReading(key, LABEL[key], None, "", MISSING, "the reader did not report this field")
-    problems = tuple(validate_loan(to_loan_record(got)))
+    problems = tuple(validate_loan(to_loan_record(got), letter_today()))
     return Draft(got, problems, masked_text)

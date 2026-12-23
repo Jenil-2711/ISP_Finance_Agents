@@ -9,6 +9,8 @@ Every one of the 60 sample letters was drawn as a picture in code and read by th
 | scanned PDF | 10 | 0 | 159 of 160 (99.4%) | 0 | 1 | 0 | **0** | 99 of 100 (99.0%) | 1.6 |
 | two photos | 10 | 0 | 160 of 160 (100.0%) | 0 | 0 | 0 | **0** | 100 of 100 (100.0%) | 1.8 |
 
+**Run again on 23 December, after D-084** (a letter is shown even when the rate cannot be read, and the layout reading is on): clean 948 of 960 with no letter handed over, rough 957 of 960, scanned PDF 159 of 160, two photos 160 of 160, and **0 wrong values shown as found**. SL0040, handed over in the table above, is now shown with its rate left for the person.
+
 **Privacy:** the text sent to the AI was checked for each letter's borrower name, its parts, the PAN and the account number in 120 reads: **0 found**.
 
 **Difficult scans** (each must hand over to the person, never be guessed):

@@ -1,6 +1,6 @@
 # Testing
 
-The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 1,649 tests passed on 23 December 2026. Earlier: 1,296 on 20 December (1,247 before scanned letters); 1,029 on 18 December 2026 (703 before the Scenario agent and the Planner; the independent reviews, the custom what-ifs and the new tool brought the rest; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
+The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 1,661 tests passed on 23 December 2026. Earlier: 1,296 on 20 December (1,247 before scanned letters); 1,029 on 18 December 2026 (703 before the Scenario agent and the Planner; the independent reviews, the custom what-ifs and the new tool brought the rest; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
 
 ## Test layers
 
@@ -49,6 +49,7 @@ The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE
 | `test_agent_security_2.py`, `agents/document_reader/test_hidden_text.py` | 24 + 28 | Reworded orders in four languages, what a missed one can do, limits for each person, alerts, the lasting run log; text nobody can see, two values for one detail |
 | `test_secret_scan.py` | 31 | The secret scanner and a clean repository |
 | `test_wireframes.py` | 3 | Every page of the website has a frame in the screen flow; the original plan is kept and labelled |
+| `agents/document_reader/test_own_letters.py` | 12 | A letter in another bank's words is shown, nothing found is wrong, the person types in the rest (D-084) |
 | `test_repo_map.py`, `test_package.py` | 1 + 1 | The repository map lists every tracked file; the package has a version |
 
 ## Test cases with expected answers

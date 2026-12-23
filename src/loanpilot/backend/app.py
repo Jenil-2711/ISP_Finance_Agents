@@ -39,6 +39,7 @@ from ..llm import DEFAULT_PRICING, USD_TO_INR, Pricing
 from ..service import LoanPilotService, NotFound
 from ..store import KnownPersonalData, PersonalDataError, _plain
 from ..workflow.cases import CaseError
+from ..agents.document_reader import ocr
 from ..workflow.orchestrator import ENGINE_VERSION, MAX_AMOUNT, Event, Orchestrator, UnsupportedEvent
 from ..workflow.sqlite_store import open_store
 from .demo_model import DemoModel
@@ -237,7 +238,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
                               "fallback": (f"Using the demo model for now: {fallback}." if fallback else None),
                               **(usage_probe() if usage_probe else {}),
                               "currency": "rupees", "cap_per_run": cap_run, "cap_per_day": cap_day, "prices": prices_note,
-                              "dataset_version": DATASET_VERSION, "engine_version": ENGINE_VERSION, "as_of": svc.as_of,
+                              "dataset_version": DATASET_VERSION, "engine_version": ENGINE_VERSION, "as_of": svc.as_of, "reads_scans": ocr.available(),
                               "cases": {state: len(store.case_ids(state=state)) for state in ("new", "analysing", "paused", "waiting_for_approval", "approved", "changed", "rejected", "handed_over", "failed")}})
 
     # ================================================================ portfolio, loans, charts, rules

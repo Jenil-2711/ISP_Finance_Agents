@@ -448,6 +448,7 @@ dl.figs dd{font-family:var(--serif);font-size:17px;overflow-wrap:anywhere}
 /* upload (screen 9) */
 .startbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:14px 0}
 .startbar .panel{margin:0}
+#app{scroll-margin-top:96px}
 .reader-mode{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:99px;border:1px solid var(--line2);color:var(--warn)}
 .reader-mode.live{color:var(--accent)}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}

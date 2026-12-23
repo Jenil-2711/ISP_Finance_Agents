@@ -8,10 +8,11 @@ A small state machine: needs_you -> settled -> confirmed, or cancelled at any po
   * cancelling discards the loan: nothing is saved.
 """
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from .reader import FOUND, KEYS, MISSING, UNCERTAIN, Draft, FieldReading, _csv_names, to_loan_record
+from .reader import FOUND, KEYS, MISSING, UNCERTAIN, Draft, FieldReading, _csv_names, dates_in, letter_today, to_loan_record
 from ...store import Decision, KnownPersonalData, Store
 from ...validation import Problem, validate_loan
 
@@ -21,6 +22,28 @@ NEEDS_YOU, SETTLED, CONFIRMED, CANCELLED = "needs_you", "settled", "confirmed", 
 
 class NotConfirmable(RuntimeError):
     """Confirm was pressed while something is still open."""
+
+
+_MONEY = {"amount", "processing_fee"}
+_PERCENT = {"rate", "part_prepayment_charge", "foreclosure_charge"}
+_MONTHS = {"tenure", "moratorium", "reset", "lock_in"}
+
+
+def as_written(key: str, value: str) -> str:
+    """What a person types, in the form the checks use: "Rs. 45,00,000/-" is 4500000, "240 months" is 240, "5/2/2027" is 2027-02-05. Only the way it is
+    written changes, never the value: "20 years" and "45 lakh" stay as typed, and the checks ask for months or rupees."""
+    v = value.strip()
+    if key in _MONEY and (m := re.fullmatch(r"(?i)(?:rs\.?|inr|₹)?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:/-)?", v)):
+        return m.group(1).replace(",", "")
+    if key in _PERCENT and (m := re.fullmatch(r"(?i)(\d+(?:\.\d+)?)\s*(?:%|percent)\s*(?:p\.?\s*a\.?)?", v)):
+        return m.group(1)
+    if key in _MONTHS and (m := re.fullmatch(r"(?i)(\d+)\s*(?:months?|mths?)", v)):
+        return m.group(1)
+    if key in ("sanction_date", "first_emi_date") and len(found := dates_in(v)) == 1:
+        return "%04d-%02d-%02d" % next(iter(found))
+    if key in ("loan_type", "purpose", "rate_type", "benchmark", "reset"):
+        return re.sub(r"\s+(?:loan|rate)$", "", v.lower()) if v.lower() != "lender reference rate" else "lender_reference_rate"
+    return v
 
 
 @dataclass(frozen=True)
@@ -55,7 +78,7 @@ class Confirmation:
 
     # -- what the borrower sees
     def _recheck(self) -> None:
-        self.problems = tuple(validate_loan(to_loan_record(self.fields)))
+        self.problems = tuple(validate_loan(to_loan_record(self.fields), letter_today()))
         if self.state not in (CONFIRMED, CANCELLED):
             self.state = SETTLED if not self.open_items else NEEDS_YOU
 
@@ -85,7 +108,7 @@ class Confirmation:
         self._live()
         if key not in self.fields:
             raise KeyError(f"there is no field {key}")
-        value = value.strip()
+        value = as_written(key, value)
         old = self.fields[key]
         new = FieldReading(key, old.label, value or None, old.citation, ENTERED if value else MISSING,
                            reason.strip() or ("filled in by you" if old.status == MISSING else "edited by you")) if value else \

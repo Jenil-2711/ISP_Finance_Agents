@@ -154,7 +154,7 @@ def test_a_broken_picture_too_many_pages_or_a_pdf_among_photos_hands_over(pages,
     assert words in e.value.reason
 
 
-def test_without_the_ocr_engine_a_scan_hands_over_saying_how_to_install_it(monkeypatch):
+def test_without_the_ocr_engine_a_scan_hands_over_saying_what_to_upload_instead(monkeypatch):
     import builtins
 
     real = builtins.__import__
@@ -162,7 +162,7 @@ def test_without_the_ocr_engine_a_scan_hands_over_saying_how_to_install_it(monke
     monkeypatch.setattr(builtins, "__import__", lambda name, *a, **k: (_ for _ in ()).throw(ImportError(name)) if name == "rapidocr_onnxruntime" else real(name, *a, **k))
     with pytest.raises(HandOverNeeded) as e:
         letter_text(b"\x89PNG\r\n\x1a\n" + b"0" * 100)
-    assert "not installed" in e.value.reason and 'pip install -e ".[ocr]"' in e.value.needed
+    assert "not installed" in e.value.reason and 'selected with the mouse' in e.value.needed
 
 
 def test_a_file_that_is_neither_a_pdf_nor_a_photo_hands_over():

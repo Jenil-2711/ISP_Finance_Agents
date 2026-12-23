@@ -130,9 +130,9 @@ The client secret is typed only in Supabase, never in this repository or in chat
 
 The **Ask LoanPilot** button (bottom right) opens a help chat for signed-in people only: it never shows in the preview without login. It answers questions about using LoanPilot and its loan words from the project's own help guide (`src/loanpilot/help/guide.md`), can say where your own cases stand, and politely refuses anything outside the app. Each person can ask 30 questions a day; it uses the same free Gemini requests as the agents. The chat is kept under your account, visible only to you, and each message is deleted 3 months after it was written; **Clear history** deletes it at once. To change what it knows, edit the guide: every answer comes from it.
 
-## Reading letters of any layout (ready, not live)
+## Reading letters of any layout (D-072, D-084)
 
-**Disclaimer: ready, but not switched on in the live website.** The layout restructuring (D-072) is built and tested and is in the repository, but it is OFF by default and is not used by the hosted website. The website's backend runs on Render's free plan, which cannot run the OCR engine that scanned letters need (it needs more memory than the free plan's 512 MB), so the feature waits for a plan upgrade. To use it on a computer with the OCR extra installed, set `LOANPILOT_LAYOUT_RESTRUCTURE=1` before starting the app.
+**On since 23 December (D-084), on the live website too.** A loan letter from any bank, as a PDF with selectable text, is shown with whatever details could be read; the rest are boxes for the person to fill in, and Confirm stays locked until every detail is settled. **Photos and scanned PDFs** still need the OCR engine, which Render's free plan (512 MB of memory) cannot run: there the Upload page says so before a file is chosen. `LOANPILOT_LAYOUT_RESTRUCTURE=0` switches the layout reading (D-072) off.
 
 ## Before the Expo: three reminders
 1. **Fill in `site/js/config.js`** with your Supabase URL and publishable key.

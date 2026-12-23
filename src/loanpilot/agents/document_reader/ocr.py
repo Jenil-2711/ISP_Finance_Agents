@@ -2,7 +2,7 @@
 
 The image never leaves the computer. RapidOCR, an offline engine whose models ship inside the package, reads it locally; only the text
 goes on, through the same masking, screening and citation checks as a text-based PDF. The engine is an optional extra
-(`pip install -e ".[ocr]"`); without it a scanned letter is handed over with that instruction, never guessed.
+(`pip install -e ".[ocr]"`); without it a scanned letter is handed over, asking for a PDF with selectable text, never guessed.
 
 OCR misreads, so the text is cleaned by fixed rules that only undo known OCR slips and never add content:
   * a group of digits with letter look-alikes gets its digits back (Rs. 55,oo,0oo -> Rs. 55,00,000), and a rupee amount split by a
@@ -43,10 +43,17 @@ def _engine():
         try:
             from rapidocr_onnxruntime import RapidOCR
         except ImportError as exc:
-            raise HandOverNeeded("reading scanned letters needs the OCR engine, which is not installed on this computer", SKILL,
-                                 'install it with pip install -e ".[ocr]", or upload a text-based PDF') from exc
+            raise HandOverNeeded("this is a photo or a scan, and reading pictures needs the OCR engine, which is not installed here", SKILL,
+                                 'upload a PDF whose words can be selected with the mouse, such as the one your bank emailed') from exc
         _ENGINE = RapidOCR()  # the default settings: measured best on the sample scans (D-060)
     return _ENGINE
+
+
+def available() -> bool:
+    """Is the OCR engine installed here? Asked without loading it (the hosted website's free plan has no room for it)."""
+    from importlib.util import find_spec
+
+    return _ENGINE is not None or find_spec("rapidocr_onnxruntime") is not None
 
 
 def is_image(data: bytes) -> bool:
