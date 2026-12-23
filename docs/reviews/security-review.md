@@ -13,6 +13,8 @@
 | 5 | Low | A very long question, or a booby-trapped picture, could end in a server error | Refused politely, or handed over |
 | 6 | Low | An amount such as 1e400 was accepted | More than ₹1 lakh crore (10^12) is asked for again |
 
+What came after, from the course deck on agent security: [docs/security/](../security/README.md).
+
 The news engine's findings are in [news-search-engine-review.md](news-search-engine-review.md).
 
 ## Checked and found sound
@@ -30,6 +32,6 @@ The news engine's findings are in [news-search-engine-review.md](news-search-eng
 | Limit | Why |
 |---|---|
 | A name typed in free text cannot be recognised, so it can reach the AI and the database | The masker finds patterns and names it is given. The screens ask people not to write names |
-| Cases, traces and the values people give (a fee, an expected return) are shared: anyone can read them, and any signed-in person can decide a case | A demo of made-up borrowers, by design (D-067, D-070). Real borrowers would need access per person |
+| Cases, traces and the values people give (a fee, an expected return) are shared: anyone can read them | A demo of made-up borrowers, by design (D-067, D-070). Real borrowers would need access per person. Since D-077 only the person who started a case can decide it |
 | Any signed-in person can replay the news or start many cases, which uses the AI's 500 requests a day | A limit per person exists only for Help |
 | No Content-Security-Policy header | The pages escape everything; adding one needs testing with the 3D scene and Supabase |

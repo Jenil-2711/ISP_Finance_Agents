@@ -98,7 +98,8 @@ def start(source, blur=()) -> JSONResponse:
         return JSONResponse({"handover": {"reason": "something went wrong while reading this file", "needed": "try again or upload another file"}})
     if outcome.handover:
         h = outcome.handover
-        return JSONResponse({"handover": {"reason": h.reason, "needed": h.needed, "note": h.note}, "letter": text})
+        blocked = {"X-LoanPilot-Refused": h.reason.encode("ascii", "ignore").decode()} if "blocked" in h.reason else {}  # for the security log
+        return JSONResponse({"handover": {"reason": h.reason, "needed": h.needed, "note": h.note}, "letter": text}, headers=blocked)
     session = uuid.uuid4().hex[:10]
     ai = factory.client.describe() if hasattr(factory.client, "describe") else {"provider": "demo"}
     mode = ("demo reader (scripted, not the live AI)" if ai["provider"] == "demo" else f"live AI ({ai['model']})") + (

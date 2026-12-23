@@ -2,7 +2,7 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Wed 23 Dec 2026. Tests: 1,535 passing, 0 failing (23 of them need a Postgres database and are skipped without one). Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Wed 23 Dec 2026. Tests: 1,565 passing, 0 failing (24 of them need a Postgres database and are skipped without one). Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
@@ -157,6 +157,11 @@ Wed 23 Dec. The build is finished and the hardening is done: reviews, edge-case 
 - [x] **A second browser**: every page of both websites in Firefox at two sizes (`scripts/check_second_browser.py`); it found demo case 1's explanation running off a phone screen on the 3D site, now fixed
 - [x] The demo-case browser check follows the wording of D-068 again
 - [x] Offline fallback written down: the demo model and the recorded news; no recorded-run mode (D-074)
+
+## The course deck on agent security (23 Dec)
+- [x] Six points of the deck that were not done yet ([docs/security/](security/README.md), D-077 to D-079): the attack score (5 of 5 before, 0 of 5 after), the risk list, the log of refused tries, an approval only a person can give, key files out of a coding agent's reach, a plan for each key
+- [ ] Switch Supabase to the small database login (after the Expo; SQL in [keys-and-leaks.md](security/keys-and-leaks.md))
+- [ ] Open holes: invisible text in a PDF; orders in other wordings and languages
 
 ## L3 Document Reader (agent 1)
 - [x] 3.1 Dataset v1.1: 60 sample sanction letters (not 58: the data has 60), with checksums and tests

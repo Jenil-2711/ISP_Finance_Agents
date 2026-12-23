@@ -15,8 +15,9 @@
     const badge = (state) => `<span class="badge ${toneClass(state)}">${esc(L.STATE_TEXT[state] || state)}</span>`;
 
     // ---------------------------------------------------------------- shared: loading a case, the header, the links, the approval bar
-    async function loadCase(id) {
-      const d = await env.api(`/api/cases/${encodeURIComponent(id)}`);
+    /* `mine`: the approval page reads the case with the person's login, so the server can say whether it is theirs to decide */
+    async function loadCase(id, mine) {
+      const d = await (mine ? window.API.caseAsMe(id) : env.api(`/api/cases/${encodeURIComponent(id)}`));
       Shell.setBorrower(d.case.borrower_id);  /* first: a new borrower forgets the previous loan and case */
       Shell.setCase(id);
       if (d.case.loan_id) Shell.setLoan(d.case.loan_id);
@@ -416,6 +417,7 @@
       return `<div class="panel recorded"><h2>${c.state === 'rejected' ? 'You rejected this proposal' : c.state === 'changed' ? 'You chose a different plan' : 'You approved this proposal'}</h2>
         <dl class="figs"><div><dt>Your choice</dt><dd>${esc(dec.chosen === 'rejected' ? 'Rejected' : dec.chosen)}</dd></div><div><dt>Recommended was</dt><dd>${esc(dec.recommended)}</dd></div>
           ${dec.reason ? `<div><dt>Your reason</dt><dd>${esc(dec.reason)}</dd></div>` : ''}<div><dt>Decision record</dt><dd>${esc(dec.decision_id || '—')}</dd></div>
+          ${dec.decided_by ? `<div><dt>Decided by</dt><dd>${esc(dec.decided_by)}</dd></div>` : ''}
           <div><dt>Saved as your plan</dt><dd>${(dec.baselines || []).length ? esc(dec.baselines.join(', ')) : 'nothing (no plan was saved)'}</dd></div></dl>
         ${(dec.baselines || []).length ? `<p>${loans.map((l) => `<a href="#/loan/${esc(l)}">See it on loan ${esc(l)} →</a>`).join(' ')}</p>` : ''}
         <p class="muted small">Only your decision was recorded. LoanPilot never moves money, applies for, signs or switches a loan.</p></div>`;
@@ -424,7 +426,7 @@
     async function approval(id) {
       env.loading('the case');
       const t0 = env.token();
-      let d = await loadCase(id);
+      let d = await loadCase(id, true);
       if (env.token() !== t0) return;
       const draw = () => {
         const x = d.extra || {}, c = d.case, s = L.decisionState(c, x);
@@ -436,21 +438,22 @@
         pageShell(d, 'approval', `<div class="panel"><h2>${s.mode === 'waiting' ? 'The recommendation' : 'What was recommended'}</h2>${optionCard(s.recommended, x, true)}
             ${x.estimate ? `<div class="notice">${esc(x.estimate)}</div>` : ''}<p><a href="#/explanation/${esc(id)}">Read the explanation →</a></p></div>
           ${picks.length ? `<div class="panel"><h2>The other options</h2><div class="optgrid">${picks.map((n) => optionCard(n, x, false)).join('')}</div></div>` : ''}
-          ${s.mode === 'decided' ? decisionRecord(d, x) : `<div class="panel decide" role="region" aria-label="Your decision"><h2>Your decision</h2>
+          ${s.mode === 'decided' ? decisionRecord(d, x) : (d.approval || {}).can_decide === false ? `<div class="notice warn" id="not-yours">${esc(d.approval.why)}</div>` : `<div class="panel decide" role="region" aria-label="Your decision"><h2>Your decision</h2>
             <p>Only you can decide. Nothing happens to your loans: the decision is recorded, and an approved plan is saved as your baseline.</p>
             ${s.canApprove ? '' : `<div class="notice bad">${esc(s.why)}</div>`}
             <div class="row"><button class="go" data-act="approve">Approve</button>
               <button class="go sec" data-act="change"${picks.length ? '' : ' title="There is no other option shown"'}>Change…</button>
               <button class="go sec danger" data-act="reject">Reject…</button></div>
             <div id="decision-form"></div><div class="err" id="decision-err" role="alert"></div></div>`}`);
-        if (s.mode === 'waiting') wire(s);
+        if (s.mode === 'waiting' && (d.approval || {}).can_decide !== false) wire(s);
       };
 
       function wire(s) {
         const form = $('decision-form'), err = $('decision-err');
         const ask = (outcome, label, body, extra) => {
           err.textContent = '';
-          form.innerHTML = `<div class="confirmbox" role="group" aria-label="Please confirm"><p><strong>${esc(label)}</strong></p>${body}
+          const pin = (d.approval || {}).pin_needed ? '<label class="block">Approval PIN (it shows a person is deciding)<input name="pin" type="password" autocomplete="off" maxlength="64"></label>' : '';
+          form.innerHTML = `<div class="confirmbox" role="group" aria-label="Please confirm"><p><strong>${esc(label)}</strong></p>${body}${pin}
             <p class="muted small">Please don't write names, addresses or phone or account numbers in your words: they are refused.</p>
             <div class="row"><button class="go" id="confirm">${esc(extra.button)}</button><button class="go sec" id="back">Go back</button></div></div>`;
           const first = form.querySelector('textarea, select, input'); if (first) first.focus(); else $('confirm').focus();
@@ -458,8 +461,9 @@
           $('confirm').onclick = async () => {
             const payload = extra.payload(form);
             if (payload.error) { err.textContent = payload.error; return; }
+            if (pin) payload.body.pin = form.querySelector('[name=pin]').value;
             $('confirm').disabled = true;
-            try { await env.api(`/api/cases/${encodeURIComponent(id)}/decision`, payload.body); d = await loadCase(id); if (env.token() !== t0) return; draw(); window.scrollTo(0, 0); } catch (e) { err.textContent = e.message; $('confirm').disabled = false; }
+            try { await env.api(`/api/cases/${encodeURIComponent(id)}/decision`, payload.body); d = await loadCase(id, true); if (env.token() !== t0) return; draw(); window.scrollTo(0, 0); } catch (e) { err.textContent = e.message; $('confirm').disabled = false; }
           };
         };
         document.querySelectorAll('[data-act]').forEach((b) => {

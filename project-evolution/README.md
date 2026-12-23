@@ -50,6 +50,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 031 | 22 Dec 2026 (Day 12) | [Reading sanction letters of any layout](031-reading-letters-of-any-layout.md) |
 | 032 | 22 Dec 2026 (Day 12) | [LoanPilot Help: a help chat for signed-in people](032-loanpilot-help.md) |
 | 033 | 23 Dec 2026 (Day 13) | [Hardening: edge cases, failure drills and two reviews](033-hardening-and-reviews.md) |
+| 034 | 23 Dec 2026 (Day 13) | [The course deck on agent security: six points added](034-agent-security-deck.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 

@@ -180,6 +180,7 @@ table.costs tr.total td { font-weight: 800; border-top: 2px solid var(--ink); bo
 .figs > div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px dotted var(--line); padding: .15rem 0; }
 .figs dt { color: var(--muted); }
 .figs dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.confirmbox input { font: inherit; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 8px; width: 100%; box-sizing: border-box; min-height: 44px; }
 .confirmbox { border: 2px solid var(--brand-2); border-radius: 12px; padding: .8rem 1rem; margin-top: 1rem; background: #f5f8ff; }
 .decide .row { margin-top: .5rem; }
 .recorded { border: 2px solid #b6e0c3; background: #f6fcf8; }

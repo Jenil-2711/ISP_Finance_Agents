@@ -86,13 +86,13 @@ class SignInLock:
                     user = None
             return await self.inner(self._as(scope, user), receive, send)
         if not token:
-            return await self._refuse(send, 401, NEED)
+            return await self._refuse(scope, send, 401, NEED)
         try:
             user = await run_in_threadpool(check_token, token)
         except Exception:  # never let a request through unchecked
-            return await self._refuse(send, 503, UNREACHABLE)
+            return await self._refuse(scope, send, 503, UNREACHABLE)
         if not user:
-            return await self._refuse(send, 401, EXPIRED)
+            return await self._refuse(scope, send, 401, EXPIRED)
         return await self.inner(self._as(scope, user), receive, send)
 
     @staticmethod
@@ -104,7 +104,9 @@ class SignInLock:
         return {**scope, "state": state}
 
     @staticmethod
-    async def _refuse(send, status: int, detail: str):
+    async def _refuse(scope, send, status: int, detail: str):
+        """Refused before the backend sees the request, so it is written in the security log from here."""
+        await run_in_threadpool(app.state.security_log.write, f"{scope['method']} {scope['path']}", status, detail)
         body = json.dumps({"detail": detail}).encode()
         await send({"type": "http.response.start", "status": status, "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
         await send({"type": "http.response.body", "body": body})

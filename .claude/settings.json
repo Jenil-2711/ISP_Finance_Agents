@@ -18,12 +18,53 @@
       "Bash(cat .env:*)",
       "Bash(cat ./.env:*)",
       "Bash(cat .env.local:*)",
-      "Bash(cat .env.production:*)"
+      "Bash(cat .env.production:*)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.production)",
+      "Read(**/.env.staging)",
+      "Read(**/.env.development)",
+      "Read(**/.env.test)",
+      "Bash(head .env:*)",
+      "Bash(head ./.env:*)",
+      "Bash(tail .env:*)",
+      "Bash(tail ./.env:*)",
+      "Bash(less .env:*)",
+      "Bash(less ./.env:*)",
+      "Bash(more .env:*)",
+      "Bash(more ./.env:*)",
+      "Bash(grep .env:*)",
+      "Bash(grep ./.env:*)",
+      "Bash(source .env:*)",
+      "Bash(source ./.env:*)",
+      "Bash(cp .env:*)",
+      "Bash(cp ./.env:*)",
+      "Bash(base64 .env:*)",
+      "Bash(base64 ./.env:*)",
+      "Bash(cat .env.staging:*)",
+      "Bash(cat .env.development:*)",
+      "Bash(cat .env.test:*)"
     ],
     "allow": [
       "Bash(python3 -m pytest:*)",
       "Bash(python3 scripts/secret_scan.py:*)",
       "Bash(python3 scripts/test_each_skill.py:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Edit|Write|Grep|Glob|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/protect_secrets.py"
+            ]
+          }
+        ]
+      }
     ]
   }
 }

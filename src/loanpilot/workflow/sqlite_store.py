@@ -17,11 +17,12 @@ import json
 import re
 import sqlite3
 import threading
+import uuid
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
-from ..privacy import contains_personal_data, mask_structure
+from ..privacy import contains_personal_data, mask, mask_structure
 from ..store import Decision, KnownPersonalData, PersonalDataError, _plain
 from .cases import Case, CaseError
 
@@ -36,6 +37,7 @@ CREATE TABLE IF NOT EXISTS person_facts(kind TEXT NOT NULL, subject TEXT NOT NUL
 CREATE TABLE IF NOT EXISTS spend       (day TEXT PRIMARY KEY, amount TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ai_requests (day TEXT PRIMARY KEY, requests INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS help_messages (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, at TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS security_log (id TEXT PRIMARY KEY, at TEXT NOT NULL, route TEXT NOT NULL, status INTEGER NOT NULL, reason TEXT NOT NULL, user_id TEXT);
 CREATE TABLE IF NOT EXISTS owned       (kind TEXT NOT NULL, item_id TEXT NOT NULL, user_id TEXT NOT NULL, at TEXT NOT NULL, record TEXT NOT NULL, PRIMARY KEY (kind, item_id));
 """
 
@@ -243,8 +245,8 @@ class SqliteStore:
     # ---------------------------------------------------------------- who started what (the signed-in person's own cases and letters, D-070)
     def set_owner(self, kind: str, item_id: str, user_id: str, record: dict | None = None, known: KnownPersonalData = KnownPersonalData()) -> None:
         """Remember that the account `user_id` (the login's id, never an email or a name) started this case or confirmed this letter."""
-        if kind not in ("case", "letter"):
-            raise ValueError("kind must be case or letter")
+        if kind not in ("case", "letter", "decision"):  # decision: who decided (the account id is kept here only, never in the record people read)
+            raise ValueError("kind must be case, letter or decision")
         if not user_id or not item_id:
             raise ValueError("an owner and an item are needed")
         safe = mask_structure(_plain(record or {}), known.names, known.addresses)
@@ -252,6 +254,25 @@ class SqliteStore:
             self._db.execute("INSERT OR REPLACE INTO owned (kind, item_id, user_id, at, record) VALUES (?, ?, ?, ?, ?)",
                              (kind, item_id, user_id, _now(), json.dumps(safe, sort_keys=True)))
 
+    def owner_of(self, kind: str, item_id: str) -> str | None:
+        rows = self._read("SELECT user_id FROM owned WHERE kind = ? AND item_id = ?", (kind, item_id))
+        return rows[0]["user_id"] if rows else None
+
+    # ---------------------------------------------------------------- the security log (backend/security_log.py): what was refused
+    KEEP_REFUSALS = 5000  # the newest ones
+
+    def add_refusal(self, route: str, status: int, reason: str, user_id: str | None = None) -> None:
+        with self._lock:
+            self._db.execute("INSERT INTO security_log (id, at, route, status, reason, user_id) VALUES (?, ?, ?, ?, ?, ?)",
+                             (uuid.uuid4().hex, datetime.now(timezone.utc).isoformat(timespec="microseconds"), mask(route).text, status, mask(reason).text, user_id))
+            self._db.execute("DELETE FROM security_log WHERE id IN (SELECT id FROM security_log ORDER BY at DESC LIMIT 1000 OFFSET ?)", (self.KEEP_REFUSALS,))
+
+    def refusals(self, limit: int = 100) -> list[dict]:
+        """The newest first."""
+        rows = self._read("SELECT at, route, status, reason, user_id FROM security_log ORDER BY at DESC LIMIT ?", (int(limit),))
+        return [{k: r[k] for k in ("at", "route", "status", "reason", "user_id")} for r in rows]
+
+    # ---------------------------------------------------------------- who started what, read back
     def owned_by(self, user_id: str) -> list[dict]:
         """Everything this account started, oldest first."""
         rows = self._read("SELECT kind, item_id, at, record FROM owned WHERE user_id = ? ORDER BY at, item_id", (user_id,))

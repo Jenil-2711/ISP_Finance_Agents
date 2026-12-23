@@ -18,7 +18,7 @@ import threading
 from .sqlite_store import SCHEMA, SqliteStore
 
 SCHEMA_NAME = "loanpilot"
-TABLES = ("decisions", "baselines", "checkpoints", "cases", "case_extras", "trace", "person_facts", "spend", "ai_requests", "owned", "help_messages",
+TABLES = ("decisions", "baselines", "checkpoints", "cases", "case_extras", "trace", "person_facts", "spend", "ai_requests", "owned", "help_messages", "security_log",
           # the news search engine's run state (news/store.py), kept here too so a restart does not read the same articles again (D-069)
           "news_seen", "news_page_copy", "news_figures", "news_moves", "news_notices", "news_health", "news_state")
 UPSERT_KEYS = {"case_extras": ("case_id",), "person_facts": ("kind", "subject"), "spend": ("day",), "ai_requests": ("day",), "owned": ("kind", "item_id"),
@@ -112,7 +112,8 @@ class PgConnection:
         return _Cursor(cur)
 
     def executescript(self, script: str) -> None:
-        self.execute(f"CREATE SCHEMA IF NOT EXISTS {SCHEMA_NAME}")
+        if self.execute("SELECT to_regnamespace(?) IS NOT NULL", (SCHEMA_NAME,)).fetchone()[0] is not True:
+            self.execute(f"CREATE SCHEMA IF NOT EXISTS {SCHEMA_NAME}")  # only when missing: a login that owns this schema and nothing else may not create one
         for statement in script.split(";"):
             if statement.strip():
                 self.execute(statement)
