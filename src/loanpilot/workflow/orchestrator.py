@@ -206,7 +206,7 @@ class Orchestrator:
                 handed.append(case_id)
         return handed
 
-    def decide(self, case_id: str, outcome: str, *, chosen: str | None = None, reason: str = "") -> Case:
+    def decide(self, case_id: str, outcome: str, *, chosen: str | None = None, reason: str = "", decided_by: str = "the person at this computer") -> Case:
         """The person approves, changes or rejects. The decision is recorded (skill 42); an approved or changed plan becomes the baseline (skill 43)."""
         with self._lock:
             case = self.store.load_case(case_id)
@@ -215,10 +215,11 @@ class Orchestrator:
             proposal = case.proposal
             extra = self.store.extra(case_id)
             record = Decision(case.borrower_id, case.loan_id or "-", case.event_type, tuple(proposal.options), proposal.recommended, decision["chosen"], reason.strip(),
-                              ENGINE_VERSION, DATASET_VERSION, extra.get("numbers_shown", {}))
+                              ENGINE_VERSION, DATASET_VERSION, extra.get("numbers_shown", {}), decided_by)
             decision_id = self.store.record_decision(record, known=self.known)  # refused if the person's words contain personal data; the case stays waiting
             baselines = self._save_baselines(case, decision, decision_id, extra) if outcome != "reject" else []
             decision["decision_id"] = decision_id
+            decision["decided_by"] = decided_by
             decision["baselines"] = baselines
             self._save(case, before)
             return case

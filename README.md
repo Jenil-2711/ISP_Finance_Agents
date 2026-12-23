@@ -80,6 +80,7 @@ The documentation is organised in six folders under [`docs/`](docs/):
 - **Engineering:** [setup](docs/Engineering/setup.md), [calculations](docs/Engineering/calculations.md), [synthetic data](docs/Engineering/synthetic-data.md), [testing](docs/Engineering/testing.md)
 - **Planning:** [roadmap](docs/Planning/roadmap.md), [tasks](docs/Planning/tasks.md), [Expo demo](docs/Planning/expo-demo.md), [demo script](docs/Planning/demo-script.md), [Q&A sheet](docs/Planning/qa-sheet.md), [known bugs](docs/known-bugs.md)
 - **Expo material:** [slides](presentation/LoanPilot_Expo_Presentation.pptx) ([PDF](presentation/LoanPilot_Expo_Presentation.pdf)) and the printable [one-pager](presentation/one-pager/LoanPilot-one-pager.pdf)
+- **Security:** [the attack score, the risk list and the key plan](docs/security/README.md)
 - **Decisions:** [001 loan lifecycle agent](docs/decisions/001-loan-lifecycle-agent.md), [002 synthetic data only](docs/decisions/002-synthetic-data-only.md), [003 one fixed dataset](docs/decisions/003-one-fixed-dataset.md)
 
 Detailed source documents:
@@ -113,7 +114,7 @@ Day 6: foundations for the other agents (the case state machine where only a per
 
 Days 8 to 10 (18 to 20 Dec): the other four agents (Refinance Monitor, Scenario, Planner, Explainer), the orchestrator with human approval, checkpoints and hand-over, the backend and all 12 screens. The eight demo cases run end to end in the app, and the Monitor batch over all 1,483 loans is clean. The live AI is Google Gemini's free tier, with a labelled demo model as the default and fallback (D-061). Scanned letters are read by OCR (D-060), and the Refinance Monitor's news search engine reads real rate news (D-062). 1,359 tests passed that day.
 
-Days 11 to 13 (21 to 23 Dec): the 3D website with sign-in and LoanPilot Help, live Gemini on the hosted backend, then hardening: an [edge-case matrix](docs/edge-case-matrix.md) with failure drills, a [security review](docs/reviews/security-review.md) and an independent [review of the news engine](docs/reviews/news-search-engine-review.md), all findings fixed. 1,535 tests pass. What is left: the live-AI runs, the rehearsals and the Expo; see the [progress tracker](docs/progress-tracker.md) and the [known bugs](docs/known-bugs.md).
+Days 11 to 13 (21 to 23 Dec): the 3D website with sign-in and LoanPilot Help, live Gemini on the hosted backend, then hardening: an [edge-case matrix](docs/edge-case-matrix.md) with failure drills, a [security review](docs/reviews/security-review.md) and an independent [review of the news engine](docs/reviews/news-search-engine-review.md), all findings fixed. 1,565 tests pass. What is left: the live-AI runs, the rehearsals and the Expo; see the [progress tracker](docs/progress-tracker.md) and the [known bugs](docs/known-bugs.md).
 
 ## Getting started
 

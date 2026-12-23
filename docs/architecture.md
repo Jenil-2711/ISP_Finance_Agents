@@ -131,7 +131,7 @@ Each runtime event is one JSON object: `{ "run_id", "case_id", "kind", ... }` wi
 | `GET /api/benchmark-changes` | The benchmark changes the engine found (newest first, with the loans each reaches), for the event simulator (added with screens 1 to 3) |
 | `POST /api/events` | Start a case from an event; it runs in the background and the reply says where to stream it |
 | `GET /api/cases/{id}`, `GET /api/cases/{id}/stream` | Case state, and the live trace |
-| `POST /api/cases/{id}/decision` | Approve, change or reject (person only) |
+| `POST /api/cases/{id}/decision` | Approve, change or reject: only the person who started the case, with the approval PIN if one is set (`backend/approval.py`, D-077) |
 | `POST /api/cases/{id}/resume` | Resume a handed-over case |
 | `POST /api/read`, `/api/read-text`, `/api/read-sample/{sample}`, `/api/demo/{kind}` | The Document Reader screen: read a letter (built) |
 | `POST /api/{session}/edit`, `check`, `carry-on`, `confirm`, `cancel` | The borrower's confirmation (built) |
@@ -146,6 +146,8 @@ Each runtime event is one JSON object: `{ "run_id", "case_id", "kind", ... }` wi
 
 ### 10. Safety and trust rules (enforced in code)
 Personal data masked before any model call · uploads, tool results and reported values screened for hidden instructions · an impossible tool result refused before the agent sees it · each agent holds only the tools on its role card · every number in an explanation checked against the engine, and rejected if it does not match exactly · a missing value is never assumed (ADR 0001) · nothing is decided without the person · any failure ends in a visible hand-over, never a guess · a cost cap per run and per day · the switch answer is shown as an estimate to confirm with the bank.
+
+**Added 23 December 2026** ([docs/security/](security/README.md)): every refused request is written in the security log (`backend/security_log.py`, D-078); the attack score (`scripts/attacks.py`) goes from 5 of 5 to 0 of 5.
 
 ### 11. Tools, MCP and the gates
 The 26 tools are offered through MCP by `mcp_server/` (see [docs/mcp](mcp/README.md)): read-only, announced as such, behind the same gates as our own agents. Each tool has a card with an output line. Gates: inputs are checked against a strict schema; results are checked by `output_gates.py` (an impossible or oversized result is refused); each agent gets only the tools on its role card (`role_cards.py`); text inside tool results and reported values is screened for hidden instructions (`untrusted.py`). `.claude/settings.json` protects the frozen data and `.env`.

@@ -83,6 +83,11 @@
     benchmarkChanges: () => api('/api/benchmark-changes?limit=20'),
     rules: (id) => api(`/api/rules/${encodeURIComponent(id)}`),
     startCase: (body) => api('/api/events', body),
+    /* one case, read with the login: the answer says whether this person may decide it */
+    caseAsMe: async (id) => {
+      const token = root.Auth && root.Auth.accessToken ? await root.Auth.accessToken() : null;
+      return send(`/api/cases/${encodeURIComponent(id)}`, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+    },
     getCase: (id) => api(`/api/cases/${encodeURIComponent(id)}`),
     decide: (id, body) => api(`/api/cases/${encodeURIComponent(id)}/decision`, body),
     resume: (id) => api(`/api/cases/${encodeURIComponent(id)}/resume`, {}),

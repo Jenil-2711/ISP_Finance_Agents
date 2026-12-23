@@ -58,6 +58,7 @@ class Decision:
     engine_version: str
     dataset_version: str
     numbers_shown: dict = field(default_factory=dict)
+    decided_by: str = ""  # who decided, in words (backend/approval.py); never an account id or a name
 
 
 class Store:

@@ -42,12 +42,19 @@ def add_news(app: FastAPI, *, data: Path, svc, store, orchestrator, start, json_
     stop = threading.Event()
     app.state.news, app.state.news_stop = engine, stop
 
+    def note_blocked(report) -> None:
+        """An article stopped because it holds text aimed at the AI goes into the security log too."""
+        for d in report.dropped:
+            if "aimed at the AI" in d["why"]:
+                app.state.security_log.write("news " + ("replay" if report.recorded else "check"), 200, f"an article was blocked: {d['why']} ({d['url']})")
+
     def run_check():
         if not busy.acquire(blocking=False):
             return None
         try:
             report = engine.check()
             news_store.set_state("last_report", report.__dict__)
+            note_blocked(report)
             return report
         except Exception as exc:  # the loop must never die, and never be silent
             engine.log.write("news", "news-check", "failed", error=f"{type(exc).__name__}: {exc}")
@@ -105,6 +112,7 @@ def add_news(app: FastAPI, *, data: Path, svc, store, orchestrator, start, json_
             raise HTTPException(409, "a news check is already running")
         try:
             report = engine.replay(include_planted=body.planted)
+            note_blocked(report)
         finally:
             busy.release()
         return json_response(report.__dict__)

@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 772 tracked files in 176 folders.
+Totals: 783 tracked files in 178 folders.
 
 ## Top level
 
@@ -69,6 +69,12 @@ Project permissions for Claude Code (protects the frozen data and `.env`).
 | File | What it is |
 |---|---|
 | [`settings.json`](../.claude/settings.json) | Data |
+
+### `.claude/hooks/`
+
+| File | What it is |
+|---|---|
+| [`protect_secrets.py`](../.claude/hooks/protect_secrets.py) | Stops a coding agent from opening a file that holds keys (.env and its kin). Claude Code runs it before every tool call (.claude/settings.json). |
 
 ### `3d-website/`
 
@@ -940,6 +946,14 @@ Independent reviews and the extra checks kept in the repo.
 | [`news-search-engine-review.md`](../docs/reviews/news-search-engine-review.md) | Independent review: the news search engine |
 | [`security-review.md`](../docs/reviews/security-review.md) | Security, prompt-injection and privacy review |
 
+### `docs/security/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../docs/security/README.md) | Security of the agents |
+| [`agent-risk-list.md`](../docs/security/agent-risk-list.md) | What each agent reads, holds and can do |
+| [`keys-and-leaks.md`](../docs/security/keys-and-leaks.md) | The keys: what each may do, and what to do if one leaks |
+
 ### `docs/wireframes/`
 
 Wireframes of the eight screens.
@@ -1009,6 +1023,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`031-reading-letters-of-any-layout.md`](../project-evolution/031-reading-letters-of-any-layout.md) | 031. Reading sanction letters of any layout |
 | [`032-loanpilot-help.md`](../project-evolution/032-loanpilot-help.md) | 032. LoanPilot Help: a help chat for signed-in people |
 | [`033-hardening-and-reviews.md`](../project-evolution/033-hardening-and-reviews.md) | 033. Hardening: edge cases, failure drills and two reviews |
+| [`034-agent-security-deck.md`](../project-evolution/034-agent-security-deck.md) | 034. The course deck on agent security: six points added |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -1055,7 +1070,9 @@ Runnable helpers: secret scan, per-skill tests, sweeps, reports, screenshot tool
 
 | File | What it is |
 |---|---|
+| [`attacks.py`](../scripts/attacks.py) | Attack our own agents, and count how many attacks get through (PPT "Securing your agentic AI app", slides 7, 23 and 27). |
 | [`build_demo_cases.py`](../scripts/build_demo_cases.py) | Run the eight demo cases through the real backend and write demo-cases/ (a README.md and record.json for each, and an index). |
+| [`check_approval.js`](../scripts/check_approval.js) | The approval page in a real browser, on both websites: with an approval PIN, and for a case that is someone else's. |
 | [`check_case_screens.js`](../scripts/check_case_screens.js) | Checks screens 4 to 8 (live trace, scenarios, refinance, explanation, approval) in a real browser (Chromium through Playwright): |
 | [`check_demo_cases.js`](../scripts/check_demo_cases.js) | Drives the eight demo cases (DC01 to DC08) through the website in a real browser (Chromium through Playwright), exactly as a person would: |
 | [`check_screens.js`](../scripts/check_screens.js) | Drives screens 1 to 3 of a RUNNING backend in a real browser (Chromium through Playwright), at a laptop size and a phone size. |
@@ -1065,6 +1082,7 @@ Runnable helpers: secret scan, per-skill tests, sweeps, reports, screenshot tool
 | [`repo_map.py`](../scripts/repo_map.py) | Write Project-architechture/intermediate-repo-structure.md: a structured mirror of every tracked file in the repository, with a one-line summary each. |
 | [`secret_scan.py`](../scripts/secret_scan.py) | Scan the repository's files for anything that looks like a secret. Exit 1 if any is found. |
 | [`serve_fixtures.py`](../scripts/serve_fixtures.py) | A development server for checking the screens against failures: the backend, with a scripted model that breaks in a different way for each borrower. |
+| [`show_security_log.py`](../scripts/show_security_log.py) | Show what the backend refused: a login, a decision, an order to the AI, a fake news move, a bad request. |
 | [`sweep_tools.py`](../scripts/sweep_tools.py) | Call the read-only tools on every loan and every borrower in dataset v1 and report any refusal or crash. |
 | [`test_each_skill.py`](../scripts/test_each_skill.py) | Run every skill's tests on their own, and every review finding's tests, then write |
 
@@ -1483,8 +1501,10 @@ Agent 1 code: reader, confirmation state machine, offline reader, evaluation, an
 |---|---|
 | [`__init__.py`](../src/loanpilot/backend/__init__.py) | The backend: one FastAPI app for every agent (plan items 6.1 to 6.3). |
 | [`app.py`](../src/loanpilot/backend/app.py) | The backend: one FastAPI app for every agent (plan items 6.1 to 6.3, architecture section 8). |
+| [`approval.py`](../src/loanpilot/backend/approval.py) | Who may decide a case (PPT "Securing your agentic AI app", slide 24: "Approval on a screen only a person can use"). |
 | [`demo_model.py`](../src/loanpilot/backend/demo_model.py) | The demo model: a scripted stand-in for the AI, used only when no AI key is set. |
 | [`news_routes.py`](../src/loanpilot/backend/news_routes.py) | The news search engine inside the web server: a background check every 15 minutes, the notices (banners), the status for the |
+| [`security_log.py`](../src/loanpilot/backend/security_log.py) | The security log: every request the backend refuses is written down (PPT "Securing your agentic AI app", protection 5: "every try, refused ones too"). |
 
 ### `src/loanpilot/dataset/`
 
@@ -1599,6 +1619,7 @@ Tests, mirroring `src/`.
 | File | What it is |
 |---|---|
 | [`skill_map.py`](../tests/skill_map.py) | Which tests check which skill (skills/README.md), and which tests check each independent-review finding. |
+| [`test_agent_security.py`](../tests/test_agent_security.py) | The six points of the PPT "Securing your agentic AI app" that were still to do (docs/security/README.md): the attack score, the log of refused |
 | [`test_chartdata.py`](../tests/test_chartdata.py) | Plan item 1.3: chart-data functions. The series must agree with the engine's own numbers. |
 | [`test_dataset.py`](../tests/test_dataset.py) | Validation tests for synthetic dataset v1 (docs/data-dictionary.md, section 11). |
 | [`test_edge_case_matrix.py`](../tests/test_edge_case_matrix.py) | docs/edge-case-matrix.md names the test that runs each edge case; every one of them must exist. |

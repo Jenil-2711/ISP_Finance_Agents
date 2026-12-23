@@ -1,6 +1,6 @@
 # Testing
 
-The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 1,535 tests passed on 23 December 2026. Earlier: 1,296 on 20 December (1,247 before scanned letters); 1,029 on 18 December 2026 (703 before the Scenario agent and the Planner; the independent reviews, the custom what-ifs and the new tool brought the rest; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
+The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 1,565 tests passed on 23 December 2026. Earlier: 1,296 on 20 December (1,247 before scanned letters); 1,029 on 18 December 2026 (703 before the Scenario agent and the Planner; the independent reviews, the custom what-ifs and the new tool brought the rest; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
 
 ## Test layers
 
@@ -14,6 +14,7 @@ The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE
 | Sweeps | All tools on every loan and borrower; the Refinance Monitor through the whole app for every borrower | `scripts/sweep_tools.py` (14,959 calls, 0 false refusals); `python -m loanpilot.agents.refinance_monitor.batch_run` (1,483 loans, 0 problems, [batch-run.md](../../Agents/refinance-monitor/reports/batch-run.md)) |
 | Edge cases | Every row of the plan's matrix, each tied to a test | [edge-case-matrix.md](../edge-case-matrix.md) |
 | Failure drills | A real server broken on purpose: AI down, bad key, `kill -9`, no internet and more | `scripts/failure_drills.py` |
+| Attack score | Five attacks by a completely fooled AI, before and after the protections: 5 of 5, then 0 of 5 | `scripts/attacks.py`, `tests/test_agent_security.py` |
 | Browser checks | Both websites in Chromium and Firefox | `scripts/check_*.js`, `3d-website/tests/run_check.sh`, `scripts/check_second_browser.py` |
 | Live-model checks | To do on Gemini | [progress-tracker.md](../progress-tracker.md) |
 
@@ -44,6 +45,7 @@ The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE
 | `agents/planner/` | 85 | Only the engine's first choice, reasons in words only, flagged options, income, loan order, route, stops |
 | `test_edge_cases.py`, `test_edge_case_matrix.py` | 31 + 2 | The matrix rows no other test covered; the security review's fixes; every test the matrix names exists |
 | `news/` | 70 | The news search engine, and the ten findings of its independent review |
+| `test_agent_security.py` | 30 | The attack score, the log of refused tries, who may decide, the approval PIN, the key-file guard, the small database login |
 | `test_secret_scan.py` | 31 | The secret scanner and a clean repository |
 | `test_repo_map.py`, `test_package.py` | 1 + 1 | The repository map lists every tracked file; the package has a version |
 

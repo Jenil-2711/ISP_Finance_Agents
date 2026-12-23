@@ -43,7 +43,9 @@ from ..workflow.orchestrator import ENGINE_VERSION, MAX_AMOUNT, Event, Orchestra
 from ..workflow.sqlite_store import open_store
 from .demo_model import DemoModel
 from .. import providers
+from .approval import ApprovalGate, Refused
 from .news_routes import add_news
+from .security_log import RefusalLogger, SecurityLog
 
 DEMO_NOTE = "Demo mode: no AI key is set, so the agents run on a scripted stand-in. Every figure still comes from the calculation engine, and every check still runs."
 LIVE_NOTE = "Live mode: the agents use the Claude API. Every figure still comes from the calculation engine, and every check still runs."
@@ -70,6 +72,7 @@ class DecisionIn(BaseModel):
     outcome: str  # approve, change or reject
     chosen: str | None = None
     reason: str = ""
+    pin: str | None = None  # only when LOANPILOT_APPROVAL_PIN is set (approval.py); never saved, never logged
 
 
 class ConversionFeeIn(BaseModel):
@@ -106,7 +109,7 @@ def pricing_from_environment() -> Pricing | None:
 
 def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | None = None, client_factory=None, mode: str | None = None,
                cap_per_run: Decimal | None = None, cap_per_day: Decimal | None = None, workers: int = 4, news_loop: bool | None = None,
-               news_fetcher=None, news_client_factory=None, resume_every: float | None = None, help_client_factory=None) -> FastAPI:
+               news_fetcher=None, news_client_factory=None, resume_every: float | None = None, help_client_factory=None, approval_pin: str | None = None) -> FastAPI:
     data = Path(data_dir or os.environ.get("LOANPILOT_DATA_DIR") or ".loanpilot")
     svc = svc or LoanPilotService()
     store = open_store(data)  # Postgres when LOANPILOT_DATABASE_URL is set (the hosted backend), else the SQLite file
@@ -193,6 +196,9 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
 
     app = FastAPI(title="LoanPilot", description="One app for all the agents. The AI reasons, code enforces, humans decide.")
     app.state.resume_paused = resume_paused
+    gate, security = ApprovalGate(store, approval_pin), SecurityLog(store)
+    app.state.security_log = security
+    app.add_middleware(RefusalLogger, log=security)  # every refused request is written down
     app.state.store, app.state.svc, app.state.orchestrator, app.state.mode, app.state.pool, app.state.active = store, svc, orchestrator, mode, pool, active
 
     def json_response(body, status: int = 200) -> JSONResponse:
@@ -314,6 +320,8 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
             if item["kind"] == "letter":
                 letters.append({"letter_id": item["item_id"], "confirmed_at": item["at"], **item["record"]})
                 continue
+            if item["kind"] != "case":
+                continue
             try:
                 c = store.load_case(item["item_id"])
             except (KeyError, LookupError, CaseError):
@@ -369,6 +377,8 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         cases_out, _ = own_items(user)
         r = helper.answer(body.message, cases=cases_out, client=help_factory() if help_factory else None)
         store.add_help_message(user, "help", r.text)
+        if r.text == helper.ORDERS:
+            security.write("POST /api/help", 200, "a question that tries to give the AI orders was refused", user)
         return json_response({"reply": r.text, "kind": r.kind, "left_today": left - 1, "messages": store.help_messages(user)[-2:]})
 
     @app.post("/api/help/clear")
@@ -382,11 +392,12 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
                                         for c in store.case_ids(state=state, borrower_id=borrower_id)]})
 
     @app.get("/api/cases/{case_id}")
-    def case(case_id: str):
+    def case(case_id: str, request: Request):
         c = case_or_404(case_id)
         extra = store.extra(case_id)
         case_mode = "demo" if (extra.get("ai") or {}).get("provider") == "demo" else mode  # a case that fell back says so
-        return json_response({"case": c.to_dict(), "extra": extra, "mode": case_mode, "running": case_id in active})
+        return json_response({"case": c.to_dict(), "extra": extra, "mode": case_mode, "running": case_id in active,
+                              "approval": gate.state(case_id, account(request))})
 
     @app.get("/api/cases/{case_id}/stream")
     def stream(case_id: str, request: Request, after: int = 0):
@@ -422,15 +433,21 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     @app.post("/api/cases/{case_id}/decision")
-    def decision(case_id: str, body: DecisionIn):
-        """The person approves, changes or rejects. No agent has a way to call this."""
+    def decision(case_id: str, body: DecisionIn, request: Request):
+        """The person approves, changes or rejects. No agent has a way to call this; approval.py says which person may."""
         case_or_404(case_id)
         try:
-            done = orchestrator.decide(case_id, body.outcome, chosen=body.chosen, reason=body.reason)
+            who = gate.check(case_id, account(request), body.pin)
+        except Refused as exc:
+            raise HTTPException(exc.status, exc.reason) from None
+        try:
+            done = orchestrator.decide(case_id, body.outcome, chosen=body.chosen, reason=body.reason, decided_by=who)
         except CaseError as exc:
             raise HTTPException(409, str(exc)) from None
         except PersonalDataError as exc:
             raise HTTPException(422, "your words contain personal data (a name, address or number), so the decision was not saved; please say it without them") from exc
+        if account(request):  # which account it was: kept apart from the record, which anyone can read
+            store.set_owner("decision", done.decision["decision_id"], account(request))
         return json_response({"case": done.to_dict(), "extra": store.extra(case_id)})
 
     @app.post("/api/cases/{case_id}/resume", status_code=202)
