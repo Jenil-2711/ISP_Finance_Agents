@@ -1,6 +1,6 @@
 # Roadmap
 
-The plan from 15 December to the Expo on **Thursday 24 December 2026**. The full master plan is [plan.md](../plan.md); status is in [progress-tracker.md](../progress-tracker.md). This page is the day-by-day view. Status as of Wednesday 16 December 2026, evening.
+The plan from 15 December to the Expo on **Thursday 24 December 2026**. The full master plan is [plan.md](../plan.md); status is in [progress-tracker.md](../progress-tracker.md). This page is the day-by-day view. Status as of Wednesday 23 December 2026.
 
 ## Fixed dates
 
@@ -24,14 +24,14 @@ The next level does not start until its gate passes, except where marked paralle
 | Baseline | Data, engine, rules, guards, 49 skills, Week 1 slides | to 14 Dec | Foundation | Done |
 | L0 | Foundations | 15 Dec | Decisions closed, design v2 written, tracking set up | Done (except live-AI items) |
 | L1 | Engine gaps | 15 to 16 Dec | Remaining engine code exists and is tested; DC06 resolved | Done |
-| L2 | Agent runtime | 16 to 17 Dec | One safe way for an agent to call the engine | Done (except the first live-AI test) |
+| L2 | Agent runtime | 16 to 17 Dec | One safe way for an agent to call the engine | Done (first live call on Gemini, 20 Dec) |
 | L3 | Document Reader | 16 to 18 Dec (parallel) | A letter becomes confirmed loan details | Done, ahead of plan (scripted demo reader) |
-| L4 | The other four agents | 17 to 19 Dec | Scenario, Planner, Refinance Monitor, Explainer work alone | All five agents built (scripted stand-in; live AI not yet connected) |
-| L5 | Orchestration and approval | 19 Dec | One event flows to a person's approval and can resume | Not started |
-| L6 | Backend and interface | 18 to 21 Dec (parallel) | The web app on top of L5 | Started (screen 9 only) |
-| L7 | Integration and 8 demo cases | 20 to 21 Dec | All 8 cases end to end in the app | Not started |
-| L8 | Hardening and freeze | 22 Dec | Buffer, security, clean-install test, release candidate | Not started |
-| L9 | Exhaustive testing and Expo | 23 to 24 Dec | Edge cases, rehearsals, final tag | Not started |
+| L4 | The other four agents | 17 to 19 Dec | Scenario, Planner, Refinance Monitor, Explainer work alone | Done: all five agents built |
+| L5 | Orchestration and approval | 19 Dec | One event flows to a person's approval and can resume | Done |
+| L6 | Backend and interface | 18 to 21 Dec (parallel) | The web app on top of L5 | Done: all 12 screens, and the 3D website |
+| L7 | Integration and 8 demo cases | 20 to 21 Dec | All 8 cases end to end in the app | Done on the demo model; the live-AI runs are to do |
+| L8 | Hardening and freeze | 22 Dec | Buffer, security, clean-install test, release candidate | Done 23 Dec, except the `rc1` tag |
+| L9 | Exhaustive testing and Expo | 23 to 24 Dec | Edge cases, rehearsals, final tag | Edge cases and drills done; rehearsals and `v1.0` to do |
 
 ## Day by day
 

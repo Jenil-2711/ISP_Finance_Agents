@@ -306,6 +306,14 @@ class SqliteStore:
         with self._lock:
             self._db.execute("INSERT OR REPLACE INTO spend (day, amount) VALUES (?, ?)", ((today or date.today()).isoformat(), str(amount)))
 
+    def add_spent_today(self, amount: Decimal, today: date | None = None) -> None:
+        """Add one run's cost to the day's total, in one step, so two runs at once never erase each other's spending."""
+        day = (today or date.today()).isoformat()
+        with self._lock:
+            row = self._db.execute("SELECT amount FROM spend WHERE day = ?", (day,)).fetchone()
+            total = (Decimal(row["amount"]) if row else Decimal(0)) + amount
+            self._db.execute("INSERT OR REPLACE INTO spend (day, amount) VALUES (?, ?)", (day, str(total)))
+
     # ---------------------------------------------------------------- the day's requests to a free AI (its daily limit; gemini.DailyCounter)
     def ai_requests(self, day: str) -> int:
         rows = self._read("SELECT requests FROM ai_requests WHERE day = ?", (day,))

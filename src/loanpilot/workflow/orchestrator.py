@@ -26,6 +26,7 @@ What it guarantees, in code:
   * nothing here can move money, apply for, sign or switch a loan.
 """
 
+import json
 import threading
 from dataclasses import dataclass, field
 from datetime import date
@@ -40,8 +41,9 @@ from ..agents.refinance_monitor.verdict import FEE_NEEDED, STAY
 from ..agents.scenario.scenario import RETURN_NEEDED, ScenarioOutcome, ScenarioRequest, run_or_hand_over as run_scenario, scenario_runtime
 from ..dataset.config import DATASET_VERSION
 from ..engine.market_move import MarketMove
+from ..guards import screen_input
 from ..llm import AIDailyLimit, LLMClient, Pricing
-from ..privacy import mask
+from ..privacy import mask_structure
 from ..service import LoanPilotService
 from ..store import Decision, KnownPersonalData, PersonalDataError, _plain
 from . import routing as R
@@ -50,6 +52,10 @@ from .replay import RecordingClient
 from .sqlite_store import SqliteStore
 
 ENGINE_VERSION = "0.1.0"
+MAX_DETAIL = 5_000  # characters of an event's details given from outside: far more than any screen sends
+MAX_AMOUNT = Decimal(10) ** 12  # rupees; a larger amount is a slip or an attack, so it is asked for again
+SYSTEM_DETAIL = ("news_move", "news")  # written by the news engine after its own checks (public news); the backend refuses them from outside
+AMOUNT_DETAIL = ("amount", "new_monthly_income")
 TOPIC_ASK = "what the question is about: 'refinance' (should I switch?) or 'loan_order' (which loan first?)"
 
 
@@ -111,9 +117,7 @@ class Orchestrator:
         if event.event_type == "letter_uploaded":
             raise UnsupportedEvent("a letter is read and confirmed on the upload screen (the Document Reader), not by the orchestrator")
         with self._lock:
-            detail = dict(event.detail)
-            if "text" in detail:  # free text may hold a name or an address: it is hidden before it is saved, as it is before any model call
-                detail["text"] = mask(str(detail["text"]), self.known.names, self.known.addresses).text
+            detail = self._safe_detail(event.detail)
             case = Case("(new)", event.borrower_id, event.event_type, event.loan_id, detail)  # raises CaseError for an unknown type; the store gives the id
             self.svc.borrower_row(event.borrower_id)  # an unknown borrower or loan is refused here, before any case exists
             if event.loan_id:
@@ -123,6 +127,24 @@ class Orchestrator:
             self.store.add_case(case)
         self._announce(case, None)
         return case
+
+    def _safe_detail(self, given: dict) -> dict:
+        """The event's details, safe to save and to show an agent. Every key and value given from outside is masked, not only the free text; text
+        aimed at the AI is refused; details far longer than any screen sends are refused. An amount stays a number."""
+        outside = {k: v for k, v in given.items() if k not in SYSTEM_DETAIL}
+        if len(json.dumps(outside, default=str)) > MAX_DETAIL:
+            raise CaseError(f"the event's details are too long (at most {MAX_DETAIL} characters)")
+        if "text" in outside:
+            outside["text"] = str(outside["text"])
+            if not screen_input(outside["text"]).clean:
+                raise CaseError("the question holds text that tries to give the AI orders; please ask it in plain words")
+        detail = {}
+        for key, value in given.items():
+            if key in SYSTEM_DETAIL or (key in AMOUNT_DETAIL and self._money(value) is not None):
+                detail[key] = value
+            else:
+                detail.update(mask_structure({key: outside[key]}, self.known.names, self.known.addresses))
+        return detail
 
     def submit(self, event: Event) -> Case:
         """Open a case and run it until it is waiting for the person or handed over."""
@@ -220,7 +242,7 @@ class Orchestrator:
         except Exception as exc:  # never a crash, never silent: anything unexpected is a hand-over too
             return self._hand_over(case, run, _Stop(f"an unexpected problem stopped the analysis: {type(exc).__name__}: {exc}", "orchestrator", "a person must look at this case"))
         finally:
-            self.store.set_spent_today(budget.spent_day)  # a KeyboardInterrupt skips the handlers above on purpose: the case stays 'analysing' for `recover`
+            self.store.add_spent_today(budget.spent_run)  # a KeyboardInterrupt skips the handlers above on purpose: the case stays 'analysing' for `recover`
             self._note_ai(case, run)
 
     def _service_for(self, case: Case) -> LoanPilotService:
@@ -275,7 +297,7 @@ class Orchestrator:
             d = Decimal(str(value))
         except InvalidOperation:
             return None
-        return d if d.is_finite() and d >= 0 else None
+        return d if d.is_finite() and 0 <= d <= MAX_AMOUNT else None
 
     # ---------------------------------------------------------------- the route
     def _route_and_run(self, run: _Run) -> None:

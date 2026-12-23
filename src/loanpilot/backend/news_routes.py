@@ -51,7 +51,7 @@ def add_news(app: FastAPI, *, data: Path, svc, store, orchestrator, start, json_
             return report
         except Exception as exc:  # the loop must never die, and never be silent
             engine.log.write("news", "news-check", "failed", error=f"{type(exc).__name__}: {exc}")
-            return None
+            return False
         finally:
             busy.release()
 
@@ -94,6 +94,8 @@ def add_news(app: FastAPI, *, data: Path, svc, store, orchestrator, start, json_
         report = run_check()
         if report is None:
             raise HTTPException(409, "a news check is already running")
+        if report is False:
+            raise HTTPException(500, "the news check failed; the reason is in the run log")
         return json_response(report.__dict__)
 
     @app.post("/api/news/replay")

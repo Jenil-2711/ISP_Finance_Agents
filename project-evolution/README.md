@@ -49,6 +49,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 030 | 22 Dec 2026 (Day 12) | [Your own sphere, Google sign-in, a catchier landing page and the new wording](030-account-sphere-wording-google.md) |
 | 031 | 22 Dec 2026 (Day 12) | [Reading sanction letters of any layout](031-reading-letters-of-any-layout.md) |
 | 032 | 22 Dec 2026 (Day 12) | [LoanPilot Help: a help chat for signed-in people](032-loanpilot-help.md) |
+| 033 | 23 Dec 2026 (Day 13) | [Hardening: edge cases, failure drills and two reviews](033-hardening-and-reviews.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 

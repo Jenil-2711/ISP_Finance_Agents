@@ -79,7 +79,7 @@ def _lines(result) -> list[str]:
 
 def read_images(images: list[bytes]) -> OcrText:
     """OCR one or more page images (PNG or JPEG bytes), in order. Raises HandOverNeeded for anything it cannot read reliably."""
-    from PIL import Image, UnidentifiedImageError
+    from PIL import Image
 
     if not images:
         raise HandOverNeeded("no page was given", SKILL, "upload the letter")
@@ -99,7 +99,7 @@ def read_images(images: list[bytes]) -> OcrText:
             img = img.convert("L")
         except HandOverNeeded:
             raise
-        except (UnidentifiedImageError, OSError, ValueError) as exc:
+        except Exception as exc:  # whatever a broken or booby-trapped picture raises (Pillow's own bomb error is a plain Exception): hand over, never a 500
             raise HandOverNeeded(f"page {n} could not be read as a picture", SKILL, "upload a JPG or PNG photo, or a PDF") from exc
         if img.width < MIN_WIDTH:
             factor = min(3.0, MIN_WIDTH / img.width)

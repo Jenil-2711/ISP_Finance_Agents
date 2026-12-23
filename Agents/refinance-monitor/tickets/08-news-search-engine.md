@@ -4,7 +4,7 @@
 
 **Blocked by:** 05, the live AI connection (D-061)
 
-**Status:** built and tested offline; the live check against the real sites is still to do
+**Status:** done (live check 22 Dec, D-069; independent review 23 Dec, D-075)
 
 - [x] Sources in a config file (29: 17 official, 12 newspaper); a failing source is skipped and logged
 - [x] Code filters first: new link, published in the last 7 days, loan-type and rate keywords; the AI only reads what passes
@@ -18,10 +18,12 @@
 - [x] A banner on the portfolio and loan screens with the engine's figures; the footer says running, partly paused or paused
 - [x] Recorded news replays through the same steps and says "Recorded news"
 - [x] A market move cannot be given by hand through `POST /api/events`
-- [ ] One live check against the real sites, on the live AI
+- [x] One live check against the real sites, on the live AI: 22 Dec, on the hosted backend (D-069)
 - [x] The SBI-after-RBI double count fixed by widening the rule (D-065): one case and one banner per loan
 - [x] Notification decided: the banner for the Expo; SMS after the Expo (D-065)
 
 ## Comments
 
 Built 20 Dec 2026 (D-062). 31 tests in `tests/news/`. Replayed on the demo model: the planted article stopped, 2 moves, 11 cases (6 since D-065: one per loan), all waiting for approval.
+
+Reviewed 23 Dec 2026 by a fresh reviewer: 10 findings, all fixed ([review](../../../docs/reviews/news-search-engine-review.md)); tests in `tests/news/test_news_review.py`.

@@ -2,7 +2,7 @@
 
 Owner and status of each task, from the [progress tracker](../progress-tracker.md) and the [master plan](../plan.md). **Owner:** by decision D-040 (16 Dec 2026) **Jenil owns every item** of the remaining plan, with no split with Jay; Claude builds and tests alongside. (The plan's earlier owner split was a proposal: J runtime, agents, orchestration, backend; P letters, Document Reader, UI, Expo kit.)
 
-Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started. Last updated 20 Dec 2026. The day-by-day list is kept in the [progress tracker](../progress-tracker.md); this table is the summary.
+Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started. Last updated 23 Dec 2026. The day-by-day list is kept in the [progress tracker](../progress-tracker.md); this table is the summary.
 
 ## Done
 
@@ -37,13 +37,13 @@ Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started. La
 | Sat 19 Dec | Screens 1 to 3 (portfolio, loan detail, event simulator) | Jenil | [x] done 19 Dec |
 | Sun 20 Dec | Screens 4 to 8; 7.1 to 7.4 demo cases DC01 to DC04 end to end | Jenil | [x] done 19 Dec |
 | Mon 21 Dec | Screens 10 to 12; 7.5 to 7.8 demo cases DC05 to DC08; 7.9 Monitor run over 1,000 borrowers | Jenil | [x] done 19 and 20 Dec |
-| Sun 20 Dec | News search engine inside the Refinance Monitor (D-062) | Jenil | [~] built and tested offline; double count fixed and notification decided (D-065); live check open |
+| Sun 20 Dec | News search engine inside the Refinance Monitor (D-062) | Jenil | [x] live check done 22 Dec (D-069); independent review done 23 Dec, 10 findings fixed (D-075) |
 | Mon 21 Dec | 7.10 demo script | Jenil | [x] done 20 Dec |
-| Mon 21 Dec | Recorded-run mode decided; gates G6 and G7 | Jenil | [ ] |
+| Mon 21 Dec | Recorded-run mode decided (D-074); gates G6 and G7 | Jenil | [~] decided; the gates need the live AI |
 | Sun 20 Dec | Slides, one-pager, Q&A sheet, known-bugs list, documentation final | Jenil | [x] done 20 Dec (print the slides and one-pager) |
-| Tue 22 Dec | Catch-up, security and secret scan, fresh-clone test, full regression, tag `rc1` | Jenil | [ ] |
+| Tue 22 Dec | Catch-up, security and secret scan, fresh-clone test, full regression, tag `rc1` | Jenil | [~] all done 23 Dec except the tag |
 | Tue 22 Dec | Switch answer shown as an estimate | Jenil | [x] done 20 Dec |
-| Wed 23 Dec | Edge-case matrix, failure drills, every screen on two sizes, three rehearsals, tag `v1.0` by 20:00 | Jenil | [ ] |
+| Wed 23 Dec | Edge-case matrix, failure drills, every screen on two sizes, three rehearsals, tag `v1.0` by 20:00 | Jenil | [~] matrix, drills and screens done; rehearsals and tag to do |
 | Thu 24 Dec | Expo | Jenil, Jay | [ ] |
 
 ## Waiting on the live AI
@@ -64,4 +64,4 @@ Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started. La
 | NBFC layers (D-025) | Proposed by Claude; can be changed by the group |
 | Typical lender fees | To verify against published terms |
 | Research table | Open every yellow-status link; run the same prompt in Gemini Deep Research; ask Gemini Notebook "what does nobody offer yet?" |
-| Case storage | Architecture says SQLite; `store.py` still writes JSON files |
+| Case storage | Closed: cases are in SQLite, or Postgres on the hosted backend; only the Document Reader's own records are JSON files (`store.py`) |
