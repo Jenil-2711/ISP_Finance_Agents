@@ -114,7 +114,7 @@ Day 6: foundations for the other agents (the case state machine where only a per
 
 Days 8 to 10 (18 to 20 Dec): the other four agents (Refinance Monitor, Scenario, Planner, Explainer), the orchestrator with human approval, checkpoints and hand-over, the backend and all 12 screens. The eight demo cases run end to end in the app, and the Monitor batch over all 1,483 loans is clean. The live AI is Google Gemini's free tier, with a labelled demo model as the default and fallback (D-061). Scanned letters are read by OCR (D-060), and the Refinance Monitor's news search engine reads real rate news (D-062). 1,359 tests passed that day.
 
-Days 11 to 13 (21 to 23 Dec): the 3D website with sign-in and LoanPilot Help, live Gemini on the hosted backend, then hardening: an [edge-case matrix](docs/edge-case-matrix.md) with failure drills, a [security review](docs/reviews/security-review.md) and an independent [review of the news engine](docs/reviews/news-search-engine-review.md), all findings fixed. 1,646 tests pass. What is left: the live-AI runs, the rehearsals and the Expo; see the [progress tracker](docs/progress-tracker.md) and the [known bugs](docs/known-bugs.md).
+Days 11 to 13 (21 to 23 Dec): the 3D website with sign-in and LoanPilot Help, live Gemini on the hosted backend, then hardening: an [edge-case matrix](docs/edge-case-matrix.md) with failure drills, a [security review](docs/reviews/security-review.md) and an independent [review of the news engine](docs/reviews/news-search-engine-review.md), all findings fixed. 1,649 tests pass. What is left: the live-AI runs, the rehearsals and the Expo; see the [progress tracker](docs/progress-tracker.md) and the [known bugs](docs/known-bugs.md).
 
 ## Getting started
 
