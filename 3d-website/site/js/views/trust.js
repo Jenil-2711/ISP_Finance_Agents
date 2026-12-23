@@ -24,7 +24,7 @@
         <p class="lead">Every figure on this page is a measured result from our repository, with the file it comes from. We also say plainly what LoanPilot gets wrong.</p>
         <h2 style="margin-top:28px">How we tested it</h2>
         <div class="stats">
-          <div class="stat"><div class="big acc">1,371</div><p>automated tests, all passing: the engine, the rules, the guards, the five agents, the orchestrator, the backend, the screens' logic and the eight demo cases.</p><div class="src">pytest, 20 Dec 2026</div></div>
+          <div class="stat"><div class="big acc">1,649</div><p>automated tests, all passing: the engine, the rules, the guards, the five agents, the orchestrator, the backend, the screens' logic and the eight demo cases.</p><div class="src">pytest, 23 Dec 2026</div></div>
           <div class="stat"><div class="big">8 of 8</div><p>demo cases re-run end to end through the real app and compared with their stored records, every figure equal.</p><div class="src">tests/demo_cases, demo-cases/</div></div>
           <div class="stat"><div class="big">Reviewed</div><p>independently: the engine and skills, the Document Reader, the foundations, the tools, and each agent. Every finding was fixed with a test.</p><div class="src">docs/reviews/, Agents/*/reports/review.md</div></div>
         </div>
