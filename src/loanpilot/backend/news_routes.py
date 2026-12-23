@@ -10,7 +10,7 @@ import threading
 from decimal import Decimal
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 
 from ..agent import RunLog
@@ -27,12 +27,12 @@ class ReplayIn(BaseModel):
 
 
 def add_news(app: FastAPI, *, data: Path, svc, store, orchestrator, start, json_response, mode: str, cap_run: Decimal, cap_day: Decimal, pricing,
-             loop: bool, fetcher, client_factory) -> NewsEngine:
+             loop: bool, fetcher, client_factory, within_limit=lambda kind, request: None) -> NewsEngine:
     news_store = open_news_store(data)  # Postgres on the hosted backend, next to the cases (D-069)
     if fetcher is None and client_factory is not None:
-        from ..news.fetch import HttpFetcher
+        from ..news.fetch import HttpFetcher, allowed_hosts, load_sources
 
-        fetcher = HttpFetcher()
+        fetcher = HttpFetcher(allowed_hosts(load_sources()))
     engine = NewsEngine(svc, orchestrator, store, news_store, RunLog(data / "run.jsonl", KnownPersonalData()), fetcher=fetcher,
                         client_factory=client_factory, start_case=lambda case_id: start(case_id, orchestrator.run),
                         cap_per_run=cap_run, cap_per_day=cap_day, pricing=pricing)
@@ -94,10 +94,11 @@ def add_news(app: FastAPI, *, data: Path, svc, store, orchestrator, start, json_
         return json_response({"dismissed": notice_id})
 
     @app.post("/api/news/check")
-    def check_now():
+    def check_now(request: Request):
         """Run one check now (for testing on the day); the loop keeps its own schedule."""
         if client_factory is None:
             raise HTTPException(409, "the news check needs the live AI connection")
+        within_limit("news", request)
         report = run_check()
         if report is None:
             raise HTTPException(409, "a news check is already running")
@@ -106,8 +107,9 @@ def add_news(app: FastAPI, *, data: Path, svc, store, orchestrator, start, json_
         return json_response(report.__dict__)
 
     @app.post("/api/news/replay")
-    def replay(body: ReplayIn):
+    def replay(body: ReplayIn, request: Request):
         """Replay the recorded news through the same steps (the Expo fallback). Everything it leaves is marked 'recorded news'."""
+        within_limit("news", request)
         if not busy.acquire(blocking=False):
             raise HTTPException(409, "a news check is already running")
         try:

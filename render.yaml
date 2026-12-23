@@ -24,5 +24,7 @@ services:
         sync: false
       - key: LOANPILOT_PROVIDER       # gemini (the team's choice, 21 Dec 2026); with no GEMINI_API_KEY the app says so and runs the demo model
         value: gemini
+      - key: LOANPILOT_ALERT_WEBHOOK  # optional: a Slack or Discord webhook, told when attacks repeat (src/loanpilot/backend/alerts.py); a secret, typed in Render's dashboard
+        sync: false
       - key: GEMINI_API_KEY           # only for LOANPILOT_PROVIDER=gemini; typed in Render's dashboard, never in this file
         sync: false

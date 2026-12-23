@@ -79,12 +79,17 @@ def view(session: str) -> dict:
     }
 
 
+def refused(reason: str) -> dict[str, str]:
+    """For the backend's security log (backend/security_log.py): a letter stopped because it is aimed at the AI. Taken off before the answer is sent."""
+    return {"X-LoanPilot-Refused": reason.encode("ascii", "ignore").decode()} if "blocked" in reason else {}
+
+
 def start(source, blur=()) -> JSONResponse:
     run_id = uuid.uuid4().hex[:8]
     try:
         letter = letter_text(source)  # a text PDF, a scanned PDF or photos (OCR on this computer, D-060); read once
     except HandOverNeeded as err:
-        return JSONResponse({"handover": {"reason": err.reason, "needed": err.needed}})
+        return JSONResponse({"handover": {"reason": err.reason, "needed": err.needed}}, headers=refused(err.reason))
     text = letter.text
     factory = make_runtime_factory(blur)
     try:
@@ -98,8 +103,7 @@ def start(source, blur=()) -> JSONResponse:
         return JSONResponse({"handover": {"reason": "something went wrong while reading this file", "needed": "try again or upload another file"}})
     if outcome.handover:
         h = outcome.handover
-        blocked = {"X-LoanPilot-Refused": h.reason.encode("ascii", "ignore").decode()} if "blocked" in h.reason else {}  # for the security log
-        return JSONResponse({"handover": {"reason": h.reason, "needed": h.needed, "note": h.note}, "letter": text}, headers=blocked)
+        return JSONResponse({"handover": {"reason": h.reason, "needed": h.needed, "note": h.note}, "letter": text}, headers=refused(h.reason))
     session = uuid.uuid4().hex[:10]
     ai = factory.client.describe() if hasattr(factory.client, "describe") else {"provider": "demo"}
     mode = ("demo reader (scripted, not the live AI)" if ai["provider"] == "demo" else f"live AI ({ai['model']})") + (

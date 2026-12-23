@@ -20,12 +20,14 @@ MAX_REASON = 300
 
 
 class SecurityLog:
-    def __init__(self, store, clock=time.monotonic):
-        self.store, self.clock = store, clock
+    def __init__(self, store, clock=time.monotonic, alerts=None):
+        self.store, self.clock, self.alerts = store, clock, alerts
         self._lock, self._start, self._written, self._skipped = threading.Lock(), clock(), 0, 0
 
     def write(self, route: str, status: int, reason: str, user_id: str | None = None) -> None:
         """Never raises: a log that cannot be written must not turn a refusal into a server error."""
+        if self.alerts:
+            self.alerts.saw(status, reason)
         with self._lock:
             if self.clock() - self._start >= 60:
                 self._start, self._written = self.clock(), 0

@@ -24,6 +24,7 @@ from ...store import KnownPersonalData
 from ...tools import Tool, ToolRegistry
 from ...untrusted import REMOVED, screen_values
 from ...validation import Problem, validate_loan
+from . import hidden_text
 from .restructure import enabled as restructure_on, pair_labels
 
 FOUND, UNCERTAIN, MISSING = "found", "uncertain", "missing"
@@ -213,7 +214,11 @@ def _letter_text(source) -> Letter:
         text = "\n".join((p.extract_text() or "") for p in reader.pages)
     except Exception as exc:  # a corrupt file: stop, never guess
         raise HandOverNeeded("the file could not be read as a PDF or a photo", "read-loan-document", "upload a PDF, or a JPG or PNG photo of the letter") from exc
-    if text.strip():
+    seen = hidden_text.look(reader) if text.strip() else None
+    if seen is not None and seen.found and not seen.searchable_scan:
+        raise HandOverNeeded(f"{HIDDEN_BLOCKED} ({seen.why}), so it may be made to fool the AI", "44 screen-prompt-injection",
+                             "ask your lender for a clean copy, or type the values from your paper")
+    if text.strip() and not (seen and seen.searchable_scan):  # a scan with an invisible text layer is read from its picture, which is what the person sees
         return Letter(text, False, None, len(reader.pages))
     try:  # no text layer: a scanned PDF; read the pictures on its pages, in order
         images = [img.data for p in reader.pages for img in p.images]
@@ -223,6 +228,9 @@ def _letter_text(source) -> Letter:
         raise HandOverNeeded("the PDF has no readable text and no scanned pages", "read-loan-document", "upload the letter as a PDF or a photo")
     read = ocr.read_images(images)
     return Letter(read.text, True, read.confidence, len(reader.pages))
+
+
+HIDDEN_BLOCKED = "the document was blocked: it holds text that a person cannot see"
 
 
 def pdf_text(source) -> str:
@@ -357,6 +365,57 @@ def dates_in(text: str) -> set[tuple[int, int, int]]:
     return {t for t in out if 1 <= t[1] <= 12 and 1 <= t[2] <= 31}
 
 
+# What each detail is called in a letter, and how its value is written: used only to notice that a letter gives two different values for one detail
+_SAYS = {
+    "amount": (r"\b(?:loan|sanction(?:ed)?|principal)\s+amount\b|\bamount\s+(?:of\s+(?:the\s+)?loan|sanctioned)\b", "money"),
+    "tenure": (r"\b(?:tenure|tenor|repayment\s+period|loan\s+term)\b", "months"),
+    "rate": (r"\b(?:rate\s+of\s+interest|interest\s+rate|interest\s+is|spread)\b", "percent"),
+    "processing_fee": (r"\bprocessing\s+(?:fee|charge)s?\b", "money"),
+    "part_prepayment_charge": (r"\bpart[\s-]*(?:pre)?payment\s+charges?\b", "percent"),
+    "foreclosure_charge": (r"\b(?:foreclosure|preclosure)\s+charges?\b", "percent"),
+    "lock_in": (r"\block[\s-]*in\b", "months"),
+}
+_ELSEWHERE = re.compile(r"(?i)\b(?:penal|penalty|overdue|late|default|bounce|additional|maximum|minimum|up\s*to|insurance)\b|^\W*gst\b")  # another charge, not another value
+
+
+def _values(kind: str, sentence: str) -> set:
+    from decimal import Decimal
+
+    n = lambda s: Decimal(s.replace(",", ""))  # noqa: E731
+    if kind == "months":
+        out = {n(m) for m in re.findall(r"(?i)(\d+)\s*(?:months?|mths?)\b", sentence)} | {n(m) * 12 for m in re.findall(r"(?i)(\d+)\s*years?\b", sentence)}
+    elif kind == "percent":
+        out = {n(m) for m in re.findall(r"(?i)(\d+(?:\.\d+)?)\s*(?:%|per\s*cent)", sentence)}
+    else:
+        scale = {"l": 100_000, "c": 10_000_000, "": 1}
+        found = re.findall(r"(?i)(?:rs\.?|inr|₹)\s*(\d[\d,]*(?:\.\d+)?)(?:\s*(l|c)(?:akhs?|acs?|rores?|r)\b)?", sentence)
+        out = {n(m) * scale[u.lower()] for m, u in found}
+    return out or ({Decimal(0)} if kind != "money" and _ZERO_WORDS.search(sentence) else set())
+
+
+def other_value(key: str, value: str, citation: str, text: str) -> str:
+    """Another sentence of the letter that gives a different value for the same detail, or "". A letter that says two things proves neither: one of
+    them may have been planted for the AI."""
+    from decimal import Decimal, InvalidOperation
+
+    if key not in _SAYS:
+        return ""
+    label, kind = _SAYS[key]
+    try:
+        mine = Decimal(value.strip())
+    except InvalidOperation:
+        return ""
+    cite = _norm(citation)
+    for sentence in (s.strip() for line in text.split("\n") for s in re.split(r"(?<=[.;])\s+(?=[A-Z])", line)):
+        plain = _norm(sentence)
+        if not plain or plain in cite or cite in plain or not re.search(label, plain) or _ELSEWHERE.search(plain):
+            continue
+        said = _values(kind, sentence)
+        if said and mine not in said:
+            return sentence[:120]
+    return ""
+
+
 def _norm(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip().lower()
 
@@ -440,6 +499,8 @@ def _build_draft(entries: list[dict], masked_text: str) -> Draft:
             status, reason = UNCERTAIN, "the proof sentence was not found in the letter, so please check this value yourself"
         elif status == FOUND and (len(cite) < MIN_CITATION or not _supports(key, value, cite) or _cut_short(cite, haystack)):
             status, reason = UNCERTAIN, "the proof sentence does not clearly show this value, so please check it yourself"
+        elif status == FOUND and (other := other_value(key, value, cite, masked_text)):
+            status, reason = UNCERTAIN, f"the letter also says \"{other}\", which gives another value, so please check this on your paper"
         elif status == UNCERTAIN and not reason:
             reason = "the reader was unsure"
         got[key] = FieldReading(key, LABEL[key], value or None, cite, status, reason)

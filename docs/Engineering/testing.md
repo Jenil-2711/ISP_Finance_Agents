@@ -1,6 +1,6 @@
 # Testing
 
-The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 1,565 tests passed on 23 December 2026. Earlier: 1,296 on 20 December (1,247 before scanned letters); 1,029 on 18 December 2026 (703 before the Scenario agent and the Planner; the independent reviews, the custom what-ifs and the new tool brought the rest; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
+The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 1,646 tests passed on 23 December 2026. Earlier: 1,296 on 20 December (1,247 before scanned letters); 1,029 on 18 December 2026 (703 before the Scenario agent and the Planner; the independent reviews, the custom what-ifs and the new tool brought the rest; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
 
 ## Test layers
 
@@ -44,8 +44,9 @@ The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE
 | `agents/explainer/` | 127 | Slots filled by code, 20 ways round the number check and 30 round the forbidden phrases, the sentence rules, fixed sentences, hand-over table, DC08 with its real rule note |
 | `agents/planner/` | 85 | Only the engine's first choice, reasons in words only, flagged options, income, loan order, route, stops |
 | `test_edge_cases.py`, `test_edge_case_matrix.py` | 31 + 2 | The matrix rows no other test covered; the security review's fixes; every test the matrix names exists |
-| `news/` | 70 | The news search engine, and the ten findings of its independent review |
+| `news/` | 99 | The news search engine, and the ten findings of its independent review |
 | `test_agent_security.py` | 30 | The attack score, the log of refused tries, who may decide, the approval PIN, the key-file guard, the small database login |
+| `test_agent_security_2.py`, `agents/document_reader/test_hidden_text.py` | 24 + 28 | Reworded orders in four languages, what a missed one can do, limits for each person, alerts, the lasting run log; text nobody can see, two values for one detail |
 | `test_secret_scan.py` | 31 | The secret scanner and a clean repository |
 | `test_repo_map.py`, `test_package.py` | 1 + 1 | The repository map lists every tracked file; the package has a version |
 

@@ -43,7 +43,10 @@ from ..workflow.orchestrator import ENGINE_VERSION, MAX_AMOUNT, Event, Orchestra
 from ..workflow.sqlite_store import open_store
 from .demo_model import DemoModel
 from .. import providers
+from .alerts import Alerts
 from .approval import ApprovalGate, Refused
+from .durable_log import DurableLog
+from .limits import DayLimits, LetterLimit
 from .news_routes import add_news
 from .security_log import RefusalLogger, SecurityLog
 
@@ -129,6 +132,8 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     pricing = pricing_from_environment() or providers.pricing_for(choice)  # Gemini's free tier: 0 rupees
     prices_note = "from the environment" if pricing_from_environment() else ("Gemini free tier: 0 rupees" if pricing else DEFAULT_PRICES_NOTE)
     usage_probe = counter.status if counter else None  # requests used today, for the cost box and the health check
+    if type(store).__name__ == "PostgresStore":  # the hosted backend: its disk is wiped at every restart, so the run log goes into the database too
+        RunLog.also = DurableLog(store).add
     orchestrator = Orchestrator(svc, store, client_factory, RunLog(data / "run.jsonl", KnownPersonalData()), cap_per_run=cap_run, cap_per_day=cap_day,
                                 pricing=pricing, usage_probe=usage_probe)
 
@@ -196,7 +201,9 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
 
     app = FastAPI(title="LoanPilot", description="One app for all the agents. The AI reasons, code enforces, humans decide.")
     app.state.resume_paused = resume_paused
-    gate, security = ApprovalGate(store, approval_pin), SecurityLog(store)
+    gate, limits = ApprovalGate(store, approval_pin), DayLimits(store)
+    security = SecurityLog(store, alerts=Alerts(lambda text: store.add_refusal("alert", 0, text)))
+    app.add_middleware(LetterLimit, limits=limits)  # inside the refusal log, so a person over the limit is written down too
     app.state.security_log = security
     app.add_middleware(RefusalLogger, log=security)  # every refused request is written down
     app.state.store, app.state.svc, app.state.orchestrator, app.state.mode, app.state.pool, app.state.active = store, svc, orchestrator, mode, pool, active
@@ -298,15 +305,23 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         laptop, or for someone not signed in."""
         return getattr(request.state, "user_id", None)
 
+    def within_limit(kind: str, request: Request) -> None:
+        no = limits.take(kind, account(request))
+        if no:
+            raise HTTPException(429, no)
+
     @app.post("/api/events", status_code=202)
     def post_event(body: EventIn, request: Request):
         if {"news_move", "news"} & set(body.detail):  # only the news engine, after its code checks, may start a case with a market move
             raise HTTPException(422, "a news move cannot be given through this endpoint")
+        within_limit("cases", request)
         try:
             case = orchestrator.create(Event(body.event_type, body.borrower_id, body.loan_id, body.detail))
         except NotFound as exc:
+            limits.give_back("cases", account(request))
             raise HTTPException(404, str(exc)) from None
         except CaseError as exc:  # an unknown event type, a letter (it has its own screen), a loan that is not the borrower's
+            limits.give_back("cases", account(request))
             raise HTTPException(422, str(exc)) from None
         if account(request):  # the person's own case: it floats in their sphere (D-070)
             store.set_owner("case", case.case_id, account(request))
@@ -451,12 +466,13 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         return json_response({"case": done.to_dict(), "extra": store.extra(case_id)})
 
     @app.post("/api/cases/{case_id}/resume", status_code=202)
-    def resume(case_id: str):
+    def resume(case_id: str, request: Request):
         c = case_or_404(case_id)
         with lock:
             busy = case_id in active
         if c.state != "handed_over" or busy:
             raise HTTPException(409, f"case {case_id} is {c.state}{' and still running' if busy else ''}; only a handed-over case can be resumed")
+        within_limit("cases", request)
         seen = len(store.trace(case_id))  # taken before the job starts, so the stream shows the whole new run and nothing of the old one
         start(case_id, orchestrator.resume)
         return json_response({"case_id": case_id, "state": c.state, "stream": f"/api/cases/{case_id}/stream?after={seen}"}, 202)
@@ -497,7 +513,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
 
     # ================================================================ the news search engine (the Refinance Monitor's brain); before the Document Reader's /api/{session}/... routes, which would catch /api/news/check
     add_news(app, data=data, svc=svc, store=store, orchestrator=orchestrator, start=start, json_response=json_response, mode=mode, cap_run=cap_run,
-             cap_day=cap_day, pricing=pricing, loop=real_ai if news_loop is None else news_loop, fetcher=news_fetcher,
+             cap_day=cap_day, pricing=pricing, within_limit=within_limit, loop=real_ai if news_loop is None else news_loop, fetcher=news_fetcher,
              client_factory=news_client_factory if news_client_factory is not None else ((lambda: providers.live_client(choice)) if real_ai else None))  # the live AI only, never the demo fallback: news needs the live AI
 
     # ================================================================ the Document Reader's routes, part of the same app and unchanged

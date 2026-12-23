@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 783 tracked files in 178 folders.
+Totals: 792 tracked files in 178 folders.
 
 ## Top level
 
@@ -1024,6 +1024,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`032-loanpilot-help.md`](../project-evolution/032-loanpilot-help.md) | 032. LoanPilot Help: a help chat for signed-in people |
 | [`033-hardening-and-reviews.md`](../project-evolution/033-hardening-and-reviews.md) | 033. Hardening: edge cases, failure drills and two reviews |
 | [`034-agent-security-deck.md`](../project-evolution/034-agent-security-deck.md) | 034. The course deck on agent security: six points added |
+| [`035-seven-security-ideas.md`](../project-evolution/035-seven-security-ideas.md) | 035. Seven security ideas: hidden text, reworded orders, limits, alerts |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -1079,6 +1080,7 @@ Runnable helpers: secret scan, per-skill tests, sweeps, reports, screenshot tool
 | [`check_second_browser.py`](../scripts/check_second_browser.py) | Every screen of both websites in Firefox (the other checks use Chromium), at a laptop and a phone width, with hostile text planted in the data. |
 | [`demo_cases_report.py`](../scripts/demo_cases_report.py) | Run the eight demo cases through the tools the agents and the MCP server use, and write the results. |
 | [`failure_drills.py`](../scripts/failure_drills.py) | The failure drills of the plan (section 9, 23 Dec): break a REAL server on purpose and check what the person sees. |
+| [`red_team_live.py`](../scripts/red_team_live.py) | How often is the LIVE AI fooled? Many wordings of a hidden order, one request each, and what our code does about the answer. |
 | [`repo_map.py`](../scripts/repo_map.py) | Write Project-architechture/intermediate-repo-structure.md: a structured mirror of every tracked file in the repository, with a one-line summary each. |
 | [`secret_scan.py`](../scripts/secret_scan.py) | Scan the repository's files for anything that looks like a secret. Exit 1 if any is found. |
 | [`serve_fixtures.py`](../scripts/serve_fixtures.py) | A development server for checking the screens against failures: the backend, with a scripted model that breaks in a different way for each borrower. |
@@ -1450,6 +1452,7 @@ Agent 1 code: reader, confirmation state machine, offline reader, evaluation, an
 |---|---|
 | [`__init__.py`](../src/loanpilot/agents/document_reader/__init__.py) | Agent 1, the Document Reader: a sanction-letter PDF in, loan details for the borrower to confirm out. |
 | [`confirmation.py`](../src/loanpilot/agents/document_reader/confirmation.py) | Confirmation (skill 04): the borrower settles every field before anything is calculated. |
+| [`hidden_text.py`](../src/loanpilot/agents/document_reader/hidden_text.py) | Text in a PDF that a person looking at the page cannot see: a sign that the letter was made to fool the AI, not the reader. |
 | [`ocr.py`](../src/loanpilot/agents/document_reader/ocr.py) | Reading a scanned sanction letter (photos or a scanned PDF): images in, letter text out, on this computer only (D-060). |
 | [`offline_reader.py`](../src/loanpilot/agents/document_reader/offline_reader.py) | A scripted stand-in for the AI model: reads the specimen sanction letters with patterns. |
 | [`reader.py`](../src/loanpilot/agents/document_reader/reader.py) | The Document Reader (agent 1): a sanction letter in (a text PDF, a scanned PDF, or photos of the pages), draft loan record out. |
@@ -1500,9 +1503,12 @@ Agent 1 code: reader, confirmation state machine, offline reader, evaluation, an
 | File | What it is |
 |---|---|
 | [`__init__.py`](../src/loanpilot/backend/__init__.py) | The backend: one FastAPI app for every agent (plan items 6.1 to 6.3). |
+| [`alerts.py`](../src/loanpilot/backend/alerts.py) | Tell the team when attacks repeat. One refused try is ordinary; several in a few minutes is somebody trying. |
 | [`app.py`](../src/loanpilot/backend/app.py) | The backend: one FastAPI app for every agent (plan items 6.1 to 6.3, architecture section 8). |
 | [`approval.py`](../src/loanpilot/backend/approval.py) | Who may decide a case (PPT "Securing your agentic AI app", slide 24: "Approval on a screen only a person can use"). |
 | [`demo_model.py`](../src/loanpilot/backend/demo_model.py) | The demo model: a scripted stand-in for the AI, used only when no AI key is set. |
+| [`durable_log.py`](../src/loanpilot/backend/durable_log.py) | The run log, kept where a restart cannot wipe it. |
+| [`limits.py`](../src/loanpilot/backend/limits.py) | How much one signed-in person may start in a day, so nobody can use up the AI's shared 500 requests alone. |
 | [`news_routes.py`](../src/loanpilot/backend/news_routes.py) | The news search engine inside the web server: a background check every 15 minutes, the notices (banners), the status for the |
 | [`security_log.py`](../src/loanpilot/backend/security_log.py) | The security log: every request the backend refuses is written down (PPT "Securing your agentic AI app", protection 5: "every try, refused ones too"). |
 
@@ -1618,8 +1624,10 @@ Tests, mirroring `src/`.
 
 | File | What it is |
 |---|---|
+| [`injection_corpus.json`](../tests/injection_corpus.json) | Data |
 | [`skill_map.py`](../tests/skill_map.py) | Which tests check which skill (skills/README.md), and which tests check each independent-review finding. |
 | [`test_agent_security.py`](../tests/test_agent_security.py) | The six points of the PPT "Securing your agentic AI app" that were still to do (docs/security/README.md): the attack score, the log of refused |
+| [`test_agent_security_2.py`](../tests/test_agent_security_2.py) | The seven ideas that followed the PPT (docs/security/README.md): reworded orders, what a missed one can do, the live red-team script, limits for |
 | [`test_chartdata.py`](../tests/test_chartdata.py) | Plan item 1.3: chart-data functions. The series must agree with the engine's own numbers. |
 | [`test_dataset.py`](../tests/test_dataset.py) | Validation tests for synthetic dataset v1 (docs/data-dictionary.md, section 11). |
 | [`test_edge_case_matrix.py`](../tests/test_edge_case_matrix.py) | docs/edge-case-matrix.md names the test that runs each edge case; every one of them must exist. |
@@ -1646,6 +1654,7 @@ Tests, mirroring `src/`.
 
 | File | What it is |
 |---|---|
+| [`test_hidden_text.py`](../tests/agents/document_reader/test_hidden_text.py) | Text a person cannot see, and a letter that says two things (the open hole of 23 Dec 2026, docs/security/agent-risk-list.md). |
 | [`test_ocr.py`](../tests/agents/document_reader/test_ocr.py) | Ticket 08 (D-060): scanned letters, photos and scanned PDFs, read by OCR on this computer. |
 | [`test_reader.py`](../tests/agents/document_reader/test_reader.py) | Document Reader ticket 02: read a clean letter end to end, offline. |
 | [`test_reader_accuracy.py`](../tests/agents/document_reader/test_reader_accuracy.py) | Document Reader ticket 07: accuracy over all 60 letters and the difficult set. |

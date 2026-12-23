@@ -89,7 +89,7 @@ def test_a_link_that_is_not_a_web_address_is_left_out_or_a_failed_read():
     got = parse_feed(feed(("a", "javascript:alert(1)", "x", NOW), ("b", "https://exa mple.test/x", "x", NOW), ("c", U + "ok", "x", NOW)))
     assert [i.url for i in got] == [U + "ok"]
     with pytest.raises(FetchError):
-        HttpFetcher().get("https://[bad/x")  # refused before any network call
+        HttpFetcher(("example.test",)).get("https://[bad/x")  # refused before any network call
 
 
 # ---------------------------------------------------------------- 2, 8: one move is applied once
@@ -185,13 +185,13 @@ def test_text_hidden_from_people_is_not_read():
 
 # ---------------------------------------------------------------- 5: levels
 def test_levels_of_different_banks_are_never_subtracted_and_one_level_is_used(tmp_path, svc):
-    a, b = "HDFC Bank home loan rates start at 7.90% for salaried borrowers.", "SBI home loan rates start at 7.50% for salaried borrowers."
+    a, b = "HDFC Bank home loan rates are now 7.90% for salaried borrowers.", "SBI home loan rates are now 7.50% for salaried borrowers."
     eng, _, _ = rig(tmp_path, svc, articles(("a", a, 5), ("b", b, 1)), Reader({"HDFC Bank": [level("home", 7.9, a)], "SBI home": [level("home", 7.5, b)]}), FEEDS)
     report = eng.check(NOW)
     assert [(m["delta_pct"], m["confidence"]) for m in report.moves] == [(None, "low")]
     loans = [n["loan_id"] for n in eng.store.notices()]
     assert len(loans) == len(set(loans))
-    c = "Home loan rates at a third bank start at 7.70% this week."
+    c = "Home loan rates at a third bank are 7.70% this week."
     eng.fetcher.pages = articles(("c", c, 0))
     eng.client_factory = lambda: Reader({"third bank": [level("home", 7.7, c)]})
     assert eng.check(NOW).moves == []  # one published level a week for a loan type
@@ -258,3 +258,68 @@ def test_spending_is_added_never_overwritten_and_a_day_at_its_cap_asks_nothing(t
     assert "cap" in eng.check(NOW).stopped and ai.calls == before
     cases.set_spent_today(Decimal(0))
     assert eng.check(NOW).articles_new == 1  # it was not lost
+
+
+# ---------------------------------------------------------------- found on the live site on 23 Dec 2026
+@pytest.mark.parametrize("quote", ["Also Read | Home loan rates: Compare 36 lenders offering interest from 7.40% onwards today", "Home loan rates start at 7.40% at many banks this month.",
+                                   "Home loan interest can be as low as 7.40% for women borrowers."])
+def test_a_starting_price_in_a_newspaper_moves_nobodys_loan(tmp_path, svc, quote):
+    eng, _, started = rig(tmp_path, svc, articles(("a", quote, 1)), Reader({"7.40%": [level("home", 7.4, quote)]}), FEEDS)
+    report = eng.check(NOW)
+    assert report.moves == [] and not started and any("starting price" in d["why"] for d in report.dropped)
+
+
+# ---------------------------------------------------------------- only listed sites are opened
+from loanpilot.news.fetch import allowed_hosts, load_sources, may_open  # noqa: E402
+
+HOSTS = allowed_hosts(load_sources())
+
+
+@pytest.mark.parametrize("url", ["https://www.livemint.com/money/x.html", "https://m.economictimes.com/a", "https://economictimes.indiatimes.com/a", "https://rbi.org.in/Scripts/x.aspx",
+                                 "https://website.rbi.org.in/a", "https://pib.gov.in/a", "https://homeloans.sbi.bank.in/a", "http://www.nhb.org.in/", "https://www.canarabank.bank.in/rates"])
+def test_the_listed_sites_and_official_ones_may_be_opened(url):
+    assert may_open(url, HOSTS)
+
+
+@pytest.mark.parametrize("url", ["https://evil.example/a", "https://livemint.com.evil.example/a", "https://notlivemint.com/a", "http://127.0.0.1:8000/api/health", "http://169.254.169.254/latest/meta-data",
+                                 "http://localhost/a", "https://user:pw@www.livemint.com/a", "https://www.livemint.com:8443/a", "file:///etc/passwd", "ftp://www.livemint.com/a", "https://co.in/a",
+                                 "https://evil.co.in/a", "https://[::1]/a", "https://livemint.com@evil.example/a"])
+def test_no_other_address_may_be_opened(url):
+    assert not may_open(url, HOSTS)
+
+
+def test_every_listed_source_may_open_itself():
+    assert all(may_open(u, HOSTS) for s in load_sources() for u in (s.url, *s.backups))
+
+
+def http(handler, hosts=("example.test",)):
+    import httpx
+
+    f = HttpFetcher(hosts)
+    f._client = httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=False)
+    return f
+
+
+def test_a_redirect_is_followed_only_to_a_listed_site_and_a_huge_page_is_cut_off():
+    import httpx
+
+    asked = []
+
+    def site(request):
+        asked.append(str(request.url))
+        return {"/a": httpx.Response(302, headers={"location": "/b"}), "/b": httpx.Response(200, text="the page"), "/out": httpx.Response(302, headers={"location": "http://169.254.169.254/x"}),
+                "/loop": httpx.Response(302, headers={"location": "/loop"}), "/big": httpx.Response(200, content=b"x" * 3_000_000), "/gone": httpx.Response(404)}[request.url.path]
+    f = http(site)
+    assert f.get(U + "a") == "the page"
+    for path, why in (("out", "not on the list"), ("loop", "too many"), ("big", "too large"), ("gone", "404")):
+        with pytest.raises(FetchError, match=why):
+            f.get(U + path)
+    assert not any("169.254" in a for a in asked)
+
+
+def test_a_feeds_link_to_an_unlisted_site_is_never_opened_read_or_shown(tmp_path, svc):
+    pages = {U + "feed": feed(("Home loan rates up", "https://evil.example/x", RISE, NOW - timedelta(hours=1)))}
+    ai = Reader({"raised home": [change("home", 0.35, RISE)]})
+    eng, _, started = rig(tmp_path, svc, pages, ai, FEEDS)
+    report = eng.check(NOW)
+    assert report.moves == [] and not started and ai.calls == 0 and "https://evil.example/x" not in eng.fetcher.asked and eng.store.notices() == []
