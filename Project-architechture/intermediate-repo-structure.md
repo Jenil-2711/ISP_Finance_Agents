@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 799 tracked files in 179 folders.
+Totals: 801 tracked files in 179 folders.
 
 ## Top level
 
@@ -1036,6 +1036,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`034-agent-security-deck.md`](../project-evolution/034-agent-security-deck.md) | 034. The course deck on agent security: six points added |
 | [`035-seven-security-ideas.md`](../project-evolution/035-seven-security-ideas.md) | 035. Seven security ideas: hidden text, reworded orders, limits, alerts |
 | [`036-wireframes-as-built.md`](../project-evolution/036-wireframes-as-built.md) | 036. The wireframes redrawn to match the live website |
+| [`037-your-own-letter.md`](../project-evolution/037-your-own-letter.md) | 037. A person's own letter is shown, not refused |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -1668,6 +1669,7 @@ Tests, mirroring `src/`.
 |---|---|
 | [`test_hidden_text.py`](../tests/agents/document_reader/test_hidden_text.py) | Text a person cannot see, and a letter that says two things (the open hole of 23 Dec 2026, docs/security/agent-risk-list.md). |
 | [`test_ocr.py`](../tests/agents/document_reader/test_ocr.py) | Ticket 08 (D-060): scanned letters, photos and scanned PDFs, read by OCR on this computer. |
+| [`test_own_letters.py`](../tests/agents/document_reader/test_own_letters.py) | A person's own letter, worded and laid out unlike the 60 samples (D-084): whatever is readable is shown, a wrong value is never shown as found, |
 | [`test_reader.py`](../tests/agents/document_reader/test_reader.py) | Document Reader ticket 02: read a clean letter end to end, offline. |
 | [`test_reader_accuracy.py`](../tests/agents/document_reader/test_reader_accuracy.py) | Document Reader ticket 07: accuracy over all 60 letters and the difficult set. |
 | [`test_restructure.py`](../tests/agents/document_reader/test_restructure.py) | A letter laid out differently from the sample letters is read as well (D-072): the reading order is rebuilt from the layout, labels are |

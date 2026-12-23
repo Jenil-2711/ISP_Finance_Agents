@@ -11,8 +11,8 @@ reading order, in code, from two things only:
 It only reorders the letter's own words and joins them with a space: it never adds, changes or drops a word, and never calculates.
 The restructured text is the text the reader, the citation checks and the person all see, so every cited line is still in it.
 
-Status: ready and tested, but OFF by default (`enabled()`): set LOANPILOT_LAYOUT_RESTRUCTURE=1 to use it. It is not switched on in the
-hosted website, whose free Render plan cannot run the OCR engine; see 3d-website/README.md, "Reading letters of any layout".
+Status: ON by default since D-084 (`enabled()`); LOANPILOT_LAYOUT_RESTRUCTURE=0 switches it off. A text PDF needs no OCR, so it works on the hosted
+website too; only scans and photos still need the OCR engine, which the free Render plan cannot run.
 
 `LABELS` lists the usual wordings of each detail in Indian sanction letters; the demo reader uses it to read a form or a table
 (offline_reader.py), and `pair_labels` uses it to recognise a label.
@@ -25,10 +25,9 @@ from statistics import median
 
 
 def enabled() -> bool:
-    """The restructuring is OFF unless LOANPILOT_LAYOUT_RESTRUCTURE=1 (D-072). It is ready and tested, but not switched on in the hosted
-    website: the hosted backend runs on Render's free plan, which cannot run the OCR engine that scanned letters need (it needs more
-    memory than the plan has), so the feature waits for a plan upgrade. Off, the reader works exactly as before."""
-    return os.environ.get("LOANPILOT_LAYOUT_RESTRUCTURE", "").strip().lower() in ("1", "true", "yes", "on")
+    """ON unless LOANPILOT_LAYOUT_RESTRUCTURE=0 (D-072, switched on by D-084: with it off, a bank's own PDF was refused)."""
+    return os.environ.get("LOANPILOT_LAYOUT_RESTRUCTURE", "").strip().lower() not in ("0", "false", "no", "off")
+
 
 # the usual wordings of each detail's label (lower case); the longest are tried first
 LABELS: dict[str, tuple[str, ...]] = {
@@ -39,7 +38,7 @@ LABELS: dict[str, tuple[str, ...]] = {
     "moratorium": ("moratorium period", "moratorium", "emi holiday", "repayment holiday"),
     "rate_type": ("type of interest rate", "interest rate type", "type of rate of interest", "rate type", "type of rate", "interest type",
                   "nature of interest", "nature of rate"),
-    "benchmark": ("benchmark rate", "external benchmark rate", "external benchmark", "benchmark", "linked benchmark"),
+    "benchmark": ("reference benchmark", "benchmark rate", "external benchmark rate", "external benchmark", "benchmark", "linked benchmark"),
     "rate": ("rate of interest", "interest rate", "applicable rate of interest", "applicable interest rate", "applicable rate", "roi", "interest"),
     "reset": ("interest reset frequency", "reset frequency", "rate reset", "interest reset", "reset period", "reset"),
     "processing_fee": ("processing fees", "processing fee", "processing charges", "processing charge", "loan processing fee"),
@@ -57,7 +56,9 @@ LABELS: dict[str, tuple[str, ...]] = {
     "lender": ("lender", "name of lender", "lender name", "bank name", "name of the bank", "issued by"),
 }
 _ALL = sorted({(lab, key) for key, labs in LABELS.items() for lab in labs}, key=lambda x: -len(x[0]))
-_NUMBERING = r"(?:\(?[0-9ivx]{1,4}[.)]|[a-z][.)]|[-•*·])?\s*"
+_NUMBERING = r"(?:\(?[0-9ivx]{1,4}[.)]|[0-9]{1,2}(?=\s)|[a-z][.)]|[-•*·])?\s*"  # "3.", "(iv)", a bullet, or a table's bare row number
+_NOTE = r"(?:\s*\([^()]{0,60}\))?"  # a note in brackets that belongs to the label: "(in Rupees)", "(year/months/days)"
+_AFTER = _NOTE + r"(?:\s+and\s+type" + _NOTE + r")?"  # RBI's Key Facts Statement: "Interest rate (%) and type (fixed or floating or hybrid)"
 _SEP = r"\s*[:\-–—|=]?\s*"
 
 
@@ -66,7 +67,7 @@ def label_of(line: str) -> tuple[str, str, str] | None:
     low = line.lower()
     for lab, key in _ALL:
         pat = re.escape(lab).replace(r"\ ", r"[ \t]*").replace(r"\-", r"[-‐ ]?").replace("emi", "em[il1|]")  # a scan reads EMI as EMl
-        m = re.match(rf"^\s*{_NUMBERING}({pat})(?![a-z])" + _SEP, low)
+        m = re.match(rf"^\s*{_NUMBERING}({pat})(?![a-z])" + _AFTER + _SEP, low)
         if m:
             return key, line[m.start(1):m.end(1)], line[m.end():].strip()
     return None

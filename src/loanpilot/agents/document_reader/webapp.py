@@ -63,13 +63,19 @@ def make_runtime_factory(blur=()):
     return make
 
 
+HINTS = {"loan_type": "home, car, education, personal or business", "purpose": "personal or business", "lender": "the lender's name", "sanction_date": "a date, like 19/12/2026",
+         "first_emi_date": "a date, like 05/02/2027", "amount": "rupees, like 45,00,000", "tenure": "months, like 240", "moratorium": "months; 0 if none", "rate_type": "fixed or floating",
+         "benchmark": "repo, mclr or lender_reference_rate; none if fixed", "rate": "percent: the spread if floating, like 2.75", "reset": "months between resets; none if fixed",
+         "processing_fee": "rupees; 0 if none", "part_prepayment_charge": "percent; 0 if none", "foreclosure_charge": "percent; 0 if none", "lock_in": "months; 0 if none"}
+
+
 def view(session: str) -> dict:
     s = SESSIONS[session]
     c: Confirmation = s["confirmation"]
     fields = []
     for k in KEYS:
         f = c.fields[k]
-        fields.append({"key": k, "label": f.label, "value": f.value, "citation": f.citation, "status": f.status, "reason": f.reason,
+        fields.append({"key": k, "label": f.label, "value": f.value, "hint": HINTS[k], "citation": f.citation, "status": f.status, "reason": f.reason,
                        "problem": c.problem_for(k)})
     return {
         "session": session, "mode": s.get("mode") or ("live AI" if live() else "demo reader (scripted, not the live AI)"), "letter": s["text"], "fields": fields,

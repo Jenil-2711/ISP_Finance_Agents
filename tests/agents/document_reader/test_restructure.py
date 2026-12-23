@@ -19,19 +19,19 @@ from loanpilot.tools import ToolRegistry
 
 @pytest.fixture(autouse=True)
 def switched_on(monkeypatch):
-    """The feature is off by default (it waits for a plan upgrade on the hosted website); these tests switch it on."""
-    monkeypatch.setenv("LOANPILOT_LAYOUT_RESTRUCTURE", "1")
+    """On by default since D-084; a setting on this computer must not change these tests."""
+    monkeypatch.delenv("LOANPILOT_LAYOUT_RESTRUCTURE", raising=False)
 
 
-def test_it_is_off_unless_switched_on_and_then_the_reader_works_as_before(monkeypatch):
+def test_it_is_on_unless_switched_off_and_then_the_text_is_left_as_it_was(monkeypatch):
     from loanpilot.agents.document_reader import restructure
 
-    monkeypatch.delenv("LOANPILOT_LAYOUT_RESTRUCTURE")
+    monkeypatch.setenv("LOANPILOT_LAYOUT_RESTRUCTURE", "0")
     assert not restructure.enabled()
     text = "Loan sanction letter, tenure and interest below.\nSanctioned Amount\nRs. 45,00,000"
     assert letter_text(text).text == text  # nothing joined
     assert not any(e.get("value") == "4500000" for e in __import__("loanpilot.agents.document_reader.offline_reader", fromlist=["read_letter"]).read_letter(text))
-    monkeypatch.setenv("LOANPILOT_LAYOUT_RESTRUCTURE", "1")
+    monkeypatch.delenv("LOANPILOT_LAYOUT_RESTRUCTURE")
     assert restructure.enabled() and "Sanctioned Amount Rs. 45,00,000" in letter_text(text).text
 
 

@@ -49,7 +49,8 @@ The borrower gives the **Document Reader** one sanction letter: a PDF, or (versi
 - Order of work inside the reader: screen for hidden instructions, hide personal data, read, attach citations, mark statuses, run the engine's loan checks. Personal data is hidden before the model ever sees the text.
 - **ADR 0001:** a missing value is never replaced, not even by zero. The reader stops and lists what it needs. Insisting does not change that; the reader explains why and still waits.
 - A value is `found` only if it is stated; any inference is `uncertain` with a reason, or `missing`.
-- The reader hands over to a person if the file is not a loan document, is unreadable, is empty or corrupt, if amount, rate or tenure is missing, or if it holds instructions aimed at the AI.
+- The reader hands over to a person if the file is not a loan document, is unreadable, is empty or corrupt, or if it holds instructions aimed at the AI.
+- **Changed on 23 December (D-084):** a loan letter that lacks the amount, rate or tenure is no longer handed over. It is shown with those details marked missing, the person types them in, and nothing can be confirmed before that. They are still never guessed (story 14).
 - **Confirmation** is a small state machine: drafted → needs you → settled → confirmed, or cancelled. Every edit re-runs the engine's checks. Only a valid, fully settled record can be confirmed. Changed fields are recorded with the reason.
 - The confirmation screen is **version B** from the prototype: the letter on the left with proof sentences highlighted, the details on the right, status colours, Confirm disabled until settled, a Cancel that discards the loan.
 - Sample letters: text-based PDF sanction letters for the 60 loans that have a letter in dataset v1, generated from the data with a fixed seed and checksums, in a new dataset v1.1 that changes no v1 file. A set of difficult letters is added.

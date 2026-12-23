@@ -105,7 +105,7 @@ def read_letter(text: str, drop=(), blur=()) -> list[dict]:
     else:
         _, c = first(r"There\s*is\s*no\s*lock-in\W{0,2}period\.?", text)
         add("lock_in", "0" if c else None, c, "found" if c else "missing")
-    form = read_form(text) if restructure_on() else {}  # off by default (D-072)
+    form = read_form(text) if restructure_on() else {}
     for i, e in enumerate(out):  # a detail the sample-letter patterns missed, read from a form or a table line
         if e["name"] in form and (e["status"] == "missing" or not e.get("value") or not e.get("citation")) and e["name"] not in drop:
             value, cite, status, reason = form[e["name"]]
@@ -122,6 +122,7 @@ _NIL = re.compile(r"\b(nil|none|no|not applicable|n\.a\.?|zero|waived)\b", re.I)
 _BENCH = [(r"\bmclr\b", "mclr"), (r"\b(?:repo(?:\s*rate)?|rllr|ebllr|eblr|external\s*benchmark(?:\s*(?:lending\s*)?rate)?)\b", "repo"),
           (r"\breference\s*rate\b|\bplr\b|\bbplr\b", "lender_reference_rate")]
 _RESET_WORDS = {"monthly": "1", "quarterly": "3", "half-yearly": "6", "half yearly": "6", "semi-annual": "6", "annually": "12", "annual": "12", "yearly": "12"}
+_BOTH_CHARGES = re.compile(r"(?i)^\W*(?:\d{1,2}[.)]?\s+)?(?:part[\s-]*)?pre[\s-]*payment\s*(?:charges?\s*)?(?:/|&|and)\s*(?:fore|pre)[\s-]*closure\s*charges?\b(.*)$")
 _TYPES = ("home", "car", "education", "personal", "business")
 
 
@@ -143,6 +144,13 @@ def read_form(text: str) -> dict:
 
     for raw in text.split("\n"):
         line = raw.strip()
+        both = _BOTH_CHARGES.match(line)  # one line for two charges: "Pre-payment / Foreclosure charges: Nil"
+        if both:
+            m = _PCT.search(both.group(1))
+            value = m.group(1) if m else "0" if _NIL.search(both.group(1)) else None
+            put("part_prepayment_charge", value, line)
+            put("foreclosure_charge", value, line)
+            continue
         hit = label_of(line)
         if not hit:
             continue
@@ -168,7 +176,9 @@ def read_form(text: str) -> dict:
                 put(key, "0", line)
         elif key in ("rate", "rate_type", "benchmark"):
             b = _bench(rest)
-            spread = re.search(r"\+\s*(\d+(?:\.\d+)?)\s*%", rest)
+            spread = re.search(r"(?:\+\s*(?:spread\s*(?:of\s*)?)?|\bspread\s*(?:of\s*|[:=]\s*)?)(\d+(?:\.\d+)?)\s*%", rest, re.I)
+            if re.search(r"\bfixed\b", low) and re.search(r"\b(floating|variable)\b", low):
+                continue  # "fixed for 3 years, then floating": not one plain answer, so the person says which
             if key == "rate" and b and spread:
                 put("rate_type", "floating", line); put("benchmark", b[1], line); put("rate", spread.group(1), line)
             elif key == "rate" and "fixed" in low and _PCT.search(rest):
@@ -177,8 +187,15 @@ def read_form(text: str) -> dict:
                 put("rate_type", "floating", line)
             elif key == "rate_type" and "fixed" in low:
                 put("rate_type", "fixed", line)
+            elif key == "rate" and re.search(r"\b(floating|variable)\b", low):  # "8.75% floating": the whole rate, so the spread is left for the person
+                put("rate_type", "floating", line)
             elif key == "benchmark" and b:
                 put("benchmark", b[1], line)
+                if spread:
+                    put("rate", spread.group(1), line)
+                m = re.search(r"\breset\s+every\s+(\d+)\s*months?", low)
+                if m:
+                    put("reset", m.group(1), line)
         elif key == "reset":
             m = _MONTHS_N.search(rest)
             word = next((w for w in _RESET_WORDS if w in low), None)

@@ -2,7 +2,7 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Wed 23 Dec 2026. Tests: 1,649 passing, 0 failing (25 of them need a Postgres database and are skipped without one). Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Wed 23 Dec 2026. Tests: 1,661 passing, 0 failing (25 of them need a Postgres database and are skipped without one). Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 

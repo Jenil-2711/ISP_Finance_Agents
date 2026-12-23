@@ -377,6 +377,16 @@ const count = (p, sel) => p.locator(sel).count();
   note('U8', (await text(p, '#app')).includes('Read from a scan'), 'a scanned photo is read by OCR and says so');
   await p.setInputFiles('#file', require('path').join(__dirname, '..', '..', 'data', 'v1.1', 'letters', 'SL0001.pdf')); await p.waitForSelector('.fcard', { timeout: 15000 }); await p.waitForTimeout(500);
   note('U2', (await count(p, '.fcard')) === 16 && !(await text(p, '#app')).includes('Read from a scan'), 'a PDF upload is read');
+  /* a person's own letter, in another bank's words (D-084): shown with what was found, the rest left to type, and in view on a phone too */
+  const maker = await p.context().newPage();
+  await maker.setContent('<h2>Lakeview Bank Ltd</h2><p>Your application for a housing loan has been sanctioned.</p><table>' + [['Type of Loan', 'Home Loan'], ['Sanctioned Loan Amount', 'Rs. 45,00,000/-'], ['Loan Tenure', '240 months'], ['Rate of Interest', '8.75% floating (Repo Rate 6.00% + spread 2.75%)'], ['EMI', 'Rs. 39,767']].map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('') + '</table>');
+  const own = await maker.pdf({ format: 'A4' }); await maker.close();
+  const size = p.viewportSize(); await p.setViewportSize({ width: 390, height: 844 }); await p.evaluate(() => scrollTo(0, 0));
+  await p.setInputFiles('#file', { name: 'my-letter.pdf', mimeType: 'application/pdf', buffer: own });
+  await p.waitForFunction(() => /my-letter\.pdf/.test((document.querySelector('#app h2') || {}).innerText || ''), null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1200);
+  note('U19', (await count(p, '.fcard')) === 16 && (await count(p, '.pill.found')) >= 5 && (await count(p, '.fcard.missing')) >= 1 && /details read/.test(await text(p, '#app')), "a person's own PDF in other words is shown: what was found, and boxes for the rest", await text(p, '#app'));
+  note('U20', await p.evaluate(() => { const t = document.getElementById('app').getBoundingClientRect().top; return t >= 0 && t < innerHeight / 2; }), 'on a phone the result is brought into view');
+  await p.setViewportSize(size);
   await p.setInputFiles('#file', PAGES.map((b, i) => ({ name: `page${i + 1}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(b, 'base64') })));
   await p.waitForFunction(() => /Read from a scan \(2 pages\)/.test(document.getElementById('app').innerText), null, { timeout: 30000 });
   note('U3', (await text(p, '#app')).includes('Tamarind Bank'), 'two photos are read as one letter');

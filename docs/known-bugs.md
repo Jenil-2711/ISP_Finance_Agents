@@ -11,7 +11,7 @@ For the release candidate (`rc1`). Written 20 December 2026, updated 23 December
 None open. Three were found and fixed on 23 Dec ([security review](reviews/security-review.md), [news engine review](reviews/news-search-engine-review.md)): personal data unmasked in some event fields, "Rs 55 lakh" read as ₹55, and wrong or doubled news moves.
 
 Checked on 23 Dec:
-- The full test suite: 1,649 pass, 0 fail.
+- The full test suite: 1,661 pass, 0 fail.
 - The eight demo cases, re-run against their stored records.
 - The batch run over all 1,483 loans: 0 crashes (20 Dec).
 - Every explanation figure equals the engine's (21,302 figures, 20 Dec).
@@ -51,5 +51,6 @@ None open.
 - A Negotiate verdict can't be shown on dataset v1: no MCLR loan's repricing passes the margin check. The rule is tested on made-up engine results.
 - Security limits (names in free text, shared demo cases, no limit per person on cases): see the [security review](reviews/security-review.md).
 - Synthetic loans and lenders. GST at 18% rests on secondary sources. The NBFC layers are our proposal. Dates are limited to days 1 to 28.
+- The hosted website cannot read photos or scanned PDFs (no OCR engine on the free plan); a confirmed letter does not become a loan the agents analyse (D-084).
 - Scanned letters were measured on pictures made in code. Handwriting is not read.
 - See [plan.md section 11](plan.md) and the [Q&A sheet](Planning/qa-sheet.md).

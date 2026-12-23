@@ -53,6 +53,7 @@ This folder records every upgrade and change to LoanPilot, in the order they hap
 | 034 | 23 Dec 2026 (Day 13) | [The course deck on agent security: six points added](034-agent-security-deck.md) |
 | 035 | 23 Dec 2026 (Day 13) | [Seven security ideas: hidden text, reworded orders, limits, alerts](035-seven-security-ideas.md) |
 | 036 | 23 Dec 2026 (Day 13) | [The wireframes redrawn to match the live website](036-wireframes-as-built.md) |
+| 037 | 23 Dec 2026 (Day 13) | [A person's own letter is shown, not refused](037-your-own-letter.md) |
 
 The reasons behind each big choice are in the [decisions log](decisions.md).
 
