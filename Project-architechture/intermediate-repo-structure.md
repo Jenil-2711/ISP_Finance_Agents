@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 798 tracked files in 179 folders.
+Totals: 799 tracked files in 179 folders.
 
 ## Top level
 
@@ -984,6 +984,7 @@ The project presentation.
 | [`LoanPilot_Expo_Presentation.pptx`](../presentation/LoanPilot_Expo_Presentation.pptx) | Slides |
 | [`LoanPilot_Presentation.pptx`](../presentation/LoanPilot_Presentation.pptx) | Slides |
 | [`README.md`](../presentation/README.md) | Presentations |
+| [`final_infographic.pdf`](../presentation/final_infographic.pdf) | PDF |
 
 ### `presentation/one-pager/`
 
