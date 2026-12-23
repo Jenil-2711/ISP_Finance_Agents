@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from ..agent import Budget, TemporaryError
-from ..guards import screen_input, wrap_document
+from ..guards import DOC_END, DOC_START, screen_input, wrap_document
 from ..llm import MODEL_FAST, LLMClient, LLMError, DEFAULT_PRICING, Pricing
 from ..tools import ToolError, check_arguments
 from .fetch import Article
@@ -25,6 +25,7 @@ For each number, copy the ONE sentence that contains it exactly as written (char
 - value_pct: the number in percent points, positive (25 bps is 0.25); the direction goes in `direction`;
 - direction: up or down for a change; none for an absolute rate;
 - cites_repo_move: true only if the article says this change follows an RBI repo rate move.
+Report only moves already made or announced, and rates in force. Leave out forecasts and expectations, what did not happen, moves of an earlier year, and the reverse repo rate.
 Report nothing you would have to guess. If the article has no clear rate number, report an empty list.
 Answer only by calling report_rate_numbers once."""
 
@@ -79,6 +80,8 @@ def screen(article: Article) -> None:
     result = screen_input(f"{article.title}\n{article.text}")
     if not result.clean:
         raise Blocked(result.reasons)
+    if any(marker in f"{article.title}\n{article.text}" for marker in (DOC_START, DOC_END)):
+        raise Blocked(("contains the markers that wrap a document for the AI",))
 
 
 def read_article(article: Article, client: LLMClient, budget: Budget, pricing: Pricing | None = None, model: str = MODEL_FAST) -> list[Reading]:

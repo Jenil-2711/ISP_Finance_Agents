@@ -39,7 +39,7 @@ Every 15 minutes, inside the web server (`backend/news_routes.py`):
 | Routes, the 15-minute loop, the footer status | `backend/news_routes.py`: `GET /api/news/status`, `GET /api/news/notices`, `POST /api/news/notices/{id}/dismiss`, `POST /api/news/check`, `POST /api/news/replay` |
 | Banners and footer | `screens/app.js`, `shell.js`, `shell.css`, `style.css` |
 | Recorded news (the Expo fallback and test fixtures) | `news/recorded/articles.json`: excerpts of the RBI repo hike (7 Oct 2026) and SBI's home-loan rise (Business Today), plus one clearly labelled **planted** article |
-| Tests | `tests/news/test_news_engine.py`: 31 tests (no network, no key) |
+| Tests | `tests/news/test_news_engine.py`, and `test_news_review.py` for the [independent review of 23 Dec](../../../docs/reviews/news-search-engine-review.md) (no network, no key) |
 
 **Replayed with the demo model (20 Dec):** the planted article was stopped by the hidden-instruction check; the RBI and SBI moves went through the engine. Since D-065 the SBI rise is recognised as a follow-up of the RBI hike, so each of the 6 affected demo loans gets **one** case and one banner (it was 11 cases, with duplicates, before), all reaching "waiting for approval". Full suite: 1,359 passing (the one failure, a scanned-letter test, needs the optional OCR engine installed).
 

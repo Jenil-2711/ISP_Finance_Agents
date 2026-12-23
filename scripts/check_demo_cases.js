@@ -25,9 +25,9 @@ const EXPECT = {
   DC03: { enabled: ['Trace', 'Scenarios', 'Explanation', 'Approval'], scenarios: ['prepay, keep the EMI, finish sooner', '₹3,966.19', 'Prepay or invest: side by side', '7% a year, after tax', '₹1,48,621.71', '₹1,21,159.87'],
           explanation: ['₹3,966.19', 'The investment return of 7% (after tax)'], rules: ['3.50%', '4.50%', 'until 12 Sep 2026', 'Nothing in the contract goes against the rules'] },
   DC04: { enabled: ['Trace', 'Scenarios', 'Explanation', 'Approval'], scenarios: ['Prepay or invest: side by side', '7% a year, after tax', '₹10,43,086.32', '₹8,49,727.28', '₹6,65,941.86', 'you decide'], explanation: ['The investment return of 7% (after tax)'] },
-  DC05: { enabled: ['Trace', 'Scenarios', 'Explanation', 'Approval'], scenarios: ['base case', '171 months', 'keep the end date, raise the EMI', '₹38,367.77', '119 months', 'benchmark +0.50 points'], explanation: ['My proposal is to', 'keep the end date, raise the EMI'] },
+  DC05: { enabled: ['Trace', 'Scenarios', 'Explanation', 'Approval'], scenarios: ['base case', '171 months', 'keep the end date, raise the EMI', '₹38,367.77', '119 months', 'benchmark +0.50 points'], explanation: ['My proposal: ', 'keep the end date, raise the EMI'] },
   DC06: { enabled: ['Trace', 'Refinance', 'Explanation', 'Approval'], refinance: ['Stay', 'About this offer', 'teaser offer', '₹15,000', "rests on the teaser's terms"], explanation: ['The answer is', 'Stay'] },
-  DC07: { enabled: ['Trace', 'Explanation', 'Approval'], explanation: ['LN00009', '16.86%', '₹25,132.09', 'within 0.10 points', 'My proposal is to'], rules: [] },
+  DC07: { enabled: ['Trace', 'Explanation', 'Approval'], explanation: ['LN00009', '16.86%', '₹25,132.09', 'within 0.10 points', 'My proposal: '], rules: [] },
   DC08: { enabled: ['Trace', 'Scenarios', 'Explanation', 'Approval'], scenarios: ['prepay, keep the EMI, finish sooner', 'Prepay or invest: side by side', '₹3,32,176.50', '₹2,67,504.57'], explanation: ['Rule flags for you', 'R5', 'flags, not legal findings'],
           rules: ['3 terms in the contract are not allowed', '3.50%', '6 months', 'R5', 'NBFC-ML, sanctioned up to Rs 50 lakh: no charges'] },
 };

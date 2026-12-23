@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 763 tracked files in 176 folders.
+Totals: 772 tracked files in 176 folders.
 
 ## Top level
 
@@ -840,6 +840,7 @@ Project documents: plan, architecture, rules, decisions, MCP, reviews.
 | [`data-dictionary.md`](../docs/data-dictionary.md) | Data dictionary: synthetic dataset v1 |
 | [`demo-cases-results.md`](../docs/demo-cases-results.md) | Demo cases: results from the tools |
 | [`demo-cases.md`](../docs/demo-cases.md) | Demo cases |
+| [`edge-case-matrix.md`](../docs/edge-case-matrix.md) | Edge-case matrix and failure drills |
 | [`known-bugs.md`](../docs/known-bugs.md) | Known bugs and gaps, ranked |
 | [`plan.md`](../docs/plan.md) | Master plan: 15 December to 24 December 2026 |
 | [`problem-statement.md`](../docs/problem-statement.md) | Problem statement |
@@ -936,6 +937,8 @@ Independent reviews and the extra checks kept in the repo.
 | File | What it is |
 |---|---|
 | [`README.md`](../docs/reviews/README.md) | Independent reviews |
+| [`news-search-engine-review.md`](../docs/reviews/news-search-engine-review.md) | Independent review: the news search engine |
+| [`security-review.md`](../docs/reviews/security-review.md) | Security, prompt-injection and privacy review |
 
 ### `docs/wireframes/`
 
@@ -1005,6 +1008,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`030-account-sphere-wording-google.md`](../project-evolution/030-account-sphere-wording-google.md) | 030. Your own sphere, Google sign-in, a catchier landing page and the new wording |
 | [`031-reading-letters-of-any-layout.md`](../project-evolution/031-reading-letters-of-any-layout.md) | 031. Reading sanction letters of any layout |
 | [`032-loanpilot-help.md`](../project-evolution/032-loanpilot-help.md) | 032. LoanPilot Help: a help chat for signed-in people |
+| [`033-hardening-and-reviews.md`](../project-evolution/033-hardening-and-reviews.md) | 033. Hardening: edge cases, failure drills and two reviews |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -1055,7 +1059,9 @@ Runnable helpers: secret scan, per-skill tests, sweeps, reports, screenshot tool
 | [`check_case_screens.js`](../scripts/check_case_screens.js) | Checks screens 4 to 8 (live trace, scenarios, refinance, explanation, approval) in a real browser (Chromium through Playwright): |
 | [`check_demo_cases.js`](../scripts/check_demo_cases.js) | Drives the eight demo cases (DC01 to DC08) through the website in a real browser (Chromium through Playwright), exactly as a person would: |
 | [`check_screens.js`](../scripts/check_screens.js) | Drives screens 1 to 3 of a RUNNING backend in a real browser (Chromium through Playwright), at a laptop size and a phone size. |
+| [`check_second_browser.py`](../scripts/check_second_browser.py) | Every screen of both websites in Firefox (the other checks use Chromium), at a laptop and a phone width, with hostile text planted in the data. |
 | [`demo_cases_report.py`](../scripts/demo_cases_report.py) | Run the eight demo cases through the tools the agents and the MCP server use, and write the results. |
+| [`failure_drills.py`](../scripts/failure_drills.py) | The failure drills of the plan (section 9, 23 Dec): break a REAL server on purpose and check what the person sees. |
 | [`repo_map.py`](../scripts/repo_map.py) | Write Project-architechture/intermediate-repo-structure.md: a structured mirror of every tracked file in the repository, with a one-line summary each. |
 | [`secret_scan.py`](../scripts/secret_scan.py) | Scan the repository's files for anything that looks like a secret. Exit 1 if any is found. |
 | [`serve_fixtures.py`](../scripts/serve_fixtures.py) | A development server for checking the screens against failures: the backend, with a scripted model that breaks in a different way for each borrower. |
@@ -1595,6 +1601,8 @@ Tests, mirroring `src/`.
 | [`skill_map.py`](../tests/skill_map.py) | Which tests check which skill (skills/README.md), and which tests check each independent-review finding. |
 | [`test_chartdata.py`](../tests/test_chartdata.py) | Plan item 1.3: chart-data functions. The series must agree with the engine's own numbers. |
 | [`test_dataset.py`](../tests/test_dataset.py) | Validation tests for synthetic dataset v1 (docs/data-dictionary.md, section 11). |
+| [`test_edge_case_matrix.py`](../tests/test_edge_case_matrix.py) | docs/edge-case-matrix.md names the test that runs each edge case; every one of them must exist. |
+| [`test_edge_cases.py`](../tests/test_edge_cases.py) | The rows of the edge-case matrix (docs/plan.md section 9, docs/edge-case-matrix.md) that no other test covered by name, and the fixes of the |
 | [`test_engine_planning.py`](../tests/test_engine_planning.py) | Tests for the group B planning skills (skills/README.md): 07, 08, 09, 10, 11, 12, 13. |
 | [`test_engine_replanning.py`](../tests/test_engine_replanning.py) | Tests for group D (re-planning, skills 21-27 and 49) and group E (scenarios, skills 29-31). |
 | [`test_engine_tools.py`](../tests/test_engine_tools.py) | Plan item 2.7: the engine as tools. Each tool runs on real dataset v1 data and returns JSON. |
@@ -1687,6 +1695,7 @@ Tests, mirroring `src/`.
 |---|---|
 | [`__init__.py`](../tests/news/__init__.py) |  |
 | [`test_news_engine.py`](../tests/news/test_news_engine.py) | The news search engine (the Refinance Monitor's brain): code filters, code checks, the engine's market move, the recorded replay and the backend. |
+| [`test_news_review.py`](../tests/news/test_news_review.py) | The findings of the independent review of the news search engine (23 Dec 2026, docs/reviews/news-search-engine-review.md), one test each or more. |
 
 ### `tests/workflow/`
 

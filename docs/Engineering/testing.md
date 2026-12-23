@@ -1,6 +1,6 @@
 # Testing
 
-The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 1,296 tests were collected and passed on 20 December 2026 (1,247 before scanned letters). Earlier: 1,029 on 18 December 2026 (703 before the Scenario agent and the Planner; the independent reviews, the custom what-ifs and the new tool brought the rest; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
+The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE.md`). 1,535 tests passed on 23 December 2026. Earlier: 1,296 on 20 December (1,247 before scanned letters); 1,029 on 18 December 2026 (703 before the Scenario agent and the Planner; the independent reviews, the custom what-ifs and the new tool brought the rest; the skill test report still records 702 from 16 December). Tests run offline; the AI model is replaced by a fake client that replays scripted answers.
 
 ## Test layers
 
@@ -12,7 +12,10 @@ The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE
 | Safety tests | Tool gates, MCP, masking, hidden instructions | `tests/test_tool_safety.py`, `tests/mcp_server/` |
 | Independent reviews | A fresh reviewer tries to break each build; every finding gets a test | [docs/reviews/](../reviews/README.md) |
 | Sweeps | All tools on every loan and borrower; the Refinance Monitor through the whole app for every borrower | `scripts/sweep_tools.py` (14,959 calls, 0 false refusals); `python -m loanpilot.agents.refinance_monitor.batch_run` (1,483 loans, 0 problems, [batch-run.md](../../Agents/refinance-monitor/reports/batch-run.md)) |
-| End to end, live-model checks, chaos tests, UI checks, fresh-clone install | Planned for 21 to 23 Dec | [plan.md](../plan.md) section 9 |
+| Edge cases | Every row of the plan's matrix, each tied to a test | [edge-case-matrix.md](../edge-case-matrix.md) |
+| Failure drills | A real server broken on purpose: AI down, bad key, `kill -9`, no internet and more | `scripts/failure_drills.py` |
+| Browser checks | Both websites in Chromium and Firefox | `scripts/check_*.js`, `3d-website/tests/run_check.sh`, `scripts/check_second_browser.py` |
+| Live-model checks | To do on Gemini | [progress-tracker.md](../progress-tracker.md) |
 
 ## Test files
 
@@ -39,6 +42,8 @@ The rule: **run `python3 -m pytest -q` before saying anything is done** (`CLAUDE
 | `agents/refinance_monitor/` | 56 | The engine's verdict only, the evidence rules, the fee asked for, what changed, guards, stops, Negotiate on made-up results; the batch run over every borrower and what counts as an unexplained Switch (`test_batch_run.py`, D-057) |
 | `agents/explainer/` | 127 | Slots filled by code, 20 ways round the number check and 30 round the forbidden phrases, the sentence rules, fixed sentences, hand-over table, DC08 with its real rule note |
 | `agents/planner/` | 85 | Only the engine's first choice, reasons in words only, flagged options, income, loan order, route, stops |
+| `test_edge_cases.py`, `test_edge_case_matrix.py` | 31 + 2 | The matrix rows no other test covered; the security review's fixes; every test the matrix names exists |
+| `news/` | 70 | The news search engine, and the ten findings of its independent review |
 | `test_secret_scan.py` | 31 | The secret scanner and a clean repository |
 | `test_repo_map.py`, `test_package.py` | 1 + 1 | The repository map lists every tracked file; the package has a version |
 

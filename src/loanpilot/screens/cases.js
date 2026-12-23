@@ -343,7 +343,7 @@
       env.loading('the case');
       const d = await loadCase(id), x = d.extra || {}, c = d.case;
       if (!x.paragraph_parts && !x.engine_figures) {
-        pageShell(d, 'explanation', empty('There is no explanation yet', L.isBusy(c) ? 'The agents are still working. The explanation appears here when it has passed the number check.' : 'This case stopped before an explanation was written.', `<p><a href="#/trace/${esc(id)}">Back to the trace</a></p>`));
+        pageShell(d, 'explanation', empty('There is no explanation yet', L.isBusy(c) ? 'The agents are still working. Watch them on the trace page, then open this page again to read the explanation.' : 'This case stopped before an explanation was written.', `<p><a href="#/trace/${esc(id)}">Back to the trace</a></p>`));
         return;
       }
       if (!x.paragraph_parts) {
@@ -389,7 +389,7 @@
       const draw = () => {
         const x = d.extra || {}, c = d.case, s = L.decisionState(c, x);
         if (s.mode === 'none') {
-          pageShell(d, 'approval', empty('There is nothing to decide', L.isBusy(c) ? 'The agents are still working. The proposal appears here when it is ready.' : 'This case stopped before a proposal was made.', `<p><a href="#/trace/${esc(id)}">Back to the trace</a></p>`));
+          pageShell(d, 'approval', empty('There is nothing to decide', L.isBusy(c) ? 'The agents are still working. Watch them on the trace page, then open this page again to decide.' : 'This case stopped before a proposal was made.', `<p><a href="#/trace/${esc(id)}">Back to the trace</a></p>`));
           return;
         }
         const picks = s.others;

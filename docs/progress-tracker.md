@@ -2,11 +2,11 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Sun 20 Dec 2026. Tests: 1,359 passing (one scanned-letter test needs the optional OCR engine). Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Wed 23 Dec 2026. Tests: 1,535 passing, 0 failing (23 of them need a Postgres database and are skipped without one). Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
-Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 screens are built and tested (screen 11 lives on the trace page, screen 12 is its own page), the eight demo cases run end to end in the app, the Monitor batch over all 1,000 borrowers is clean, the real AI prices and cost caps are set, and the Document Reader reads scanned letters (photos and scanned PDFs) by OCR on this computer. The Refinance Monitor's news search engine (D-062) reads real news every 15 minutes and is built and tested offline, not yet against the live sites. Everything is tested on scripted stand-ins for the AI. Still to do: the live AI connection, the demo script, and everything from hardening on. Gates G0, G2, G3, G4 and G5 each need a live-AI check and have not formally passed.
+Wed 23 Dec. The build is finished and the hardening is done: reviews, edge-case matrix, failure drills, a second browser and the full regression (see "Hardening and reviews" below). Left: the live-AI runs, the rehearsals, printing, the two tags and the Expo-morning smoke test. As it stood on Sun 20 Dec: all five agents, the orchestrator (L5), the backend and all 12 screens are built and tested (screen 11 lives on the trace page, screen 12 is its own page), the eight demo cases run end to end in the app, the Monitor batch over all 1,000 borrowers is clean, the real AI prices and cost caps are set, and the Document Reader reads scanned letters (photos and scanned PDFs) by OCR on this computer. The Refinance Monitor's news search engine (D-062) reads real news every 15 minutes and is built and tested offline, and has read the live sites on the hosted backend since 22 Dec. Tests run on scripted stand-ins for the AI. Gates G0, G2, G3, G4 and G5 each need a live-AI check and have not formally passed.
 
 | Level | Name | Plan days | Status |
 |---|---|---|---|
@@ -19,8 +19,8 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 | L5 | Orchestration and approval | 19 Dec | **Built and tested offline** (scripted stand-ins; the live check is still to do) |
 | L6 | Backend and interface | 18–21 Dec | **Done**: backend (6.1 to 6.3) and screens 1 to 12 (11 on the trace page, 12 at `#/about`, D-056) |
 | L7 | Integration and 8 demo cases | 20–21 Dec | **Done**: 8 demo cases end to end (7.1 to 7.8), batch over all 1,000 borrowers (7.9), demo script (7.10) |
-| L8 | Hardening and freeze | 22 Dec | Not started |
-| L9 | Exhaustive testing and Expo | 23–24 Dec | Not started |
+| L8 | Hardening and freeze | 22 Dec | **Done 23 Dec**, except the `rc1` tag (waits for the owner) |
+| L9 | Exhaustive testing and Expo | 23–24 Dec | Edge cases, drills and second browser done; rehearsals, `v1.0` and the smoke test to do |
 
 ---
 
@@ -149,6 +149,15 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [x] Recorded news (the RBI repo hike of 7 Oct 2026, SBI's home-loan rise, and one planted article) replays through the same steps and says "Recorded news"; replayed on the demo model: the planted article stopped, 6 cases (one per affected loan, since D-065), all waiting for approval
 - [x] Merged onto the Gemini work: uses the chosen live AI directly, never the demo fallback; `httpx` and `feedparser` in the `web` extra; `POST /api/events` refuses a market move given by hand; 31 new tests (1,359 in all)
 
+## Hardening and reviews (23 Dec)
+- [x] **Edge-case matrix** ([edge-case-matrix.md](edge-case-matrix.md)): every row of plan section 9 and the news engine's own rows, each with its test; all pass
+- [x] **Failure drills** on real servers (`scripts/failure_drills.py`): AI down, invalid key, daily limit, nonsense answers, cost cap, bad files, `kill -9` in the middle, no internet: 26 of 26 checks
+- [x] **Security, prompt-injection and privacy review** ([security-review.md](reviews/security-review.md)): 6 findings fixed, limits stated
+- [x] **Independent review of the news search engine** ([news-search-engine-review.md](reviews/news-search-engine-review.md)): 10 findings, all fixed (D-075)
+- [x] **A second browser**: every page of both websites in Firefox at two sizes (`scripts/check_second_browser.py`); it found demo case 1's explanation running off a phone screen on the 3D site, now fixed
+- [x] The demo-case browser check follows the wording of D-068 again
+- [x] Offline fallback written down: the demo model and the recorded news; no recorded-run mode (D-074)
+
 ## L3 Document Reader (agent 1)
 - [x] 3.1 Dataset v1.1: 60 sample sanction letters (not 58: the data has 60), with checksums and tests
 - [x] 3.2 and 3.3 Difficult and adversarial letters: missing field, two loans, hidden instruction, not a loan, corrupt, empty, scanned (307 cases, built in code)
@@ -196,7 +205,7 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [x] 7.5 to 7.8 Demo cases DC05 to DC08 (DC06 per D-038): done 19 Dec (see Completed)
 - [x] 7.9 Monitor run over all 1,000 borrowers: done 20 Dec (see Completed)
 - [x] 7.10 demo script (8 minutes, news search engine included): done 20 Dec ([demo-script.md](Planning/demo-script.md))
-- [ ] Recorded-run mode: build it, or write down that the demo model (and the recorded news) is the offline fallback
+- [x] Recorded-run mode: not built; the demo model and the recorded news are the offline fallback (D-074, 23 Dec)
 - [ ] Gates G6 and G7: every screen on the live model; the demo end to end in 8 minutes or less
 
 - [x] The hosted site on the live AI: a case pauses at the daily limit and carries on by itself from its checkpoint (D-066), cases kept in Supabase's Postgres, the sign-in lock on the backend (D-067), the Demo tour button (D-068): done 21 Dec ([028](../project-evolution/028-live-ai-pause-sign-in-tour.md))
@@ -205,18 +214,18 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 
 ## Tue 22 Dec: buffer, close, freeze (hard deadline 18:00)
 - [x] `test_a_scanned_pdf_with_nothing_to_read_hands_over_asking_for_a_clearer_scan` skips when the OCR engine is not installed: done 20 Dec (full suite green: 1,359 passed, 12 skipped)
-- [ ] Security review, prompt-injection review, secret scan; masking confirmed everywhere
-- [ ] Fresh-clone install test on a clean machine, from the README only
-- [ ] Full regression: pytest, `scripts/test_each_skill.py`, dataset v1 and v1.1 checksums, the three `scripts/check_*.js` browser checks
+- [x] Security review, prompt-injection review, secret scan; masking confirmed: done 23 Dec ([security-review.md](reviews/security-review.md))
+- [x] Fresh-clone install test, from the README only: done 23 Dec in a clean Linux environment (Python 3.13); repeat on the Expo laptop
+- [x] Full regression: pytest, `scripts/test_each_skill.py`, dataset v1 and v1.1 checksums, the browser checks of both websites: done 23 Dec
 - [x] Documentation final: README status, architecture, Expo notes, decisions log, project-evolution entry 027, skill test report regenerated, known limitations: done 20 Dec (re-check after any later change)
 - [x] Known-bugs list, ranked by severity: done 20 Dec ([known-bugs.md](known-bugs.md))
 - [ ] Tag `rc1`; feature freeze
 - [x] The switch answer shown as an estimate to confirm with the bank: done 20 Dec (see Completed)
 
 ## Wed 23 Dec: exhaustive testing (L9)
-- [ ] Full edge-case matrix (plan section 9), the news search engine's cases included
-- [ ] Failure drills: AI down, cost cap, corrupt PDF, restart mid-run, invalid key, no internet
-- [ ] Every screen on two sizes and a second browser
+- [x] Full edge-case matrix (plan section 9), the news search engine's cases included: done 23 Dec ([edge-case-matrix.md](edge-case-matrix.md))
+- [x] Failure drills: AI down, cost cap, corrupt PDF, restart mid-run, invalid key, no internet: done 23 Dec (`scripts/failure_drills.py`)
+- [x] Every screen on two sizes and a second browser (Firefox): done 23 Dec
 - [ ] Three timed rehearsals; fix bugs, most serious first (severity 1 and 2 by 20:00); optional extras only if every condition in plan section 9 holds
 - [ ] Tag `v1.0` by 20:00
 
@@ -242,7 +251,7 @@ Sun 20 Dec. All five agents, the orchestrator (L5), the backend and all 12 scree
 - [x] The SBI-after-RBI double count: fixed by widening the follow-up rule (D-065); one case and one banner per loan
 - [x] The four choices the plan left open: confirmed as they are (D-065)
 - [x] Notification: the banner for the Expo; SMS to the person's phone after the Expo (D-065)
-- [ ] Short independent review of the news search engine
-- [ ] Add the news replay (and the planted article) to the demo script; add it to the edge-case matrix and the Expo-morning smoke test
+- [x] Short independent review of the news search engine: done 23 Dec (D-075)
+- [x] The news replay (and the planted article) is in the demo script, the edge-case matrix and the Expo-morning smoke test
 
 Taken off this list at the owner's request (D-064): a founder reviewing every real-letter output, the backup video, the second laptop. Earlier (D-063): wiring the rule book into the agents, the rupee-dollar rate checker, the intermittent concurrency failure, real lender data and the employer pilot, the `v1.0` zip on USB drives and cloud storage, chargers and adapters, and having the API key on the day without showing it.

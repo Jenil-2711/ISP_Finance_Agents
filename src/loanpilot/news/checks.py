@@ -27,13 +27,18 @@ KEYWORDS = {
     "business": ("business loan", "msme loan", "msme credit", "working capital loan", "sme loan", "mudra"),
 }
 RATE_WORDS = ("lending rate", "interest rate", "eblr", "rllr", "mclr", "loan rate", "rate hike", "rate cut", "basis points", "bps")
-UP_WORDS = r"\b(increase[ds]?|increasing|raise[ds]?|raising|hike[ds]?|hiking|up|rise[sn]?|rising|rose|higher|costlier|dearer|revised upward|upward)\b"
+UP_WORDS = r"\b(increase[ds]?|increasing|raise[ds]?|raising|hike[ds]?|hiking|up(?!\s+to\b)|rise[sn]?|rising|rose|higher|costlier|dearer|revised upward|upward)\b"
 DOWN_WORDS = r"\b(decrease[ds]?|cut[s]?|cutting|reduce[ds]?|reducing|lower(?:ed|s)?|down|fall[s]?|fell|slash(?:ed|es)?|cheaper|revised downward|downward)\b"
 FOLLOW_UP_DAYS = 15  # the owner's choice: a bank's change of the same size published up to 15 days after a repo move is a follow-up
 SAME_MOVE_DAYS = 7  # the same move from several sources within the 7-day news window is one move
 MAX_CHANGE = Decimal(5)
 KNOWN_MOVE_DAYS = 120  # D-069: a repo change in the news that the data's own moves of the last 120 days already explain is not new
-_BPS = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s?(?:bps|bp|basis\s+points?)\b", re.IGNORECASE)
+_BPS = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)[\s-]?(?:bps|bp|basis[\s-]+points?)\b", re.IGNORECASE)
+# What did not happen, or may never: a forecast, a poll, a wish or a negation is not a move ("May" the month is written with a capital)
+_NOT_A_FACT = re.compile(r"\b(expect\w*|might|could|would|should|likely|unlikely|forecast\w*|predict\w*|project(?:s|ed|ion|ions)|anticipat\w*|poll|hopes?|urge[sd]?|if|unless|"
+                         r"not|never|without|instead of|unchanged)\b|n['’]t\b", re.IGNORECASE)
+_MAY = re.compile(r"\bmay\b")
+_YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 
 
 def _norm(text: str) -> str:
@@ -69,8 +74,8 @@ def _numbers_in(quote: str) -> set[Decimal]:
     return {abs(Decimal(v)) for v in pct} | bps
 
 
-def verify(r: Reading, article_title: str, article_text: str) -> Verified:
-    """Every check is code. A reading that fails any of them is rejected, with the reason."""
+def verify(r: Reading, article_title: str, article_text: str, published: date | None = None) -> Verified:
+    """Every check is code. A reading that fails any of them is rejected, with the reason. A forecast, a negation or an earlier year's move is not news."""
     quote = r.quote.strip()
     if len(quote) < 15:
         raise Rejected("the quote is too short to be a sentence")
@@ -81,6 +86,13 @@ def verify(r: Reading, article_title: str, article_text: str) -> Verified:
     if r.value_pct not in _numbers_in(quote):
         raise Rejected(f"the quote does not contain {r.value_pct} (as percent or basis points)")
     q = _norm(quote)
+    doubt = _NOT_A_FACT.search(quote) or _MAY.search(quote)
+    if doubt:
+        raise Rejected(f"the quote is not a statement of fact (it says '{doubt.group(0).lower()}')")
+    if published and any(int(y) < published.year for y in _YEAR.findall(quote)):
+        raise Rejected("the quote is about an earlier year")
+    if r.target == "repo" and re.search(r"\breverse[\s-]+repo\b", q):
+        raise Rejected("the quote is about the reverse repo rate, or mixes it with the repo rate")
     if r.target == "repo":
         if "repo" not in q:
             raise Rejected("the quote does not mention the repo rate")
@@ -106,10 +118,14 @@ def verify(r: Reading, article_title: str, article_text: str) -> Verified:
 def keep_changes_first(found: list[Verified]) -> list[Verified]:
     """When an article states both a change and a level for the same loan type ("by 25 bps to 5.50 per cent"), the stated change is used."""
     with_change = {v.target for v in found if v.kind == "change"}
+    levels: dict[str, set] = {}
+    for v in found:
+        if v.kind == "absolute":
+            levels.setdefault(v.target, set()).add(v.value_pct)
     out, seen = [], set()
     for v in found:
-        if v.kind == "absolute" and v.target in with_change:
-            continue
+        if v.kind == "absolute" and (v.target in with_change or len(levels[v.target]) > 1):
+            continue  # a stated change is used instead; several levels ("from 7.50% to 8.80%") are a range, not one rate to compare with
         key = (v.target, v.kind, v.value_pct)
         if key not in seen:
             seen.add(key)
@@ -182,6 +198,9 @@ def pick(cands: list[Candidate], applied: list[dict]) -> tuple[list[Candidate], 
         if c.delta_pct is None:
             if any(k.target == c.target and k.delta_pct is not None for k in keep + [c2 for c2 in cands if c2 is not c]):
                 drop.append((c, "a stated change for the same loan type is used instead of this level"))
+                continue
+            if any(k.target == c.target for k in keep):
+                drop.append((c, "another published level for the same loan type is already used"))
                 continue
             keep.append(c)
             continue

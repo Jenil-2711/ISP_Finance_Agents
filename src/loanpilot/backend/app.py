@@ -39,7 +39,7 @@ from ..llm import DEFAULT_PRICING, USD_TO_INR, Pricing
 from ..service import LoanPilotService, NotFound
 from ..store import KnownPersonalData, PersonalDataError, _plain
 from ..workflow.cases import CaseError
-from ..workflow.orchestrator import ENGINE_VERSION, Event, Orchestrator, UnsupportedEvent
+from ..workflow.orchestrator import ENGINE_VERSION, MAX_AMOUNT, Event, Orchestrator, UnsupportedEvent
 from ..workflow.sqlite_store import open_store
 from .demo_model import DemoModel
 from .. import providers
@@ -94,6 +94,8 @@ def money(value, what: str) -> Decimal:
         raise HTTPException(422, f"{what} must be a number") from None
     if not d.is_finite():
         raise HTTPException(422, f"{what} must be a number")
+    if abs(d) > MAX_AMOUNT:
+        raise HTTPException(422, f"{what} is too large to be right")
     return d
 
 

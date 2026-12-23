@@ -14,7 +14,7 @@ h2 { font-size: 1.2rem; margin: 0 0 .6rem; }
 .small { font-size: .85rem; }
 
 /* The top bar and the footer are shell.css: they are shared with every screen. */
-main { max-width: 1180px; margin: 1.2rem auto; padding: 0 1.2rem 2rem; }
+main { overflow-wrap: break-word; max-width: 1180px; margin: 1.2rem auto; padding: 0 1.2rem 2rem; }
 
 /* ---- cards, tables, chips */
 .grid { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); margin: 0 0 1.1rem; }
@@ -118,6 +118,7 @@ label.block select { display: block; margin-top: .25rem; max-width: 100%; }
 .meter span { display: block; height: 100%; background: var(--brand-2); min-width: 2px; }
 .states { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem .8rem; }
 .states li { display: flex; align-items: center; gap: .4rem; }
+.states li > * { min-width: 0; overflow-wrap: anywhere; }
 .states li + li::before { content: "→"; color: var(--muted); margin-right: .4rem; }
 .rundiv { margin: 1.2rem 0 .6rem; font-size: 1.05rem; color: var(--brand); }
 .stepcard { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 12px; padding: .8rem 1.1rem; margin-bottom: .7rem; }

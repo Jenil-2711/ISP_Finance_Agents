@@ -5,6 +5,7 @@ The reader is the live AI when ANTHROPIC_API_KEY is set; otherwise it is the scr
 and the screen says so. Nothing is calculated here and nothing is saved until the borrower confirms.
 """
 
+import json
 import tempfile
 import uuid
 from decimal import Decimal, InvalidOperation
@@ -28,6 +29,10 @@ WORK = Path(tempfile.mkdtemp(prefix="loanpilot-"))
 app = FastAPI(title="LoanPilot Document Reader")
 SESSIONS: dict[str, dict] = {}
 STORE = Store(WORK / "store")
+MAX_SESSIONS = 200  # letters kept in memory while they are being checked; the oldest is forgotten first, so memory cannot fill up
+MAX_UPLOAD = 15 * 1024 * 1024 + 1  # one file: a byte over the reader's own 15 MB limit, so a larger file still gets its plain answer
+MAX_PAGES_BODY = 5 * 21 * 1024 * 1024  # five 15 MB photos as base64
+MAX_TEXT_BODY = 1024 * 1024
 
 
 def live() -> bool:
@@ -98,6 +103,8 @@ def start(source, blur=()) -> JSONResponse:
     ai = factory.client.describe() if hasattr(factory.client, "describe") else {"provider": "demo"}
     mode = ("demo reader (scripted, not the live AI)" if ai["provider"] == "demo" else f"live AI ({ai['model']})") + (
         f": the live AI could not be used ({ai['fallback']})" if ai.get("fallback") else "")
+    while len(SESSIONS) >= MAX_SESSIONS:
+        SESSIONS.pop(next(iter(SESSIONS)), None)
     SESSIONS[session] = {"confirmation": Confirmation(outcome.draft), "text": text, "scanned": letter.scanned, "pages": letter.pages, "mode": mode}
     return JSONResponse(view(session))
 
@@ -141,10 +148,19 @@ def samples() -> list[str]:
     return sorted(p.stem for p in LETTERS.glob("*.pdf"))
 
 
+async def body_up_to(request: Request, limit: int) -> bytes:
+    """The request's body, keeping at most `limit` bytes in memory (the rest is read and thrown away), however much is sent."""
+    kept = bytearray()
+    async for chunk in request.stream():
+        if len(kept) < limit:
+            kept += chunk[:limit - len(kept)]
+    return bytes(kept)
+
+
 @app.post("/api/read")
 async def read(request: Request):
     """One file: a PDF (text or scanned) or a photo (JPG or PNG)."""
-    return start(await request.body())
+    return start(await body_up_to(request, MAX_UPLOAD))
 
 
 @app.post("/api/read-pages")
@@ -154,7 +170,7 @@ async def read_pages(request: Request):
     import binascii
 
     try:
-        body = await request.json()
+        body = json.loads(await body_up_to(request, MAX_PAGES_BODY))  # cut off at the limit: no longer valid JSON, so it is refused below
         pages = [base64.b64decode(p, validate=True) for p in body["pages"]]
     except (ValueError, KeyError, TypeError, binascii.Error) as exc:
         raise HTTPException(422, f"send the pages as {{\"pages\": [base64, ...]}}: {exc}")
@@ -207,7 +223,7 @@ def demo(kind: str):
 
 @app.post("/api/read-text")
 async def read_text(request: Request):
-    return start((await request.body()).decode("utf-8", "replace"))
+    return start((await body_up_to(request, MAX_TEXT_BODY)).decode("utf-8", "replace"))
 
 
 @app.post("/api/{session}/edit")

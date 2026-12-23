@@ -13,8 +13,10 @@ The news is real; the loans and rates it is applied to are the synthetic frozen 
 steps when the network fails, and is shown as "recorded news".
 """
 
+import hashlib
 import json
-from dataclasses import asdict, dataclass, field
+import re
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -27,12 +29,14 @@ from ..service import LoanPilotService
 from ..workflow.orchestrator import Event, Orchestrator
 from ..workflow.sqlite_store import SqliteStore
 from . import checks as C
-from .fetch import Article, Fetcher, FetchError, Source, block_url, load_sources, new_blocks, page_blocks, parse_feed, plain_text
+from .fetch import Article, Fetcher, FetchError, Source, block_url, load_sources, looks_like, new_blocks, page_blocks, parse_feed
 from .read import Blocked, Reading, Unreadable, read_article
 from .store import NewsStore, now_utc
 
 WINDOW = timedelta(days=7)  # an article is new only if published within the last 7 days
 RECORDED = Path(__file__).with_name("recorded")
+COPY_FORMAT = "@2"  # how a page's text is cut into blocks (2: a table row is one block); a copy saved in an older way is never compared
+ODD_CHECKS = 4  # a page that looks nothing like its last copy this many checks in a row (one hour) has been redesigned: it is the new baseline
 FLOATING_BENCHMARKS = frozenset({"repo", "mclr", "lender_reference_rate"})
 
 
@@ -60,6 +64,7 @@ class NewsEngine:
         self.fetcher, self.client_factory, self.start_case = fetcher, client_factory, start_case
         self.cap_per_run, self.cap_per_day, self.pricing = cap_per_run, cap_per_day, pricing
         self.sources = sources if sources is not None else load_sources()
+        self.rate_pages = {s.id for s in self.sources if s.rate_page}
         self.recorded_reader = recorded_reader or recorded_readings
 
     # ================================================================ the 15-minute check
@@ -73,7 +78,7 @@ class NewsEngine:
         for src in self.sources:
             try:
                 found = self._read_source(src, now)
-            except (FetchError, ValueError) as exc:
+            except Exception as exc:  # whatever one source does, the others are still read, and it is never silent
                 n = self.store.source_failed(src.id, str(exc)[:200])
                 report.sources_failed[src.id] = f"{exc} ({n} checks in a row)"
                 self.log.write("news", "news-check", "source_failed", source=src.id, error=str(exc)[:200], in_a_row=n)
@@ -99,14 +104,22 @@ class NewsEngine:
                 try:  # the article itself; if the site refuses, the feed's own summary is the text
                     blocks, _ = page_blocks(self.fetcher.get(it.url))
                     text = "\n".join(blocks) or it.summary
-                except FetchError:
+                except Exception:  # noqa: S110 - a page that cannot be read or parsed: the feed's own summary stands
                     pass
                 out.append(Article(it.url, src.id, src.name, src.tier, it.title, text, it.published))
             return out
         blocks, _ = page_blocks(self.fetcher.get(src.url))
-        old = self.store.page_copy(src.id)
-        self.store.save_page_copy(src.id, blocks)
+        key, odd = src.id + COPY_FORMAT, f"odd_page:{src.id}"
+        old = self.store.page_copy(key)
+        if old is not None and not looks_like(old, blocks):
+            times = int(self.store.state(odd, 0)) + 1
+            if times < ODD_CHECKS or not blocks:
+                self.store.set_state(odd, times)
+                raise FetchError("the page looks nothing like its last copy (blocked, an error page, or redesigned); the last copy is kept")
+            old = None
+        self.store.set_state(odd, 0)
         if old is None:
+            self.store.save_page_copy(key, blocks)
             return []  # the first copy is the baseline: nothing on it is "new"
         out = []
         for b in new_blocks(old, blocks):
@@ -114,6 +127,8 @@ class NewsEngine:
             if self.store.seen(url) or not C.relevant(b, src.loan_types):
                 continue
             out.append(Article(url, src.id, src.name, src.tier, f"{src.name}: page changed", b, now))
+        waiting = {a.text for a in out}  # left out of the copy until they have been read, so a check cut short finds them again
+        self.store.save_page_copy(key, [b for b in blocks if b not in waiting])
         return out
 
     # ================================================================ recorded news (the Expo fallback, and the test fixtures)
@@ -125,7 +140,12 @@ class NewsEngine:
 
     # ================================================================ the steps every article goes through
     def _process(self, articles: list[Article], report: CheckReport, *, recorded: bool, now: datetime) -> CheckReport:
+        articles = list({a.url: a for a in reversed(articles)}.values())[::-1]  # the same article in two feeds is read once
         report.articles_new = len(articles)
+        if self.cases.spent_today() >= self.cap_per_day and self.client_factory:
+            report.stopped = "the day's AI cost cap was already reached; the articles are read on the next check"
+            articles = []
+        read: list[tuple[Article, str]] = []  # marked as seen only once their numbers have been used
         budget = Budget(self.cap_per_run, self.cap_per_day, spent_day=self.cases.spent_today())
         client = self.client_factory() if self.client_factory else None
         cands: list[C.Candidate] = []
@@ -134,19 +154,21 @@ class NewsEngine:
                 outcome = self._one_article(a, client, budget, recorded, report, cands)
                 if outcome is None:
                     continue  # not marked seen: it is read again on the next check
-                self.store.mark_seen(a.url, a.source_id, outcome, recorded)
+                read.append((a, outcome))
         except CostCapReached as exc:
             report.stopped = f"the AI cost cap was reached ({exc}); the remaining articles are read on the next check"
             self.log.write("news", "news-check", "cost_cap", detail=str(exc))
         finally:
-            self.cases.set_spent_today(budget.spent_day)
+            self.cases.add_spent_today(budget.spent_run)
         applied = self.store.moves_since(now - WINDOW - timedelta(days=1), recorded)
         keep, drop = C.pick(cands, applied)
         for c, why in drop:
             report.dropped.append({"url": c.url, "what": f"{c.target} {c.delta_pct}", "why": why})
             self.log.write("news", "news-check", "number_dropped", url=c.url, why=why)
-        for c in keep:
+        for c in sorted(keep, key=lambda c: c.target != "repo"):  # a repo move first, so a bank passing it on is seen as its follow-up
             self._apply(c, recorded, report)
+        for a, outcome in read:
+            self.store.mark_seen(a.url, a.source_id, outcome, recorded)
         self.log.write("news", "news-check", "done", recorded=recorded, new=report.articles_new, read=report.articles_read_by_ai,
                        moves=len(report.moves), notices=len(report.notices), failed=len(report.sources_failed))
         return report
@@ -172,10 +194,16 @@ class NewsEngine:
         except LLMError as exc:
             report.dropped.append({"url": a.url, "what": "article", "why": str(exc)})
             return None
+        except CostCapReached:
+            raise
+        except Exception as exc:  # one article never stops the others, and it is not tried for ever
+            report.dropped.append({"url": a.url, "what": "article", "why": f"could not be read: {type(exc).__name__}: {exc}"})
+            self.log.write("news", "news-check", "article_failed", url=a.url, error=f"{type(exc).__name__}: {exc}")
+            return "failed"
         found = []
         for r in readings:
             try:
-                found.append(C.verify(r, a.title, a.text))
+                found.append(C.verify(r, a.title, a.text, a.published.date()))
             except C.Rejected as exc:
                 report.dropped.append({"url": a.url, "what": f"{r.target} {r.value_pct}", "why": str(exc)})
                 self.log.write("news", "news-check", "number_rejected", url=a.url, why=str(exc))
@@ -189,8 +217,12 @@ class NewsEngine:
             if v.kind == "change":
                 cands.append(C.Candidate(delta_pct=v.value_pct, level_pct=None, **base))
                 continue
-            prev = self.store.previous_figure(a.source_id, v.target, a.published, recorded)
-            self.store.save_figure(a.source_id, v.target, v.value_pct, a.published, a.url, recorded)
+            # A level is subtracted only from an earlier level of the same thing: the repo rate, or the same line of one bank's own rate page.
+            # A newspaper writes about many banks, so 7.90% at one and then 7.50% at another is not a cut.
+            series = a.source_id if v.target == "repo" else f"{a.source_id}#{same_line(a.text)}" if a.source_id in self.rate_pages else None
+            prev = self.store.previous_figure(series, v.target, a.published, recorded) if series else None
+            if series:
+                self.store.save_figure(series, v.target, v.value_pct, a.published, a.url, recorded)
             delta = C.to_change(v.value_pct, prev)  # code does the subtraction, never the AI
             if delta is not None:
                 if delta != 0:
@@ -212,10 +244,17 @@ class NewsEngine:
 
     def _repo_moves(self, recorded: bool) -> list[tuple[date, Decimal]]:
         moves = self._data_repo_moves()
-        for m in self.store.moves_since(now_utc() - timedelta(days=60), recorded):
+        for m in self.store.moves_since(now_utc() - timedelta(days=C.KNOWN_MOVE_DAYS), recorded):
             if m["target"] == "repo":
                 moves.append((datetime.fromisoformat(m["published"]).date(), Decimal(str(m["delta_pct"]))))
         return moves
+
+    def _types_already_moved(self, c: C.Candidate, recorded: bool) -> set[str]:
+        """Loan types whose lenders were already in the news with this same change shortly before the repo move itself was read (the follow-up rule
+        of D-065, seen from the other side): their loans have had this move."""
+        return {m["target"] for m in self.store.moves_since(c.published - timedelta(days=C.FOLLOW_UP_DAYS), recorded)
+                if m["target"] != "repo" and m["delta_pct"] is not None and not m.get("follow_up_of_repo_move") and Decimal(str(m["delta_pct"])) == c.delta_pct
+                and abs(datetime.fromisoformat(m["published"]) - c.published) <= timedelta(days=C.FOLLOW_UP_DAYS)}
 
     def _demo_loans(self, target: str) -> list[dict]:
         demo = {b for b, r in self.svc.borrowers.items() if r["is_demo_case"] == "true"}
@@ -231,6 +270,18 @@ class NewsEngine:
                 report.dropped.append({"url": c.url, "what": f"repo {c.delta_pct}",
                                        "why": f"this repo move is already in the data (the move{'' if first == last else 's'} of {when}); it is not applied twice"})
                 return
+            known = C.already_in_data(c.delta_pct, c.published.date(), self._repo_moves(recorded))
+            if known:  # a move this engine applied itself, told again more than 7 days later
+                report.dropped.append({"url": c.url, "what": f"repo {c.delta_pct}",
+                                       "why": f"this repo move was already applied from earlier news ({known[0].isoformat()}); it is not applied twice"})
+                return
+        if c.delta_pct is None and not recorded:
+            last = self.store.state(f"level_used:{c.target}")
+            if last and abs(c.published - datetime.fromisoformat(last)) <= timedelta(days=C.SAME_MOVE_DAYS):
+                report.dropped.append({"url": c.url, "what": f"{c.target} {c.level_pct}", "why": "a published level for this loan type was already used in the last 7 days"})
+                return
+            self.store.set_state(f"level_used:{c.target}", c.published.isoformat())
+        passed_on = self._types_already_moved(c, recorded) if c.target == "repo" and c.delta_pct is not None else set()
         fu = None
         if c.target != "repo" and c.delta_pct is not None:
             fu = C.follow_up(c.cites_repo_move, c.delta_pct, c.published.date(), self._repo_moves(recorded))
@@ -241,6 +292,9 @@ class NewsEngine:
             move_record["move_id"] = self.store.save_move(move_record, recorded)
         report.moves.append(move_record)
         for loan in self._demo_loans(c.target):
+            if loan["loan_type"] in passed_on:
+                report.dropped.append({"url": c.url, "what": loan["loan_id"], "why": f"the same move already reached {loan['loan_type']} loans through earlier news; it is not applied twice"})
+                continue
             try:
                 self._apply_to_loan(c, fu, loan, move_record, recorded, report)
             except Exception as exc:  # one loan's problem never stops the others, and it is never silent
@@ -292,6 +346,11 @@ class NewsEngine:
                   "message": "A better option may exist for your loan, because of this change."}
         report.notices.append(self.store.add_notice(notice, recorded))
         report.cases.append(case.case_id)
+
+
+def same_line(text: str) -> str:
+    """A line of a rate page without its numbers, as a short key: the same product's line before and after its rate changed."""
+    return hashlib.sha256(re.sub(r"[\d.,%\s]+", " ", text).strip().lower().encode("utf-8")).hexdigest()[:16]
 
 
 # ================================================================ recorded articles

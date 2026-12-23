@@ -281,7 +281,9 @@ MIN_CITATION = 8
 def _numbers(text: str) -> set:
     from decimal import Decimal, InvalidOperation
     out = set()
-    for m in re.findall(r"\d[\d,]*\.?\d*", text):
+    for m, unit in re.findall(r"(\d[\d,]*\.?\d*)(\s*" + _UNIT + ")?", text, re.I):
+        if unit:
+            continue  # "Rs 55 lakh" does not show 55 rupees; the unit is never converted here, so the person checks the value
         try:
             out.add(Decimal(m.replace(",", "")))
         except InvalidOperation:
@@ -320,6 +322,18 @@ def _supports(key: str, value: str, citation: str) -> bool:
     if num in _numbers(citation):
         return True
     return num == 0 and bool(_ZERO_WORDS.search(citation))  # "no charge applies" shows a zero; an unrelated sentence does not
+
+
+_UNIT = r"(?:lakhs?|lacs?|crores?|cr|thousand)\b"
+
+
+def _cut_short(citation: str, haystack: str) -> bool:
+    """Does the quote stop in the middle of a number, or just before its unit ("Rs 55" out of "Rs 55 lakh")? Then it shows the wrong amount."""
+    quote = _norm(citation)
+    if not quote[-1:].isdigit():
+        return False
+    after = [haystack[m.end():m.end() + 12] for m in re.finditer(re.escape(quote), haystack)]
+    return bool(after) and all(re.match(r"[,.]?\d|\s*" + _UNIT, a) for a in after)
 
 
 RESET_WORDS = {1: r"\bmonthly\b", 3: r"\bquarterly\b", 6: r"\bhalf[- ]?yearly\b|\bsemi[- ]?annual", 12: r"\bannual(?:ly)?\b|\byearly\b"}
@@ -424,7 +438,7 @@ def _build_draft(entries: list[dict], masked_text: str) -> Draft:
             status, reason = MISSING, "the reader reported no value"
         elif status == FOUND and (not cite or _norm(cite) not in haystack):
             status, reason = UNCERTAIN, "the proof sentence was not found in the letter, so please check this value yourself"
-        elif status == FOUND and (len(cite) < MIN_CITATION or not _supports(key, value, cite)):
+        elif status == FOUND and (len(cite) < MIN_CITATION or not _supports(key, value, cite) or _cut_short(cite, haystack)):
             status, reason = UNCERTAIN, "the proof sentence does not clearly show this value, so please check it yourself"
         elif status == UNCERTAIN and not reason:
             reason = "the reader was unsure"

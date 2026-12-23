@@ -15,6 +15,7 @@ from typing import Protocol
 SOURCES_FILE = Path(__file__).with_name("sources.json")
 USER_AGENT = "LoanPilot-news-check/1.0 (Ahmedabad University student project; reads public pages every 15 minutes)"
 MAX_BYTES = 2_000_000
+SAME_PAGE_SHARE = 0.2  # a page sharing less than this with its last copy is not compared with it
 
 
 @dataclass(frozen=True)
@@ -63,7 +64,7 @@ class HttpFetcher:
     def get(self, url: str) -> str:
         try:
             r = self._client.get(url)
-        except self._httpx.HTTPError as exc:
+        except (self._httpx.HTTPError, self._httpx.InvalidURL, ValueError) as exc:  # an address that is not one is a failed read, never a crash
             raise FetchError(f"{type(exc).__name__}") from exc
         if r.status_code != 200:
             raise FetchError(f"status {r.status_code}")
@@ -104,8 +105,8 @@ def parse_feed(text: str) -> list[FeedItem]:
     items = []
     for e in feed.entries:
         url = (e.get("link") or "").strip()
-        if not url:
-            continue
+        if not re.fullmatch(r"https?://[^\s\x00-\x1f]+", url):
+            continue  # no link, or one that is not a plain web address (javascript:, a control character)
         stamp = e.get("published_parsed") or e.get("updated_parsed")
         published = datetime(*stamp[:6], tzinfo=timezone.utc) if stamp else None
         extra = " ".join([e.get("author", "")] + [t.get("term", "") for t in e.get("tags", []) or []])
@@ -115,35 +116,69 @@ def parse_feed(text: str) -> list[FeedItem]:
 
 # ---------------------------------------------------------------- pages
 class _TextParser(HTMLParser):
-    """The readable text of a page, one block per paragraph, heading, list item or table row. Scripts, styles and hidden parts are skipped."""
+    """The readable text of a page, one block per paragraph, heading, list item or table row (a rate stays beside its label). Scripts, styles
+    and parts hidden from people are skipped: text nobody can see is never news."""
 
-    BLOCKS = {"p", "h1", "h2", "h3", "h4", "li", "tr", "td", "th", "div", "section", "article", "br", "title"}
+    BLOCKS = {"p", "h1", "h2", "h3", "h4", "li", "tr", "table", "div", "section", "article", "br", "title"}
+    CELLS = {"td", "th"}
     SKIP = {"script", "style", "noscript", "svg", "template", "head"}
+    CAN_HIDE = {"div", "span", "section", "article", "p", "td", "table"}  # always closed on a well-made page; an unclosed <li> would hide the rest
+    LONG_ROW = 300  # characters: a "row" longer than this is a page laid out with a table, so it is split as usual
+    HIDDEN = re.compile(r"display:none|visibility:hidden|font-size:0(?![.\d]*[1-9])")
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.blocks: list[str] = []
         self._buf: list[str] = []
         self._skip = 0
+        self._row = False  # inside a table row
+        self._tables: list[bool] = []  # for each open table, whether it sits inside a row of another
+        self._hide: list = []  # [tag, depth] while inside an element hidden with styling
         self.hidden_text = False  # text styled to be invisible: a sign of instructions hidden from people
 
     def handle_starttag(self, tag, attrs):
         if tag in self.SKIP:
             self._skip += 1
+        if self._hide:
+            self._hide[1] += tag == self._hide[0]
+            return
         style = (dict(attrs).get("style") or "").replace(" ", "").lower()
-        if any(s in style for s in ("display:none", "visibility:hidden", "font-size:0", "color:#fff", "color:white")):
+        hidden = bool(self.HIDDEN.search(style))
+        if hidden or "color:#fff" in style or "color:white" in style:
             self.hidden_text = True
-        if tag in self.BLOCKS:
+        if tag == "table":
             self._flush()
+            self._tables.append(self._row)
+            self._row = False
+        self._edge(tag)
+        if tag == "tr":
+            self._row = True
+        if hidden and tag in self.CAN_HIDE:
+            self._hide = [tag, 1]
 
     def handle_endtag(self, tag):
         if tag in self.SKIP and self._skip:
             self._skip -= 1
-        if tag in self.BLOCKS:
+        if self._hide:
+            self._hide[1] -= tag == self._hide[0]
+            if not self._hide[1]:
+                self._hide = []
+            return
+        self._edge(tag)
+        if tag == "tr":
+            self._row = False
+        elif tag == "table":  # a page may leave out </tr>: the end of the table ends the row too
+            self._row = self._tables.pop() if self._tables else False
+
+    def _edge(self, tag):
+        """The start or end of an element: a new block, or, inside a table row, only a space."""
+        if tag in self.CELLS or (tag in self.BLOCKS and tag not in ("tr", "table") and self._row and sum(map(len, self._buf)) < self.LONG_ROW):
+            self._buf.append(" ")
+        elif tag in self.BLOCKS:
             self._flush()
 
     def handle_data(self, data):
-        if not self._skip:
+        if not self._skip and not self._hide:
             self._buf.append(data)
 
     def _flush(self):
@@ -179,6 +214,13 @@ def new_blocks(old: list[str], new: list[str]) -> list[str]:
     """Blocks on the page now that were not on the last copy (a page with no feed is compared with its last copy)."""
     before = set(old)
     return [b for b in new if b not in before]
+
+
+def looks_like(old: list[str], new: list[str]) -> bool:
+    """Is this the page we know? A "verify you are human" page, an error page or an empty one shares almost nothing with the last copy. Numbers
+    are left out of the comparison, so a page whose rates all changed is still the same page."""
+    words = lambda blocks: {re.sub(r"[\d.,%\s]+", " ", b) for b in blocks}  # noqa: E731
+    return bool(new) and (not old or len(words(old) & words(new)) >= SAME_PAGE_SHARE * len(words(old)))
 
 
 def block_url(page_url: str, block: str) -> str:
