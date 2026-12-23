@@ -11,7 +11,7 @@ For the release candidate (`rc1`). Written 20 December 2026, updated 23 December
 None open. Three were found and fixed on 23 Dec ([security review](reviews/security-review.md), [news engine review](reviews/news-search-engine-review.md)): personal data unmasked in some event fields, "Rs 55 lakh" read as ₹55, and wrong or doubled news moves.
 
 Checked on 23 Dec:
-- The full test suite: 1,646 pass, 0 fail.
+- The full test suite: 1,649 pass, 0 fail.
 - The eight demo cases, re-run against their stored records.
 - The batch run over all 1,483 loans: 0 crashes (20 Dec).
 - Every explanation figure equals the engine's (21,302 figures, 20 Dec).

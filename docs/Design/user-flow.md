@@ -80,4 +80,4 @@ The agent stops and hands over, with a plain reason, when: a file is not a loan 
 
 ## Status
 
-Built: steps 1 and 2 (Document Reader and screen 9), the case state machine, the routing rules and all engine calculations. To build: the other four agents, the orchestrator and screens 1 to 8 and 10 to 12.
+Everything on this page is built: all five agents, the orchestrator and every screen. See the [screen flow as built](../wireframes/screen-flow.html). The live-AI runs of the eight demo cases are still to do ([progress tracker](../progress-tracker.md)).

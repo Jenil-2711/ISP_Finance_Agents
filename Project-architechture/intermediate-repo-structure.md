@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 792 tracked files in 178 folders.
+Totals: 798 tracked files in 179 folders.
 
 ## Top level
 
@@ -601,7 +601,7 @@ The whole project described in two files: a mirror of every file, and everything
 | [`loanpilot-infographic-numbered.webp`](../Project-architechture/loanpilot-infographic-numbered.webp) |  |
 | [`loanpilot-infographic.html`](../Project-architechture/loanpilot-infographic.html) | How LoanPilot works (infographic) |
 | [`loanpilot-infographic.png`](../Project-architechture/loanpilot-infographic.png) | Image |
-| [`screen-flow.html`](../Project-architechture/screen-flow.html) | LoanPilot: screen flow (intermediate wireframe) |
+| [`screen-flow.html`](../Project-architechture/screen-flow.html) | LoanPilot: screen flow, as built (23 December 2026) |
 | [`screen-flow.png`](../Project-architechture/screen-flow.png) | Image |
 
 ### `Project-architechture/gemini-live-ai/`
@@ -960,10 +960,19 @@ Wireframes of the eight screens.
 
 | File | What it is |
 |---|---|
-| [`index.html`](../docs/wireframes/index.html) | LoanPilot wireframes (low fidelity) |
-| [`screen-flow.html`](../docs/wireframes/screen-flow.html) | LoanPilot: screen flow (intermediate wireframe) |
+| [`index.html`](../docs/wireframes/index.html) | LoanPilot wireframes |
+| [`screen-flow.html`](../docs/wireframes/screen-flow.html) | LoanPilot: screen flow, as built (23 December 2026) |
 | [`screen-flow.png`](../docs/wireframes/screen-flow.png) | Image |
-| [`wireframes.png`](../docs/wireframes/wireframes.png) | Image |
+
+### `docs/wireframes/original-plan-2026-12-16/`
+
+| File | What it is |
+|---|---|
+| [`README.md`](../docs/wireframes/original-plan-2026-12-16/README.md) | Original plan, 16 December 2026 |
+| [`index.html`](../docs/wireframes/original-plan-2026-12-16/index.html) | LoanPilot wireframes (low fidelity) |
+| [`screen-flow.html`](../docs/wireframes/original-plan-2026-12-16/screen-flow.html) | LoanPilot: screen flow (intermediate wireframe) |
+| [`screen-flow.png`](../docs/wireframes/original-plan-2026-12-16/screen-flow.png) | Image |
+| [`wireframes.png`](../docs/wireframes/original-plan-2026-12-16/wireframes.png) | Image |
 
 ### `presentation/`
 
@@ -1025,6 +1034,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`033-hardening-and-reviews.md`](../project-evolution/033-hardening-and-reviews.md) | 033. Hardening: edge cases, failure drills and two reviews |
 | [`034-agent-security-deck.md`](../project-evolution/034-agent-security-deck.md) | 034. The course deck on agent security: six points added |
 | [`035-seven-security-ideas.md`](../project-evolution/035-seven-security-ideas.md) | 035. Seven security ideas: hidden text, reworded orders, limits, alerts |
+| [`036-wireframes-as-built.md`](../project-evolution/036-wireframes-as-built.md) | 036. The wireframes redrawn to match the live website |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -1649,6 +1659,7 @@ Tests, mirroring `src/`.
 | [`test_skill_map.py`](../tests/test_skill_map.py) | Checks the map of skills to tests (tests/skill_map.py), so no skill with code goes untested. |
 | [`test_skills_and_tool_links.py`](../tests/test_skills_and_tool_links.py) | Plan items 2.8 and 2.9: the skill loader, and every tool linked to real skills (and every coded skill to a tool or a reason). |
 | [`test_tool_safety.py`](../tests/test_tool_safety.py) | MCP workshop ideas C to F and H: read-only tools, output gates, least power from the role cards, untrusted text, permissions. |
+| [`test_wireframes.py`](../tests/test_wireframes.py) | The screen flow (docs/wireframes/screen-flow.html) shows every page the live website has, and the original plan is kept as it was. |
 
 ### `tests/agents/document_reader/`
 

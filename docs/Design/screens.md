@@ -1,10 +1,10 @@
 # Screens
 
-Twelve screens, drawn as low-fidelity wireframes in [`docs/wireframes/index.html`](../wireframes/index.html) (a picture is in `docs/wireframes/wireframes.png`) and as a flow in `docs/wireframes/screen-flow.html`. The full per-screen description, with data sources and states, is in the [wireframe source](../../Project-architechture/intermediate-wireframe-source.md). This page is the short version.
+Every screen is built. The [screen flow as built](../wireframes/screen-flow.html) shows the live website; the [wireframes page](../wireframes/index.html) compares it with the original drawings of 16 December, which are kept in [`original-plan-2026-12-16/`](../wireframes/original-plan-2026-12-16/README.md). The full per-screen description, with data sources and states, is in the [wireframe source](../../Project-architechture/intermediate-wireframe-source.md). This page is the short version.
 
 **Fixed choices:** one page served by the backend, plain JavaScript, no build step; live trace by server-sent events; every screen works with the demo reader; every number comes from the engine, never typed by an AI; never a blank error screen.
 
-**On every screen:** top navigation (Portfolio · Loan · Events · Trace · Rules), a borrower picker, and the footer from screen 12. Money is shown as ₹ with Indian grouping (₹55,00,000), rates to two decimals, dates like "18 Feb 2027".
+**On every screen:** top navigation (Portfolio · Loan · Rules · Events · Trace · Upload), a borrower picker, and the footer from screen 12. Money is shown as ₹ with Indian grouping (₹55,00,000), rates to two decimals, dates like "18 Feb 2027".
 
 ## The 12 screens
 
@@ -20,8 +20,10 @@ Twelve screens, drawn as low-fidelity wireframes in [`docs/wireframes/index.html
 | 8 | Approval bar | Only the person decides | Recommended option, other options, reason box, Approve · Change… · Reject… | **Built** (19 Dec) |
 | 9 | Upload a letter and confirm | The Document Reader's screen | Letter beside 16 fields, statuses, citations, Confirm, Cancel | **Built** (nine states captured) |
 | 10 | Rules panel | Which RBI rule applied and how sure we are | Rules R1 to R8 with status, allowed charges for the loan, contract breaches | **Built** (19 Dec) |
-| 11 | Hand-over and error states | Never a blank screen | "I stopped and need you to take over", what stopped it, what is needed, checkpoint, Resume or Take over | Document Reader part built |
-| 12 | Disclaimer and privacy note | Footer on every page | Educational, not financial advice, all data made up, personal data hidden, mode (demo reader or live AI) | To build |
+| 11 | Hand-over and error states | Never a blank screen | "I stopped and need you to take over", what stopped it, what is needed, checkpoint, a form for what only the person can give, Resume; paused at the AI's daily limit | **Built** (20 Dec), part of the trace page |
+| 12 | Disclaimer and privacy | A page linked from every footer | Not a bank, lender or broker; every answer is an estimate; synthetic data; what is hidden from the AI | **Built** (20 Dec) |
+
+**Added since the plan, on the 3D website** ([its README](../../3d-website/README.md)): sign in, the home sphere, Try it, How it works, Trust, Team, and over every page the menu, the Demo tour and Ask LoanPilot.
 
 ## Screens 1 to 3 as built (19 December, decision D-050)
 
@@ -121,5 +123,5 @@ States captured as screenshots in `Agents/document-reader/screenshots/`: 01 star
 ## Screens 11 and 12 as built (20 December, decision D-056)
 
 - **11 Hand-over and error states** stay on the trace page (why the case stopped, a form for what only the person can give, **Resume**); a page that fails says so plainly and offers to try again. No page of its own.
-- **12 Disclaimer and privacy** is its own page, `#/about`, linked from the footer of every screen (screen 9 included when served at `/upload`). It says: educational project, not financial advice, not a bank, lender or broker; every answer is an estimate to confirm with the bank; nothing can move money, apply for or switch a loan; every figure comes from the engine; floating rates stay at today's benchmark; R1 to R7 checked against RBI sources, R8 on secondary sources only; the data is made up (dataset version and as-of date from `/api/health`); what is hidden before any text reaches the AI or a log; the mode; where cases and uploads are kept.
+- **12 Disclaimer and privacy** is its own page, `#/about`, linked from the footer of every screen (screen 9 included when served at `/upload`). It says (the words "educational project, not financial advice" were removed on 22 December, D-071): not a bank, lender or broker; every answer is an estimate to confirm with the bank; nothing can move money, apply for or switch a loan; every figure comes from the engine; floating rates stay at today's benchmark; R1 to R7 checked against RBI sources, R8 on secondary sources only; the data is made up (dataset version and as-of date from `/api/health`); what is hidden before any text reaches the AI or a log; the mode; where cases and uploads are kept.
 - The **Refinance view** now says "An estimate: confirm with your bank before you act." right under the verdict, as well as the full note at the bottom.

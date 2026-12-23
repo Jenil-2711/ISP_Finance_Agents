@@ -2,9 +2,11 @@
 
 One file that holds everything the repository says about what LoanPilot is, who uses it, what each agent does, what every screen must show, where each piece of data comes from, and what state it is in. It is written so that a designer can draw every screen and every state from this file alone.
 
-Sources (all in the repository): [problem-statement.md](../docs/problem-statement.md), [architecture.md](../docs/architecture.md), [plan.md](../docs/plan.md), [progress-tracker.md](../docs/progress-tracker.md), [assumptions-and-rules.md](../docs/assumptions-and-rules.md), [data-dictionary.md](../docs/data-dictionary.md), [demo-cases.md](../docs/demo-cases.md), [GLOSSARY.md](../GLOSSARY.md), the role cards in `Agents/*/role-card.md`, the Document Reader spec, `skills/README.md`, and the existing low-fidelity wireframes in [wireframes/index.html](../docs/wireframes/index.html). Status as of Wed 16 Dec 2026.
+Sources (all in the repository): [problem-statement.md](../docs/problem-statement.md), [architecture.md](../docs/architecture.md), [plan.md](../docs/plan.md), [progress-tracker.md](../docs/progress-tracker.md), [assumptions-and-rules.md](../docs/assumptions-and-rules.md), [data-dictionary.md](../docs/data-dictionary.md), [demo-cases.md](../docs/demo-cases.md), [GLOSSARY.md](../GLOSSARY.md), the role cards in `Agents/*/role-card.md`, the Document Reader spec, `skills/README.md`, and the existing low-fidelity wireframes in [wireframes/index.html](../docs/wireframes/index.html). Written on Wed 16 Dec 2026 as the plan for the screens; the status marks were updated on 23 Dec 2026, when every screen was built.
 
-How to read the marks: **[built]** exists and is tested; **[to build]** is planned and not started; **[from wireframes]** comes from the existing 12 low-fidelity wireframes; **[proposed]** is a gap this file fills with a sensible choice that has not been decided yet.
+**Where the website differs from this plan:** the table in [wireframes/index.html](../docs/wireframes/index.html), the [screen flow as built](../docs/wireframes/screen-flow.html), and section 18 below. The drawings of 16 December are kept in [original-plan-2026-12-16/](../docs/wireframes/original-plan-2026-12-16/README.md).
+
+How to read the marks: **[built]** exists and is tested; **[to build]** is planned and not started (nothing is left with this mark); **[from wireframes]** comes from the existing 12 low-fidelity wireframes; **[proposed]** is a gap this file fills with a sensible choice that has not been decided yet.
 
 ---
 
@@ -53,10 +55,10 @@ An agent never sees raw data tables, only what its tools return. Each has a role
 | # | Agent | Status | Input | Tools it may use | Output (what the person sees) | Ends with |
 |---|---|---|---|---|---|---|
 | 1 | **Document Reader** | [built] (scripted demo reader; live AI not yet measured) | One sanction letter: a PDF, photos of its pages (up to 5) or a scanned PDF; scans read by OCR on this computer (D-060) | `record_loan_details` | 16 loan details, each with its value, the exact sentence it came from (citation) and a status: found, uncertain (with reason) or missing | The borrower's confirmation (screen 9) |
-| 2 | **Refinance Monitor** | [to build] | An event (rate change, income change, bonus, new offer) or a borrower request, with borrower and loan IDs | `detect_benchmark_changes`, `get_next_reset`, `detect_life_events`, `get_loan_overview`, `get_borrower_overview`, `check_rules`, `scan_better_offers`, `compare_loan_offers`, `check_same_lender_repricing`, `should_raise_refinance_alert` | A short "what changed" note, the loans affected, candidate switches with break-even and margin result. For a refinance question, one verdict: **Switch, Stay, Negotiate or Wait**, with the engine's reasons | Hands the event to Scenario or Planner |
-| 3 | **Scenario** | [to build] | The event and the loan or borrower IDs | `run_standard_scenarios`, `replan_rate_change`, `replan_part_prepayment`, `compare_prepay_vs_invest`, `replan_income_change`, `get_minimum_emi`, `get_loan_overview`, `check_rules`, `solve_tenure_for_emi` | Priced options side by side (EMI, months left, total interest, affordability), the standard set plus any the event needs | Hands results to Planner |
-| 4 | **Planner** | [to build] | The priced options, the borrower's profile, the rule result | `get_loan_overview`, `get_borrower_overview`, `check_rules`, `prioritise_prepayment`, `get_minimum_emi`, `choose_next_step` | One recommended option out of those shown, the reasons (quoting engine figures), and what would change the recommendation. It also chooses the next step in the route | Hands the proposal to Explainer |
-| 5 | **Explainer** | [to build] | The proposal | none (it only writes) | A plain-language explanation; every number exactly as the engine gave it; assumptions stated; an estimate reminder | The number check, then the person |
+| 2 | **Refinance Monitor** | [built] | An event (rate change, income change, bonus, new offer) or a borrower request, with borrower and loan IDs | `detect_benchmark_changes`, `get_next_reset`, `detect_life_events`, `get_loan_overview`, `get_borrower_overview`, `check_rules`, `scan_better_offers`, `compare_loan_offers`, `check_same_lender_repricing`, `should_raise_refinance_alert` | A short "what changed" note, the loans affected, candidate switches with break-even and margin result. For a refinance question, one verdict: **Switch, Stay, Negotiate or Wait**, with the engine's reasons | Hands the event to Scenario or Planner |
+| 3 | **Scenario** | [built] | The event and the loan or borrower IDs | `run_standard_scenarios`, `replan_rate_change`, `replan_part_prepayment`, `compare_prepay_vs_invest`, `replan_income_change`, `get_minimum_emi`, `get_loan_overview`, `check_rules`, `solve_tenure_for_emi` | Priced options side by side (EMI, months left, total interest, affordability), the standard set plus any the event needs | Hands results to Planner |
+| 4 | **Planner** | [built] | The priced options, the borrower's profile, the rule result | `get_loan_overview`, `get_borrower_overview`, `check_rules`, `prioritise_prepayment`, `get_minimum_emi`, `choose_next_step` | One recommended option out of those shown, the reasons (quoting engine figures), and what would change the recommendation. It also chooses the next step in the route | Hands the proposal to Explainer |
+| 5 | **Explainer** | [built] | The proposal | none (it only writes) | A plain-language explanation; every number exactly as the engine gave it; assumptions stated; an estimate reminder | The number check, then the person |
 
 **Agent behaviour the screens must make visible**
 - May: choose which tools to call; say "stay" when no switch passes; flag a teaser when it is the cheapest; ask the person for a missing value; say two options are close.
@@ -108,7 +110,7 @@ Global chrome on every screen **[from wireframes]**: top navigation with Portfol
 
 For every screen: **Purpose · How you arrive · What is on it (data, source) · Actions · States · Where it leads.** Data sources named `engine` mean "from a tested tool; never typed by an AI".
 
-### Screen 1: Portfolio home **[to build]**
+### Screen 1: Portfolio home **[built]**
 - **Purpose:** pick a borrower; see all their loans, balances, EMI burden and warnings.
 - **Arrive:** the landing screen.
 - **Data:** borrower picker (e.g. B0005) with employment tag (salaried / self-employed professional / self-employed business); EMI burden % of income and spare money per month (`get_borrower_overview`); table of loans: loan ID, type and rate type (e.g. "home, floating"), rate now, EMI, balance, months left, an Open button (`get_loan_overview`); warning banners, e.g. "Rate reset due on 18 Feb 2027: tenure grows to 232 months if the EMI stays" (`get_next_reset`); affordability status per borrower (OK, stretched above 50% of income, not affordable when spare money is below zero, flagged).
@@ -116,7 +118,7 @@ For every screen: **Purpose · How you arrive · What is on it (data, source) ·
 - **States:** loading; borrower with one loan; borrower with several loans (DC07); no loans; warning present / none; error (hand-over style).
 - **Leads to:** screen 2 (Open), screen 3.
 
-### Screen 2: Loan detail **[to build]**
+### Screen 2: Loan detail **[built]**
 - **Purpose:** where one loan stands today, and how it runs.
 - **Data:** loan ID, type, lender; current rate with its build-up "8.45% = repo 5.50 + spread 2.95" tagged "source: engine" (`get_linked_rate`, `get_loan_overview`); EMI, balance, EMIs paid, months left, interest paid so far, rule category; total cost view (`get_loan_total_cost`: total interest, fees, GST, total cost); next reset date and rate (`get_next_reset`); minimum EMI warning if the EMI is too low to repay within the legal maximum tenure (`get_minimum_emi`); for education loans, moratorium interest added (`get_moratorium_interest`). Three charts (see section 10): balance over time (past solid, future dashed); interest against principal per month; EMI against tenure.
 - **Note shown:** "Floating rates stay at today's benchmark."
@@ -124,39 +126,39 @@ For every screen: **Purpose · How you arrive · What is on it (data, source) ·
 - **States:** fixed-rate loan (no resets: show "fixed rate, no resets"); floating; education with moratorium; loan with part-prepayments (chart marks them); loan nearly finished; loan inside lock-in.
 - **Leads to:** screens 3, 6, 10.
 
-### Screen 3: Event simulator **[to build]**
+### Screen 3: Event simulator **[built]**
 - **Purpose:** start a case with one click.
 - **Data/controls:** Repo rate buttons +0.50, +0.25, −0.25, −0.50; Income: input "new monthly income ₹ ___" and Go; Bonus: amount ₹ ___, assumed return % ___, selector before tax / after tax, Go (the return is **required and must come from the person**); New offer: offer picker (e.g. OF0211) and Check; Upload a sanction letter: Choose PDF, which goes to screen 9.
 - **Rules:** if the return is blank the Bonus Go is blocked with "I need the return you expect, and whether it is before or after tax. I cannot compare without it." Same pattern for the lender's conversion fee on same-lender repricing (screen 6).
 - **Leads to:** screen 4 (a case starts), screen 9.
 
-### Screen 4: Live agent trace **[to build]**
+### Screen 4: Live agent trace **[built]**
 - **Purpose:** watch the agents work, step by step, with cost.
 - **Data (one block per step, updated live):** step number; agent name; status chip (running / thinking / done / blocked); tool called and its result in one line, e.g. `detect_benchmark_changes → "repo 5.50 → 6.00, 129 loans affected"`; time and cost per step (e.g. "0.4s · ₹0.02"); a "blocked" marker when a hidden instruction was stopped; later steps shown as placeholders ("Explainer · number check · waiting for you"); case state chip; cost so far against the cap (e.g. "₹0.07 of ₹X cap").
 - **Event kinds the stream sends:** model call, tool call (tool, arguments), tool result, tool error, blocked, answer (text, cost), case state change (from, to, by).
 - **States:** not started; running; waiting for approval; handed over; failed; cost cap reached.
 - **Leads to:** screens 5/6/7/8 as results appear; screen 11 on stop.
 
-### Screen 5: Scenario comparison **[to build]**
+### Screen 5: Scenario comparison **[built]**
 - **Purpose:** the "what if" options side by side.
 - **Data:** a table with the base case first, then each scenario: EMI, months left, total interest, change against base (+/−), affordable? (ok / stretched / not affordable). Standard set: benchmark +0.25, +0.50, −0.25, −0.50, income −20%, EMI +10% (`run_standard_scenarios`). After a rate change, four options: keep the EMI, keep the end date, a mix, switch to fixed (`replan_rate_change`). After a part-prepayment: keep EMI and shorten, or keep tenure and lower EMI, with the charge and interest saved (`replan_part_prepayment`). For a bonus: prepay value against invest value, with the return shown (`compare_prepay_vs_invest`). For several loans: ranked table of which to pay first, with yearly return after charges, and loans left out with the reason (`prioritise_prepayment`). Two bar charts: total interest per scenario; months left per scenario.
 - **Rules:** a scenario that failed is shown as failed, never hidden; the assumption under each option is stated.
 - **States:** all priced; one failed; none affordable (then Planner hands over); base case failed.
 
-### Screen 6: Refinance view **[to build]**
+### Screen 6: Refinance view **[built]**
 - **Purpose:** is switching worth it? Costs, saving, break-even, margin check, verdict.
 - **Data:** offer ID and rate against current (e.g. "OF0120 8.20% vs now 9.40%") with a teaser tag; **verdict: Switch / Stay / Negotiate / Wait** (exactly one); switching cost table: processing fee, foreclosure charge (only if the rules allow), other charges, GST 18%, total (`scan_better_offers`); old EMI, new EMI, first-month saving, monthly saving, break-even month, total saving; a chart of running saving against switching cost with the break-even month marked; the **margin check** line: "break-even in month 15, 226 months before the loan ends → pass" (passes only if break-even is in the first half of the months left **and** within 36 months); ranked offers by total cost, with a teaser warning when the cheapest is a teaser (`compare_loan_offers`, best five); same-lender repricing for MCLR loans (`check_same_lender_repricing`, needs the lender's conversion fee **from the person**); decline-alert logic: a declined alert is raised again only if the monthly saving grew by more than 20% (`should_raise_refinance_alert`).
 - **Assumption note:** "Floating rates stay at today's benchmark for the rest of both loans."
 - **Mandatory wording:** the switch answer is shown as an **estimate to confirm with the bank**.
 - **States:** a switch passes; no switch passes ("Stay", with the reason); a lock-in blocks a switch ("Wait" and the lock-in end date); loan has fewer than 12 months left (not scanned); teaser cheapest; person-only value missing (asks).
 
-### Screen 7: Explanation panel **[to build]**
+### Screen 7: Explanation panel **[built]**
 - **Purpose:** plain-language explanation with proof.
 - **Data:** the explanation text where **every number is marked "✓ engine"**; an Assumptions list (e.g. "floating rates stay at today's benchmark · investment return 8% before tax (you gave this)"); the estimate warning ("Estimate. Confirm with your bank before you act. Not financial advice.").
 - **Hidden rule shown as a note on failure:** if a number in the text is not exactly the engine's, the text is rejected and rewritten; after three tries it hands over.
 - **States:** passed; rewriting (attempt 1 of 3, 2 of 3); failed three times (goes to screen 11).
 
-### Screen 8: Approval bar **[to build]**
+### Screen 8: Approval bar **[built]**
 - **Purpose:** only the person decides. Always visible while a proposal waits.
 - **Data:** "Recommended: …" (e.g. "keep the end date, raise the EMI to ₹33,908.12"); other options shown (e.g. "keep the EMI", "a mix (₹32,634.66)"); a reason box.
 - **Buttons:** Approve · Change… ▾ · Reject… . **Approve disabled while numbers are unverified.** Change and Reject require a reason.
@@ -174,17 +176,17 @@ For every screen: **Purpose · How you arrive · What is on it (data, source) ·
 - **Stop messages (plain reason each):** not a loan paper; unreadable; empty or corrupt; a picture too unclear to read (take a clearer photo); two loans in one file; amount, rate or tenure missing; hidden instruction aimed at the AI (removed and flagged).
 - **Privacy shown:** "your name, PAN and account numbers are hidden before any AI reads the letter."
 
-### Screen 10: Rules panel **[to build]**
+### Screen 10: Rules panel **[built]**
 - **Purpose:** which RBI rule applied, and how sure we are.
 - **Data:** table of rules with columns Rule · What it says · Applies? · Status (verified, or "secondary source only" for R8 GST); below it, "Charges allowed for this loan: part-prepayment 0% · foreclosure 0% · lock-in none" (`check_rules`); flags where the contract breaks the rules (e.g. DC08: contract's 3.5% charges and 6-month lock-in break R5; the engine never applies a charge the rules forbid).
 - **Rule list (R1 to R8) is in section 12.**
 
-### Screen 11: Hand-over and error states **[to build; Document Reader part built]**
+### Screen 11: Hand-over and error states **[built, as part of the trace page]**
 - **Purpose:** never a blank screen.
 - **Layout:** a warning box "I stopped and need you to take over." with **What stopped me** and **What I need**; a checkpoint line ("Checkpoint saved: CP-0007 · Done so far: Monitor ✓ Scenario ✓ Planner ✓"); buttons **Resume from checkpoint** and **Take over**.
 - **States to draw:** numbers did not match the engine (3 tries); file is not a loan letter; picture too unclear to read; two loans in one file; amount/rate/tenure missing; hidden instruction stopped; cost cap reached; model unreachable (falls back to the demo reader and says so); a tool refused; no option affordable; a missing value only the person can give (asks, never assumes).
 
-### Screen 12: Disclaimer and privacy note **[to build]**
+### Screen 12: Disclaimer and privacy note **[built]**
 - **Purpose:** a footer on every page.
 - **Text:** "LoanPilot is an educational project, not financial advice. All data is made up. Your name, PAN and account numbers are hidden before any AI reads your papers. The AI suggests; **you decide**. Mode: **demo reader** / live AI."
 
@@ -342,15 +344,16 @@ The tool results for each case are in [demo-cases-results.md](../docs/demo-cases
 
 | Part | Status |
 |---|---|
-| Data (frozen v1; v1.1 with 60 sample letters), calculation engine, rules R1–R8, guards, 49 skills, 25 tools, MCP server, output gates, hidden-instruction screening, role-card tool lists, case state machine, routing limits, chart data | [built], 702 tests |
+| Data (frozen v1; v1.1 with 60 sample letters), calculation engine, rules R1–R8, guards, 49 skills, 25 tools, MCP server, output gates, hidden-instruction screening, role-card tool lists, case state machine, routing limits, chart data | [built], 26 tools since 18 Dec |
 | Agent 1: Document Reader and screen 9 (nine states) | [built] with the scripted demo reader; accuracy 960 of 960 fields on 60 letters, 307 of 307 difficult letters |
-| Agents 2 to 5 (Monitor, Scenario, Planner, Explainer) | [to build] 17–18 Dec; role cards written |
-| Orchestrator, approval flow, checkpoint and resume, backend for all agents, live trace, storage | [to build] 18–19 Dec |
-| Screens 1–3 | [to build] 19 Dec |
-| Screens 4–8 | [to build] 20 Dec |
-| Screens 10–12 and the upload screen joined to the rest | [to build] 21 Dec |
-| Demo cases end to end | DC01–DC04 on 20 Dec; DC05–DC08 on 21 Dec |
-| Live AI connection, first live call, prices and cost cap, live accuracy re-run, recorded live checks | [to build]; not possible on the demo reader |
+| Agents 2 to 5 (Monitor, Scenario, Planner, Explainer) | [built] 18 Dec |
+| Orchestrator, approval flow, checkpoint and resume, backend for all agents, live trace, storage | [built] 19 Dec |
+| Screens 1–3 | [built] 19 Dec |
+| Screens 4–8 | [built] 19 Dec |
+| Screens 10–12 and the upload screen joined to the rest | [built] 19 and 20 Dec |
+| The 3D website, sign-in, Try it, How it works, Trust, Team, Demo tour, Ask LoanPilot | [built] 20 to 22 Dec; not in this plan |
+| Demo cases end to end | [built] all eight, 19 Dec, on the demo model |
+| Live AI connection | [built] on Google Gemini, 20 Dec (D-061). Still to do: the 8 demo cases and the Document Reader accuracy on the live AI |
 
 Dates: code complete Mon 21 Dec 23:00; feature freeze and release candidate Tue 22 Dec 18:00; exhaustive testing Wed 23 Dec; v1.0 tagged by 20:00; **Expo Thu 24 Dec**.
 
@@ -395,3 +398,22 @@ Dates: code complete Mon 21 Dec 23:00; feature freeze and release candidate Tue 
 | Data columns | [data-dictionary.md](../docs/data-dictionary.md) |
 | Demo case details and tool results | [demo-cases.md](../docs/demo-cases.md), [demo-cases-results.md](../docs/demo-cases-results.md) |
 | The 25 tools (MCP server card) | [mcp/server-card.md](../docs/mcp/server-card.md) |
+
+---
+
+## 18. What the website added or changed since this plan (23 December 2026)
+
+| Page or part | What it is |
+|---|---|
+| Sign in | Email and password, Continue with Google, or a new account. Starting a case, reading a letter and deciding need it |
+| Home sphere | Floating cards: your own cases and letters, what LoanPilot can do, or the demo cases |
+| Try it | The eight demo cases, run live or read as recorded runs |
+| How it works, Trust, Team | The agents and tools; how it was tested and what it gets wrong; the people and the material |
+| Over every page | The full-screen menu, the Demo tour, Ask LoanPilot (signed-in people), the footer with the AI mode and the news status |
+| Navigation | Portfolio · Loan · Rules · Events · Trace · Upload. Nothing is greyed out: a page with nothing chosen lets you choose |
+| Events | The real rate changes the engine found, instead of ± buttons; every offer at once; which loan to pay down first |
+| Portfolio and Loan | News banners from the news search engine |
+| Explanation and Approval | Two pages; a bar on every page of a case that waits for you |
+| Trace | Holds the hand-over with its form, and the paused state for the AI's daily limit |
+| Approval | Only the person who started a case decides; an optional PIN; the record says who decided |
+| Footer | "Not financial advice" was removed on 22 December (D-071); the disclaimer is a page of its own |

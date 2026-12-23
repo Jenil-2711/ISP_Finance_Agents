@@ -22,7 +22,7 @@ Since Oct 2024 every new loan comes with a Key Facts Statement and an all-in APR
 AI models are unreliable with numbers (FinanceBench: GPT-4-Turbo with retrieval was wrong or refused on 81% of questions). So every figure comes from the calculation engine, ordinary tested code. The AI reads, chooses which tool to use and writes words.
 
 **How do you know a number is right?**
-The project has 1,646 automated tests. The Explainer writes sentences with blanks, code fills every figure from the engine, and any number the AI types is refused. Across 2,476 explanations and 21,302 figures, none differed from the engine.
+The project has 1,649 automated tests. The Explainer writes sentences with blanks, code fills every figure from the engine, and any number the AI types is refused. Across 2,476 explanations and 21,302 figures, none differed from the engine.
 
 **What happens when the AI is wrong?**
 A wrong or missing number is refused, and the AI gets three tries. After that the case is handed to a person with a saved checkpoint, and the engine's figures are shown as a plain table. The default is to do nothing, never to guess.

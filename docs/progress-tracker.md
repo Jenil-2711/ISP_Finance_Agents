@@ -2,7 +2,7 @@
 
 Compared with the [master plan](plan.md). Status key: `[x]` done and checked · `[~]` partly done · `[ ]` not started.
 
-Last updated: Wed 23 Dec 2026. Tests: 1,646 passing, 0 failing (25 of them need a Postgres database and are skipped without one). Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
+Last updated: Wed 23 Dec 2026. Tests: 1,649 passing, 0 failing (25 of them need a Postgres database and are skipped without one). Expo: Thu 24 Dec. Build deadline: Tue 22 Dec, 18:00.
 
 ## Where we are
 
@@ -39,7 +39,7 @@ Wed 23 Dec. The build is finished and the hardening is done: reviews, edge-case 
 - [x] 0.1 Baseline test run green; 0.7 models named in code
 - [x] 0.8 `.env.example` (names only) and a secret scanner (`scripts/secret_scan.py`) with 31 tests; the repository is clean
 - [x] 0.9 Architecture v2 (`docs/architecture.md`): the picture, parts and contracts, event schema, agent-chosen routing, endpoints, safety rules, decisions
-- [x] 0.10 Wireframes for the 12 screens (`docs/wireframes/index.html` and a picture)
+- [x] 0.10 Wireframes for the 12 screens (16 Dec; kept in `docs/wireframes/original-plan-2026-12-16/`). The screen flow was redrawn to match the live website on 23 Dec (`docs/wireframes/`)
 - [x] 0.11 Owner: Jenil owns every item (D-040)
 - [x] 0.12 Decisions D-032 to D-040 written; 0.13 tracking in place (PR #9 and #10 merged)
 
