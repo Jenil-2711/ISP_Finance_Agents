@@ -10,6 +10,7 @@ Rule: **each key can do one thing only, and is replaced at once if it is ever se
 | `LOANPILOT_DATABASE_URL` | The cases in Supabase's Postgres | Render's settings only | **The most dangerous one if it uses the `postgres` login**, which can read and delete the whole project's data. Use the small login below |
 | `LOANPILOT_SUPABASE_PUBLISHABLE_KEY` | Public by design; it is in the website | `render.yaml`, the website | Nothing to hide. Never put a **secret** (`sb_secret_…`) or service-role key in its place |
 | `LOANPILOT_APPROVAL_PIN` | Deciding a case on a laptop | That laptop's environment | Tell only the person who decides. No agent is given it |
+| `LOANPILOT_ALERT_WEBHOOK` | Writing in one Slack or Discord channel | Render's settings only | A channel made for alerts. If it leaks, delete the webhook in Slack or Discord and make a new one |
 | `ANTHROPIC_API_KEY` | Claude (not used now) | Not set | If it is ever used, set a monthly spending limit first |
 
 The Render, Supabase, GitHub, Vercel and Google accounts open everything above: turn on two-step sign-in for each.

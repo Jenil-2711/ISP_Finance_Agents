@@ -41,6 +41,10 @@ _MAY = re.compile(r"\bmay\b")
 _YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 
 
+# A newspaper's "from 7.40% onwards" or "compare 36 lenders" is a list of starting prices, not a rate anyone's loan moves to (found live on 23 Dec 2026)
+STARTING_PRICE = re.compile(r"\b(?:onwards|as\s+low\s+as|start(?:s|ing)?\s+(?:at|from)|compare[ds]?|comparison|cheapest|lowest|also\s+read|\d+\s+(?:lenders|banks)|up\s+to|between)\b|\bfrom\s+\d", re.IGNORECASE)
+
+
 def _norm(text: str) -> str:
     text = unicodedata.normalize("NFKC", text)
     text = text.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"').replace("–", "-").replace("—", "-")

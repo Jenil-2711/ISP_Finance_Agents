@@ -1,6 +1,7 @@
 """Show what the backend refused: a login, a decision, an order to the AI, a fake news move, a bad request.
 
     python scripts/show_security_log.py [how many, 50]
+    python scripts/show_security_log.py --run [how many]      (what the agents did: the run log, on the hosted backend's database)
 
 Reads the same store as the app: LOANPILOT_DATABASE_URL (the hosted backend's database) if set, else the file in LOANPILOT_DATA_DIR (.loanpilot).
 """
@@ -19,7 +20,13 @@ def main() -> int:
     if not os.environ.get("LOANPILOT_DATABASE_URL") and not (folder / "loanpilot.db").exists():
         print(f"no log yet: {folder / 'loanpilot.db'} does not exist (start the app first, or set LOANPILOT_DATA_DIR)")
         return 1
-    rows = open_store(folder).refusals(int(sys.argv[1]) if len(sys.argv) > 1 else 50)
+    args = [a for a in sys.argv[1:] if a != "--run"]
+    many = int(args[0]) if args else 50
+    if "--run" in sys.argv:
+        for r in reversed(open_store(folder).run_log(many)):
+            print(f"{r['at'][:19].replace('T', ' ')}  {r['run_id']}  {r['skill']}  {r['status']}")
+        return 0
+    rows = open_store(folder).refusals(many)
     for r in rows:
         who = f"account {r['user_id'][:8]}" if r["user_id"] else "not signed in"
         print(f"{r['at'][:19].replace('T', ' ')}  {r['status']}  {r['route']}  [{who}]  {r['reason']}")

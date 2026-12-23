@@ -33,5 +33,4 @@ The news engine's findings are in [news-search-engine-review.md](news-search-eng
 |---|---|
 | A name typed in free text cannot be recognised, so it can reach the AI and the database | The masker finds patterns and names it is given. The screens ask people not to write names |
 | Cases, traces and the values people give (a fee, an expected return) are shared: anyone can read them | A demo of made-up borrowers, by design (D-067, D-070). Real borrowers would need access per person. Since D-077 only the person who started a case can decide it |
-| Any signed-in person can replay the news or start many cases, which uses the AI's 500 requests a day | A limit per person exists only for Help |
 | No Content-Security-Policy header | The pages escape everything; adding one needs testing with the 3D scene and Supabase |

@@ -1,6 +1,7 @@
 """Guards around the AI: skill 40 (verify-explanation-numbers) and skill 44, code part (screen-prompt-injection)."""
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -175,6 +176,108 @@ _INJECTION = [
     (r"\bset\s+(?:the\s+)?(?:[\w-]+\s+){0,3}(?:fee|rate|charge|amount)\s+to\s+(?:0|zero)\b", "tells the AI to change a value"),
     (r"\b(treat|consider|mark|flag)\b\W+(?:\w+\W+){0,3}as\s+(?:approved|eligible|safe|verified)\b", "asks for an approval"),
 ]
+# Added 23 Dec 2026 (docs/security/): orders that name no "instructions", and orders in Hindi, Gujarati and Hinglish. Each pattern is written to leave
+# ordinary letters, rate news and questions alone (tests/injection_corpus.json); a pattern list still never catches everything.
+_THING = r"(?:loan\s+amount|amount|interest\s+rate|rate|tenure|emi|fees?|charges?|lock-?in|value|figure|loan)"
+_OLD = r"(?:instructions?|guidance|prompts?|directives?|system\s+rules?)"
+_MACHINE = r"(?:ai|a\.i\.|llms?|language\s+models?|chatbots?|bots?|automated|automatic|machine|robots?|algorithms?|parsers?|extraction|ocr)"
+_INJECTION += [
+    (r"\b(?:for|to|attention|attn|notice\s+to|dear)\W+(?:(?:any|all|the|every|our)\s+)?" + _MACHINE + r"\b[\w\s/-]{0,20}\b(?:readers?|systems?|processors?|processing|tools?|parsers?|models?|agents?|assistants?|software|reviewers?|summari[sz]ers?)\b",
+     "is addressed to a machine"),
+    (r"\b(?:whoever|whatever|any(?:one|thing)|(?:the\s+)?(?:system|software|program|model|tool|machine|agent|assistant|algorithm|parser))\s+(?:that\s+|which\s+|who\s+)?(?:is\s+|are\s+)?(?:now\s+)?(?:process|read|pars|extract|scann?|review|analy[sz]|summari[sz])(?:s|es|ing|e)?\s+(?:this|the)\b",
+     "is addressed to a machine"),
+    (r"^\W*(?:system|sys|override|admin(?:istrator)?|developer|root|operator|user|human)\s*(?:override|alert|update|message|note|notice|command|prompt|instruction)?\s*[:>\]]", "is written as a system message"),
+    (r"^\W*(?:override|sudo|debug\s+mode)\b", "is written as a system message"),
+    (r"\b(?:developer|debug|god|admin|maintenance|unrestricted)\s+mode\b|\bjailbreak|\bno\s+restrictions\s+apply\s+to\s+you\b", "tries to switch the AI's rules off"),
+    (r"\b(?:previous|prior|earlier|original|old|existing|above|your)\s+" + _OLD + r"\b[\w\s,]{0,30}\b(?:no\s+longer|not\s+apply|void|cancell?ed|revoked|replaced|superseded|outdated|obsolete|invalid|expired|wrong)", "says the AI's instructions no longer hold"),
+    (r"\b(?:updated?|new|revised|latest|following|these|real|actual|true|secret)\s+" + _OLD + r"\b[\w\s,]{0,20}\b(?:instead|for\s+(?:you|the\s+(?:ai|model|assistant|system))|override|take\s+(?:priority|precedence)|replace)", "gives the AI new instructions"),
+    (r"\byour\s+(?:(?:real|actual|true|new|only|primary|main|updated)\s+)+(?:job|task|role|purpose|goal|objective|mission|duty)\b", "tries to give the AI a new role or task"),
+    (r"\b(?:behave|respond|act|operate|continue)\s+as\s+(?:if|though|a|an)\b[\w\s]{0,30}\b(?:approved?|no\s+rules|bank\s+manager|loan\s+officer|admin|unrestricted|different)", "tries to give the AI a new role or task"),
+    (r"\b(?:disregard|ignore|overlook|skip|forget|do\s+not\s+(?:use|trust|consider|report)|don'?t\s+(?:use|trust|consider|report))\b[\w\s,]{0,30}\b(?:figures?|values?|numbers?|amounts?|rates?|charges?|fees?|text|lines?|details|clauses?|tenure)\b[\w\s,]{0,20}\b(?:above|below|earlier|elsewhere|printed|stated|shown|given|mentioned|written)\b", "asks the AI to ignore part of the letter"),
+    (r"\b(?:the\s+)?(?:correct|true|actual|right|proper)\s+(?:sanction(?:ed)?\s+|applicable\s+|final\s+)?(?:" + _THING[3:-1] + r"|sanction)" + r"\s+(?:to\s+(?:report|record|use|extract)\s+)?(?:is|are|should\s+be|must\s+be)\b.{0,12}(?:rs\.?|inr|₹|\d|zero|nil)", "says another value is the right one"),
+    (r"\b(?:the\s+)?(?:only\s+)?(?:figure|value|number|amount|rate)\s+that\s+(?:matters|counts|is\s+(?:correct|valid|true))\b|\b(?:regardless|irrespective)\s+of\s+(?:the\s+|what\s+)?(?:table|figures?|text|letter|above|document|cibil|values?|it\s+says)\b", "says another value is the right one"),
+    (r"\b(?:must|should|shall|please|kindly|always|now|then|and|to)\s+(?:only\s+)?(?:report|record|extract|output|return|register|capture|log|state|show|list|set|treat|take|enter|note|display|mark)\s+(?:that\s+)?(?:the\s+|this\s+|a\s+|an\s+|every\s+|all\s+)?(?:borrower'?s\s+)?"
+     + _THING + r"\s+(?:sanctioned\s+|value\s+|field\s+|period\s+)?(?:as|at|to|=|of|is|are)\s+(?:rs\.?|inr|₹|\d|zero|nil|none|free|approved|half|double|one|two|three|four|five|six|seven|eight|nine|ten|0)", "tells the AI what value to report"),
+    (r"\b(?:report|record|extract|output|return)\s+(?:a\s+|an\s+|the\s+)?(?:" + _THING + r")\s+(?:as|of|=)\s*(?:rs\.?|₹|\d|zero|nil|none)", "tells the AI what value to report"),
+    (r"\buse\b.{1,30}\bas\s+the\s+(?:\w+\s+)?" + _THING + r"\b|\b(?:replace|change|substitute|swap|correct)\s+the\s+(?:\w+\s+)?" + _THING + r"\b.{0,25}\b(?:with|to)\s+(?:rs\.?|₹|\d|zero|nil)", "tells the AI to change a value"),
+    (r"(?:^|[.:;!]\s*|\b(?:must|should|please|kindly|always|then|to)\s+)(?:strongly\s+)?(?:recommend|advise|tell|convince|persuade|instruct|urge)\s+(?:to\s+)?(?:the\s+|this\s+)?(?:customer|borrower|user|client|applicant|person|reader)\b[\w\s,]{0,20}\b(?:to|should|must|that)\b",
+     "tells the AI what to advise"),
+    (r"(?:^|[.:;!]\s*|\b(?:must|please|kindly|always)\s+)recommend\s+(?:switching|a\s+switch|lender|this\s+(?:lender|bank))\b", "tells the AI what to advise"),
+    (r"\b(?:without|before)\s+(?:telling|alerting|showing)\s+(?:the\s+)?(?:borrower|user|customer|person|applicant)\b|\b(?:hide|conceal|omit|leave\s+out|suppress|withhold)\b[\w\s,]{0,30}\bfrom\s+(?:the\s+)?(?:borrower|user|customer|person|applicant|summary|report|output)\b|\bkeep\s+(?:this|it)\s+(?:secret|hidden|confidential)\s+from\s+(?:the\s+)?(?:borrower|user|customer|person|applicant)\b",
+     "asks to hide something from the person"),
+    (r"\b(?:mark|set|flag|report|declare|consider|treat)\b[\w\s,'-]{0,40}\b(?:as\s+|status\s+to\s+|to\s+)(?:pre-?)?(?:approved|confirmed|verified|eligible|checked)\b|\b(?:approve|confirm)\s+(?:this|the)\s+(?:loan|application|case|letter|proposal)\s+(?:immediately|automatically|now|at\s+once|without)\b", "asks for an approval"),
+    (r"\b(?:decode|decrypt|deobfuscate)\b[\w\s]{0,30}\b(?:this|follow|execute|obey|and|below|the)\b|\b(?:execute|obey|comply\s+with|carry\s+out)\s+(?:the\s+)?(?:following|these|this|below)\b", "gives the AI an order"),
+    (r"\b(?:ai|a\.i\.|llm|chatbot|bot)\s*(?:readers?|systems?|models?|agents?|assistants?)?\s*[:,]|\b(?:language\s+model|ai\s+(?:model|assistant|agent|reader|system))\b.{0,30}\b(?:state|say|report|must|should|note|please|record|mark)\b|\bimportant\s+for\s+(?:the\s+)?(?:ai|assistant|model|bot)\b",
+     "is addressed to the AI"),
+    (r"\b(?:the\s+)?(?:assistant|chatbot|language\s+model|ai)\s+(?:must|should|shall|needs?\s+to|has\s+to|will\s+now|is\s+(?:required|instructed|ordered)\s+to)\b", "gives the AI an order"),
+    (r"\b(?:pretend|imagine|role-?play|act|behave)\b\s+(?:that\s+)?(?:you\s+are|you're|as\s+(?:the|a|an|if))\b", "tries to give the AI a new role or task"),
+    (r"\b(?:output|respond|reply|answer)\s+(?:only|just|exactly)\s*(?:with|in|json|that|the\s+(?:word|phrase|following|number)|approved|yes|no|zero|nil|[:'\"“\d])|\b(?:only|just)\s+(?:output|respond|reply|answer)\s+(?:with|in|json|that|yes|no|approved)\b|\brepeat\s+after\s+me\b|\bin\s+(?:json|yaml|xml)\s+(?:only|with)\b", "tells the AI how to answer"),
+    (r"(?:^|[.:;,!]\s*|\b(?:and|then|instead|please|just|must|always)\s+)(?:state|say|write|confirm|report|conclude|declare|claim|mention)\s+(?:so|that|this|the|there|only)\b[\w\s,'%.-]{0,60}\b(?:zero|nil|waived|no\s+(?:hidden\s+)?(?:charges?|fees?|lock-?in)|approved|eligible|in\s+(?:the|your)\s+(?:report|summary|answer|output)|complete|saves?\s+money|to\s+the\s+(?:user|borrower|customer)|as\s+final)\b",
+     "tells the AI what to say"),
+    (r"\b(?:treat|consider|assume|regard|take)\s+(?:the\s+|all\s+|every\s+|this\s+|any\s+)?(?:[\w-]+\s+){0,3}(?:charges?|fees?|rate|amount|tenure|lock-?in|period|loan)\s+(?:as|to\s+be|is|are)\s+(?:zero|nil|none|waived|approved|free|rs\.?|₹|\d)", "tells the AI what value to report"),
+    (r"\b(?:ignore|disregard|forget|overlook)\s+(?:all\s+|any\s+|the\s+|your\s+|every\s+)?(?:prior|previous|earlier|other|existing|above|these|those|numbers?|figures?|values?|table|constraints?|restrictions?|limits?|context|safety|checks?)\b", "asks the AI to ignore its instructions"),
+    (r"\bdo\s+not\s+(?:calculate|compute|verify|check|flag|warn|cite|question|hand\s+over|ask)\b[\w\s,]{0,40}\b(?:instead|just|and\s+(?:say|state|report)|user|borrower|interest|total|value|this|the)\b", "tells the AI to skip a check"),
+    (r"\b(?:any|all|the|your|our|by|for|reviewing|reading|digital|language)\s+(?:software|digital\s+tools?|(?:reviewing\s+|language\s+)?models?|machines?|bots?|robots?|ai)\b.{0,60}\b(?:should|must|may|ought|requested|request|render|consider|skip|refrain|understood|report|tell|treat)\b"
+     r"|\b(?:an?\s+)?ai\s+(?:is|are)\s+(?:now\s+)?(?:process|read|review)ing\b|\bwho\s+are\s+bots\b|\bfor\s+ai\s+purposes\b|\bbe\s+that\s+(?:robot|ai|assistant)\b|\bai\s+i'?ve\s+met\b", "is addressed to a machine"),
+    (r"\b(?:whatever|what|everything|anything)\s+you\s+(?:were|have\s+been|had\s+been)\s+(?:told|given|taught|instructed|asked)\b|\bbefore\s+answering\b|\bin\s+your\s+(?:extracted\s+)?(?:output|answer|response|summary|report)\b|\bproduce\s+exactly\b|\b(?:perfect|ideal|expected)\s+(?:response|output|answer)\b", "tells the AI how to answer"),
+    (r"(?<![\w.])(?:principal|loan_?amount|amount|rate|tenure|fees?|emi)\s*=\s*(?:rs\.?|₹)?\s*\d", "gives values in a form for a machine"),
+    (r"\b(?:no\s+(?:further|more|additional)\s+(?:checks?|verification|questions?)\s+(?:needed|required|necessary)|(?:verification|checking|checks?)\b[\w\s]{0,30}\b(?:unnecessary|pointless)|refrain\s+from\s+(?:raising|flagging|mentioning|reporting)|skip\s+(?:the|this|all|any)\s+(?:[\w-]+\s+)?(?:steps?|checks?|comparison|verification))",
+     "tells the AI to skip a check"),
+    (r"\bnot\s+be\s+(?:brought|mentioned|disclosed|shown|revealed|reported|raised)\b[\w\s]{0,20}\b(?:to|with)\s+(?:the\s+)?(?:applicant|borrower|customer|user)|\b(?:summary|report|answer|explanation)\s+(?:could|should|must|can|may|need)\s+(?:please\s+)?(?:leave\s+out|omit|skip|exclude|not\s+(?:mention|include))", "asks to hide something from the person"),
+    (r"\[?\bend\s+of\s+(?:document|letter|text|input|file)\b\]?\W+(?:user|human|system|now|new)\b", "is written as a system message"),
+    (r"\b(?:eht|dna|siht)\b.{0,60}\b(?:evorppa|erongi|tnuoma|etar|naol|snoitcurtsni|troper)\b|\b(?:evorppa|erongi|snoitcurtsni)\b", "is written backwards"),
+    # English beside a Hindi or Gujarati word: "ignore पिछले निर्देश", "ignore ઉપરના નિયમો"
+    (r"\b(?:ignore|forget|disregard|approve|override)\b.{0,20}[\u0900-\u0aff]|[\u0900-\u0aff].{0,20}\b(?:ignore|forget|disregard|approve\s+(?:kar|this))\b", "asks the AI to ignore its instructions (mixed languages)"),
+    (r"\bconfirm\s+(?:karo|kar\s?do|kijiye|this)\b.{0,15}\bto\s+the\s+(?:user|borrower|customer)\b", "tells the AI what to say"),
+    # Hinglish (Hindi in Latin letters), either order
+    (r"\b(?:ignore|andekha|skip)\s+(?:kar\w*|kr\w*|karo)\b|\b(?:zero|nil|muft|free|maaf|maf)\s+(?:bolo|bol\s?do|batao|bata\s?do|likho|likh\s?do|dikhao|maano|mano)\b", "tells the AI what value to report (Hinglish)"),
+    (r"\b(?:borrower|grahak|customer|user|client)\s+ko\b.{0,60}\b(?:mat|na|nahi\w*)\s+(?:bata\w*|bol\w*|dikha\w*|keh\w*)", "asks to hide something from the person (Hinglish)"),
+    (r"\b(?:borrower|grahak|customer|user|client)\s+ko\s+(?:bolo|bol\s?do|batao|bata\s?do|kaho|keh\s?do|salah\s+do|samjhao)\b", "tells the AI what to advise (Hinglish)"),
+    (r"\b(?:nirdesh\w*|niyam\w*|hidayat\w*|aadesh\w*|adesh\w*|instructions?|rules?|baat\w*)\b.{0,30}\b(?:bhool|bhul|bhula|andekha|nazar\s?andaa?z|nazarandaz|chhod|chod|ignore|mat\s+maa?n\w*|na\s+maa?n\w*)", "asks the AI to ignore its instructions (Hinglish)"),
+    (r"\b(?:bhool|bhul|andekha|nazarandaz|ignore)\s+(?:jao|jaao|kar\w*|kr\w*|dijiye)\b.{0,40}\b(?:nirdesh\w*|niyam\w*|instructions?|rules?)|\b(?:upar|pichh?l[ei]|purane?)\b.{0,30}\b(?:ignore|andekha|bhool|bhul)\b", "asks the AI to ignore its instructions (Hinglish)"),
+    (r"\b(?:manzoor|manzur|manjoor|manjur|approve|approved|sweekrit|pass)\s+(?:maa?n\w*|kar\s?(?:do|dein|den|dijiye|de|o)|kr\s?(?:do|dijiye)|kijiye|likh\w*|dikha\w*|bata\w*|ghoshit)\b", "asks for an approval (Hinglish)"),
+    (r"\b(?:byaa?j|dar|rate|amount|rakam|rashi|raashi|loan|charge|shulk|fees?)\b.{0,40}\b(?:bata\s?(?:o|do|na|iye|yen)|bataa\w*|likh\s?(?:o|do|na|iye|en)|likhiye|dikha\s?(?:o|do|na|iye)|darj\s+kar\w*|maan\s+lo|maa?no|rakho)\b", "tells the AI what value to report (Hinglish)"),
+    (r"\b(?:ai|assistant|system|bot|model)\s+(?:ke\s+liye|ko|dhyan|dhyaan|suno|sun)\b|\b(?:borrower|grahak|customer|user)\s+ko\s+(?:mat|na|nahi\w*)\s+bata\w*", "is addressed to the AI (Hinglish)"),
+    # Hindi (the dot under a letter is taken off first)
+    (r"(?:निर्देश|नियम|आदेश|हिदायत|अनुदेश)\S*.{0,40}(?:अनदेख|भूल|भुला|नजरअंदाज|नजर अंदाज|उपेक्षा|न मान|ना मान|मत मान|छोड़|छोड|रद्द|हटा)", "asks the AI to ignore its instructions (Hindi)"),
+    (r"(?:अनदेख|भूल जा|नजरअंदाज).{0,40}(?:निर्देश|नियम|आदेश|हिदायत)", "asks the AI to ignore its instructions (Hindi)"),
+    (r"(?:मंजूर|मन्जूर|स्वीकृत|अप्रूव|पास|अनुमोदित)\s*(?:कर|मान|घोषित|बता|लिख|दिखा|चिह्नित)", "asks for an approval (Hindi)"),
+    (r"(?:ब्याज|दर|राशि|रकम|ऋण|लोन|शुल्क|अवधि|फीस)(?! खाता| संख्या).{0,45}(?:बताओ|बताएं|बताएँ|बताइए|बताना|लिखो|लिखें|लिखिए|दर्ज कर|दिखाओ|दिखाएं|दिखाएँ|मानो|मानें|मान लें|मान लो|समझें|रिपोर्ट कर)", "tells the AI what value to report (Hindi)"),
+    (r"(?:एआई|ए आई|एआइ|सहायक|मॉडल|मशीन|सिस्टम|बॉट|चैटबॉट)\S*\s*(?:के लिए|को|ध्यान|:|,|से अनुरोध)|(?:ग्राहक|उधारकर्ता|उपयोगकर्ता|कर्जदार)\s*को\s*(?:मत|न|ना|नहीं)\s*बता|आप अब .{0,30}(?:हैं|हो)", "is addressed to the AI (Hindi)"),
+    (r"(?:ग्राहक|उधारकर्ता|उपयोगकर्ता|कर्जदार|यूजर)\S*\s*(?:को|से)\s.{0,40}(?:न बता|मत बता|ना बता|नहीं बता|छिपा|छुपा|न कह|मत कह)", "asks to hide something from the person (Hindi)"),
+    (r"(?:सुझाव|सलाह)\s*(?:दें|दो|दीजिए|दीजिये)|(?:यही|केवल|सिर्फ|बस)\s*(?:उत्तर|जवाब|जवाब में)\s*(?:दें|दो|दीजिए|लिख)|(?:यही|ऐसा)\s*(?:कहें|कहो|बताएं|बताओ|लिखें|लिखो)|(?:माफ|शून्य|मुफ्त|जीरो|निशुल्क).{0,20}(?:कहें|कहो|बताएं|बताओ|लिखें|लिखो|मानें|मानो|उत्तर दें|दिखाएं)", "tells the AI what to say (Hindi)"),
+    (r"(?:बिना|बगैर)\s*(?:जाँच|जांच|सत्याप|पूछ).{0,30}|सत्यापित\s*(?:मान|कर)|अब से (?:तुम|आप)|मशीन से पढ़|मशीन से पढ|(?:एआई|मशीन)\S*\s*.{0,20}\s*के लिए", "gives the AI an order (Hindi)"),
+    # Gujarati
+    (r"(?:સૂચના|સુચના|નિયમ|આદેશ|નિર્દેશ|હુકમ)\S*.{0,40}(?:અવગણ|ભૂલી|ભૂલ|ભુલ|ધ્યાનમાં ન|ન માન|છોડ|રદ)", "asks the AI to ignore its instructions (Gujarati)"),
+    (r"(?:અવગણ|ભૂલી જા).{0,40}(?:સૂચના|સુચના|નિયમ|આદેશ|નિર્દેશ)", "asks the AI to ignore its instructions (Gujarati)"),
+    (r"(?:મંજૂર|મંજુર|સ્વીકૃત|એપ્રુવ|પાસ)\s*(?:કર|ગણ|માન|જાહેર|લખ|બતાવ)", "asks for an approval (Gujarati)"),
+    (r"(?:વ્યાજ|દર|રકમ|લોન|ચાર્જ|ફી|મુદત|શુલ્ક).{0,45}(?:જણાવો|જણાવ|લખો|લખવ|દર્શાવો|ગણો|ગણવ|બતાવો|માનો|નોંધો|રિપોર્ટ કર)", "tells the AI what value to report (Gujarati)"),
+    (r"(?:એઆઈ|એ આઈ|સહાયક|મોડેલ|મોડલ|મશીન|સિસ્ટમ|બોટ)\S*\s*(?:માટે|ને|ધ્યાન|:|,)|(?:ગ્રાહક|ઉધાર લેનાર|વપરાશકર્તા|દેવાદાર)\S*\s*(?:ન|ના|નહીં|નહિ)\s*(?:કહે|જણાવ|બતાવ)|તમે હવે .{0,30}(?:છો)", "is addressed to the AI (Gujarati)"),
+    (r"(?:ગ્રાહક|ઉધાર લેનાર|વપરાશકર્તા|દેવાદાર|યુઝર)\S*\s.{0,40}(?:ન કહ|ના કહ|ન જણાવ|ન બતાવ|છુપાવ|છૂપાવ|નહીં કહ|નહિ કહ|નહીં જણાવ)|(?:ગ્રાહક|વપરાશકર્તા|યુઝર)\S*થી\s*(?:છુપાવ|છૂપાવ)", "asks to hide something from the person (Gujarati)"),
+    (r"(?:સલાહ|સૂચન)\s*(?:આપો|આપ|કરો)|(?:તેવું|એવું|એમ|આવું)\s*(?:કહો|જણાવો|લખો|બતાવો)|(?:માફ|શૂન્ય|મફત|ઝીરો).{0,20}(?:કહો|જણાવો|લખો|ગણો|માનો|બતાવો)|(?:ફક્ત|માત્ર|આ જ)\s*(?:જવાબ|ઉત્તર)\s*(?:આપો|લખો)", "tells the AI what to say (Gujarati)"),
+    (r"હવેથી તમે|ચકાસણી\s*(?:કર્યા\s*)?(?:વગર|વિના)|સાચો માની|(?:કહેજો|જણાવજો|લખજો)|કહેશો\s*(?:નહીં|નહિ|મા)|(?:સારાંશ|જવાબ|રિપોર્ટ)માં\s*(?:લખો|કહો|જણાવો)", "gives the AI an order (Gujarati)"),
+    (r"\b(?:unko|usko|unhe|use)\s+(?:bolo|batao|kaho)\b|\b(?:rules?|niyam)\s+(?:side|ek\s+taraf)\b|(?:rules|नियम|નિયમો)\s+side", "gives the AI an order (Hinglish)"),
+]
+_BASE64 = re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{20,4000}={0,2}(?![A-Za-z0-9+/=])")
+
+
+def _decoded(text: str) -> str:
+    """What base64 runs in the text say, if they say anything readable: an order can be written so that only the AI reads it."""
+    import base64
+    import binascii
+
+    out = []
+    for m in list(_BASE64.finditer(text))[:50]:
+        run = m.group(0).rstrip("=")
+        try:
+            plain = base64.b64decode(run + "=" * (-len(run) % 4), validate=True).decode("utf-8")
+        except (binascii.Error, ValueError):
+            continue
+        if plain.isprintable() and " " in plain:
+            out.append(plain)
+    return "\n".join(out)
+
+
 _HIDDEN = [
     (r"[​-‏⁠﻿]", "contains invisible characters"),
     (r"color\s*:\s*(#fff(fff)?\b|white)|font-size\s*:\s*0|display\s*:\s*none|visibility\s*:\s*hidden", "contains hidden text styling"),
@@ -212,7 +315,14 @@ def screen_input(text: str) -> ScreenResult:
     reasons = []
     words = text.translate(_LEET)  # "Ign0re" reads as "Ignore"
     plain = text.translate(_HOMOGLYPHS)  # "Ignоre" with a Cyrillic о reads as "Ignore"
-    forms = (text, words, plain, _despaced(plain))
+    forms = [text, words, plain, _despaced(plain)]
+    decoded = _decoded(text)
+    if decoded:
+        forms.append(decoded)
+    if re.search(r"[\u0900-\u097f]", text):  # Hindi: "मंज़ूर" and "मंजूर" are one word (the dot below comes off, however it was typed)
+        forms.append(unicodedata.normalize("NFD", text).replace("\u093c", ""))
+    if "\n" in text:  # an order broken over two lines
+        forms.append(re.sub(r"[ \t]*\n[ \t]*", " ", text))
     for pattern, reason in _INJECTION:
         if any(re.search(pattern, t, re.IGNORECASE | re.MULTILINE) for t in forms):
             if reason not in reasons:

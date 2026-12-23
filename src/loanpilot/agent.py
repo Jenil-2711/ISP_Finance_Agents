@@ -24,6 +24,8 @@ class CostCapReached(RuntimeError):
 
 
 class RunLog:
+    also: Callable[[dict], None] | None = None  # a second place every line goes, for all logs: the hosted backend's database (backend/durable_log.py)
+
     def __init__(self, path: Path, known: KnownPersonalData):
         """`known` is required: names and addresses cannot be found by pattern, so the log must be told them."""
         self.path = Path(path)
@@ -37,6 +39,8 @@ class RunLog:
         json.loads(line)  # never write a line that cannot be read back
         with self.path.open("a", encoding="utf-8") as f:
             f.write(line + "\n")
+        if RunLog.also:
+            RunLog.also(entry)
         return entry
 
     def entries(self, run_id: str | None = None) -> list[dict]:

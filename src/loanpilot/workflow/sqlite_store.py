@@ -17,8 +17,9 @@ import json
 import re
 import sqlite3
 import threading
+import time
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -37,6 +38,8 @@ CREATE TABLE IF NOT EXISTS person_facts(kind TEXT NOT NULL, subject TEXT NOT NUL
 CREATE TABLE IF NOT EXISTS spend       (day TEXT PRIMARY KEY, amount TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ai_requests (day TEXT PRIMARY KEY, requests INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS help_messages (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, at TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS person_use (day TEXT NOT NULL, user_id TEXT NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, user_id, kind));
+CREATE TABLE IF NOT EXISTS run_log     (id TEXT PRIMARY KEY, at TEXT NOT NULL, run_id TEXT NOT NULL, skill TEXT NOT NULL, status TEXT NOT NULL, record TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS security_log (id TEXT PRIMARY KEY, at TEXT NOT NULL, route TEXT NOT NULL, status INTEGER NOT NULL, reason TEXT NOT NULL, user_id TEXT);
 CREATE TABLE IF NOT EXISTS owned       (kind TEXT NOT NULL, item_id TEXT NOT NULL, user_id TEXT NOT NULL, at TEXT NOT NULL, record TEXT NOT NULL, PRIMARY KEY (kind, item_id));
 """
@@ -271,6 +274,44 @@ class SqliteStore:
         """The newest first."""
         rows = self._read("SELECT at, route, status, reason, user_id FROM security_log ORDER BY at DESC LIMIT ?", (int(limit),))
         return [{k: r[k] for k in ("at", "route", "status", "reason", "user_id")} for r in rows]
+
+    # ---------------------------------------------------------------- what one person started today (backend/limits.py)
+    def count_use(self, day: str, user_id: str, kind: str, limit: int) -> bool:
+        """Count one use if the person is still under the limit, in one step; False if they are not."""
+        with self._lock:
+            row = self._db.execute("SELECT n FROM person_use WHERE day = ? AND user_id = ? AND kind = ?", (day, user_id, kind)).fetchone()
+            n = int(row["n"]) if row else 0
+            if n >= limit:
+                return False
+            self._db.execute("INSERT OR REPLACE INTO person_use (day, user_id, kind, n) VALUES (?, ?, ?, ?)", (day, user_id, kind, n + 1))
+            if not n:
+                self._db.execute("DELETE FROM person_use WHERE day < ?", ((date.fromisoformat(day) - timedelta(days=7)).isoformat(),))
+            return True
+
+    def uncount_use(self, day: str, user_id: str, kind: str) -> None:
+        with self._lock:
+            self._db.execute("UPDATE person_use SET n = n - 1 WHERE day = ? AND user_id = ? AND kind = ? AND n > 0", (day, user_id, kind))
+
+    # ---------------------------------------------------------------- the run log on the hosted backend (backend/durable_log.py)
+    KEEP_RUN_LOG = 20_000
+
+    def add_run_log(self, rows: list[tuple]) -> None:
+        """(at, run_id, skill, status, the masked line) for each entry, in order."""
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                start = time.time_ns()
+                for i, row in enumerate(rows):
+                    self._db.execute("INSERT INTO run_log (id, at, run_id, skill, status, record) VALUES (?, ?, ?, ?, ?, ?)", (f"{start:020d}-{i:04d}", *row))
+                self._db.execute("DELETE FROM run_log WHERE id IN (SELECT id FROM run_log ORDER BY id DESC LIMIT 1000 OFFSET ?)", (self.KEEP_RUN_LOG,))
+                self._db.execute("COMMIT")
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
+
+    def run_log(self, limit: int = 100) -> list[dict]:
+        """The newest first."""
+        return [json.loads(r["record"]) for r in self._read("SELECT record FROM run_log ORDER BY id DESC LIMIT ?", (int(limit),))]
 
     # ---------------------------------------------------------------- who started what, read back
     def owned_by(self, user_id: str) -> list[dict]:

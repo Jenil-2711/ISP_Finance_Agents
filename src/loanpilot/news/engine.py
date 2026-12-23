@@ -29,7 +29,7 @@ from ..service import LoanPilotService
 from ..workflow.orchestrator import Event, Orchestrator
 from ..workflow.sqlite_store import SqliteStore
 from . import checks as C
-from .fetch import Article, Fetcher, FetchError, Source, block_url, load_sources, looks_like, new_blocks, page_blocks, parse_feed
+from .fetch import Article, Fetcher, FetchError, Source, allowed_hosts, block_url, load_sources, looks_like, may_open, new_blocks, page_blocks, parse_feed
 from .read import Blocked, Reading, Unreadable, read_article
 from .store import NewsStore, now_utc
 
@@ -64,6 +64,7 @@ class NewsEngine:
         self.fetcher, self.client_factory, self.start_case = fetcher, client_factory, start_case
         self.cap_per_run, self.cap_per_day, self.pricing = cap_per_run, cap_per_day, pricing
         self.sources = sources if sources is not None else load_sources()
+        self.hosts = allowed_hosts(self.sources)
         self.rate_pages = {s.id for s in self.sources if s.rate_page}
         self.recorded_reader = recorded_reader or recorded_readings
 
@@ -99,6 +100,10 @@ class NewsEngine:
                 if src.ministry and src.ministry.lower() not in f"{it.extra} {it.title} {it.summary}".lower():
                     continue  # PIB: only the Ministry of Finance
                 if not C.relevant(f"{it.title} {it.summary}", src.loan_types):
+                    continue
+                if not may_open(it.url, self.hosts):  # a feed's link to a site that is not on the list is never opened, read or shown to anyone
+                    self.store.mark_seen(it.url, src.id, "link to a site that is not listed")
+                    self.log.write("news", "news-check", "link_refused", source=src.id, url=it.url[:200])
                     continue
                 text = it.summary
                 try:  # the article itself; if the site refuses, the feed's own summary is the text
@@ -216,6 +221,9 @@ class NewsEngine:
                         published=a.published, cites_repo_move=v.cites_repo_move)
             if v.kind == "change":
                 cands.append(C.Candidate(delta_pct=v.value_pct, level_pct=None, **base))
+                continue
+            if v.target != "repo" and a.source_id not in self.rate_pages and C.STARTING_PRICE.search(v.quote):
+                report.dropped.append({"url": a.url, "what": f"{v.target} {v.value_pct}", "why": "a starting price or a list of lenders is not a rate that loans move to"})
                 continue
             # A level is subtracted only from an earlier level of the same thing: the repo rate, or the same line of one bank's own rate page.
             # A newspaper writes about many banks, so 7.90% at one and then 7.50% at another is not a cut.

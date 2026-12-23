@@ -11,10 +11,12 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Protocol
+from urllib.parse import urlsplit
 
 SOURCES_FILE = Path(__file__).with_name("sources.json")
 USER_AGENT = "LoanPilot-news-check/1.0 (Ahmedabad University student project; reads public pages every 15 minutes)"
 MAX_BYTES = 2_000_000
+MAX_REDIRECTS = 5
 SAME_PAGE_SHARE = 0.2  # a page sharing less than this with its last copy is not compared with it
 
 
@@ -55,22 +57,60 @@ class Fetcher(Protocol):
 class HttpFetcher:
     """httpx, with a short timeout, a plain user agent and a size limit. Raises FetchError for anything that is not a page."""
 
-    def __init__(self, timeout: float = 20.0):
+    def __init__(self, hosts: "tuple[str, ...]", timeout: float = 20.0):
+        """`hosts`: the only sites it may open (allowed_hosts). Every step of a redirect is checked too, so a link can lead nowhere else."""
         import httpx
 
         self._httpx = httpx
-        self._client = httpx.Client(timeout=timeout, follow_redirects=True, headers={"User-Agent": USER_AGENT})
+        self.hosts = hosts
+        self._client = httpx.Client(timeout=timeout, follow_redirects=False, headers={"User-Agent": USER_AGENT})
 
     def get(self, url: str) -> str:
         try:
-            r = self._client.get(url)
+            for _ in range(MAX_REDIRECTS + 1):
+                if not may_open(url, self.hosts):
+                    raise FetchError("the address is not on the list of news sites")
+                with self._client.stream("GET", url) as r:
+                    if r.is_redirect:
+                        url = str(r.url.join(r.headers["location"]))
+                        continue
+                    if r.status_code != 200:
+                        raise FetchError(f"status {r.status_code}")
+                    body = bytearray()
+                    for chunk in r.iter_bytes():
+                        body += chunk
+                        if len(body) > MAX_BYTES:
+                            raise FetchError("the page is too large")
+                    return bytes(body).decode(r.encoding or "utf-8", "replace")
+            raise FetchError("too many redirects")
         except (self._httpx.HTTPError, self._httpx.InvalidURL, ValueError) as exc:  # an address that is not one is a failed read, never a crash
             raise FetchError(f"{type(exc).__name__}") from exc
-        if r.status_code != 200:
-            raise FetchError(f"status {r.status_code}")
-        if len(r.content) > MAX_BYTES:
-            raise FetchError("the page is too large")
-        return r.text
+
+
+# Kinds of site only an official body can have: RBI requires every Indian bank to move to .bank.in, and .gov.in, .nic.in and .rbi.org.in are the government's and RBI's
+OFFICIAL = ("bank.in", "gov.in", "nic.in", "rbi.org.in")
+_TWO_PART = {"co.in", "org.in", "net.in", "gov.in", "nic.in", "ac.in", "bank.in", "co.uk"}
+
+
+def _site(host: str) -> str:
+    """The name a site's owner registered: m.economictimes.com -> economictimes.com, www.nhb.org.in -> nhb.org.in."""
+    parts = host.lower().rstrip(".").split(".")
+    return ".".join(parts[-3:] if ".".join(parts[-2:]) in _TWO_PART else parts[-2:])
+
+
+def allowed_hosts(sources: "list[Source]") -> tuple[str, ...]:
+    """The sites of the listed sources (and their backups), and the official kinds."""
+    return tuple(sorted({_site(urlsplit(u).hostname or "") for s in sources for u in (s.url, *s.backups)} | set(OFFICIAL)))
+
+
+def may_open(url: str, hosts: tuple[str, ...]) -> bool:
+    """A plain web address, on its usual port, on a listed site or a part of one."""
+    try:
+        u = urlsplit(url)
+        host, port = (u.hostname or "").rstrip("."), u.port
+    except ValueError:
+        return False
+    return u.scheme in ("http", "https") and port in (None, 80, 443) and not u.username and any(host == h or host.endswith("." + h) for h in hosts)
 
 
 def load_sources(path: Path = SOURCES_FILE) -> list[Source]:
