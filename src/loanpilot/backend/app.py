@@ -106,6 +106,8 @@ class OwnLoanIn(BaseModel):
     credit_score: str | int
     employment_type: str
     lender_type: str | None = None  # asked only when LoanPilot does not know the lender
+    rate_today: str | float | int | None = None  # asked only for a loan on an unknown lender's own rate
+    rate_unchanged: bool = False  # and, after a reset, whether that has been the rate since the start
     paid_on_time: bool = False  # every EMI on time and nothing extra: the engine's balance is right only then
 
 
@@ -410,7 +412,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         for item in reversed(store.owned_by(user)):
             if item["kind"] == "letter":
                 terms = item["record"].get("terms") or {}
-                letters.append({"letter_id": item["item_id"], "confirmed_at": item["at"], "lender_known": own.lender_known(terms.get("lender")), **item["record"]})
+                letters.append({"letter_id": item["item_id"], "confirmed_at": item["at"], "lender_known": own.lender_known(terms.get("lender")), "asks_rate": own.asks_rate(terms), **item["record"]})
                 continue
             if item["kind"] != "case":
                 continue
@@ -433,9 +435,17 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         borrower_id, person = own.person(user) or (None, {"about": None, "loans": []})
         added = {l["letter_id"]: l["row"]["loan_id"] for l in person["loans"]}
         loans = [{"loan_id": l["row"]["loan_id"], "lender_name": l["lender_name"], "loan_type": l["row"]["loan_type"], "balance": l["row"]["outstanding_principal_inr"],
-                  "emi": l["row"]["emi_inr"]} for l in person["loans"]]
+                  "emi": l["row"]["emi_inr"], **own_loan_figures(borrower_id, l["row"]["loan_id"])} for l in person["loans"]]
         return json_response({"signed_in": True, "cases": cases_out, "letters": [{**l, "loan_id": added.get(l["letter_id"])} for l in letters],
                               "borrower_id": borrower_id, "about": person["about"], "loans": loans})
+
+    def own_loan_figures(borrower_id: str, loan_id: str) -> dict:
+        """The engine's figures for the windows of the person's sphere."""
+        s = own.service_for(loan_id)
+        status, story, person = s.loan_overview(loan_id)["status"], s.rate_story(loan_id), s.borrower_overview(borrower_id)
+        return {"rate_now_pct": status.rate_now_pct, "months_left": status.months_left_projected, "emis_paid": status.emis_paid, "next_reset": story.get("next_reset"),
+                "next_rate_pct": story.get("next_rate_pct"), "breaches": len(s.rules_panel(loan_id)["breaches"]),
+                "emi_share_pct": person["emi_share_pct"], "affordability": person["affordability"].status}
 
     @app.post("/api/me/loans", status_code=201)
     def add_own_loan(body: OwnLoanIn, request: Request):
@@ -448,7 +458,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
             raise HTTPException(404, "There is no confirmed letter of yours with that ID. Please upload it and confirm it first.")
         about = body.model_dump(include={"monthly_income", "monthly_expenses", "savings", "credit_score", "employment_type"})
         try:
-            borrower_id, loan_id = own.add(user, body.letter_id, letter["record"].get("terms") or {}, about, body.lender_type, body.paid_on_time)
+            borrower_id, loan_id = own.add(user, body.letter_id, letter["record"].get("terms") or {}, about, body.lender_type, body.paid_on_time, body.rate_today, body.rate_unchanged)
         except CannotAdd as exc:
             raise HTTPException(422, str(exc)) from None
         return json_response({"borrower_id": borrower_id, "loan_id": loan_id}, 201)

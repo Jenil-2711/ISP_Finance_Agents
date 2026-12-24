@@ -766,11 +766,9 @@ body.touring .help-fab,body.menu .help-fab,body.intro .help-fab,body.helping .he
 
 /* ---- a person's own page (D-085): empty until a letter is added */
 .emptyhome{display:none}
-body.home[data-sphere="empty"] .emptyhome{display:block;position:fixed;z-index:30;left:50%;bottom:clamp(96px,15vh,170px);transform:translateX(-50%);width:min(520px,calc(100vw - 40px));text-align:center}
-.emptyhome h2{font-family:var(--serif);font-weight:400;font-size:clamp(22px,2.4vw,30px);margin:0 0 8px}
-.emptyhome p{color:var(--soft);margin:0 0 16px;font-size:14.5px;line-height:1.5}
-.emptyhome .row{justify-content:center}
-body.home[data-sphere="empty"] .cue, body.home[data-sphere="empty"] .story, body.home[data-sphere="empty"] .gridbtn{display:none}
+body.home[data-sphere="general"] .emptyhome{display:flex;position:fixed;z-index:57;left:50%;bottom:calc(var(--pad) + var(--safe-bottom) + 78px);transform:translateX(-50%);gap:10px;white-space:nowrap}
+.emptyhome .go.sec{background:rgba(0,0,0,.72)}
+body.lit .emptyhome, body.menu .emptyhome, body.gridview .emptyhome{display:none!important}
 .startbar.one{grid-template-columns:minmax(0,560px)}
 .addloan .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:14px 0}
 .addloan label{display:block}
@@ -778,4 +776,4 @@ body.home[data-sphere="empty"] .cue, body.home[data-sphere="empty"] .story, body
 .addloan label.tick{display:flex;flex-direction:row;gap:10px;align-items:flex-start;margin:6px 0 16px;line-height:1.45}
 .addloan .tick input{width:20px;height:20px;min-height:0;flex:none;margin-top:1px}
 body.login #tourBtn{margin-left:auto}
-@media (max-width:900px), (max-height:700px){body.home[data-sphere="empty"] .bio{display:none}}
+@media (max-width:700px){body.home[data-sphere="general"] .bio{display:none} body.home[data-sphere="general"] .emptyhome{bottom:calc(var(--pad) + var(--safe-bottom) + 108px)}}

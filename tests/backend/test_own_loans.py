@@ -169,11 +169,54 @@ def test_a_lender_we_do_not_know(app):
     assert d["lender_name"] == "Bank of Somewhere" and d["loan"]["lender_type"] == "public_bank"
 
 
-def test_a_rate_we_have_no_history_for_is_refused_not_guessed(app):
+OWN_RATE = {"lender": "Meridian Demo Bank", "benchmark": "lender_reference_rate", "rate": "0.50", "reset": "3"}
+NEW = {**OWN_RATE, "sanction_date": "2026-12-19", "first_emi_date": "2027-02-05"}  # found on Expo day: a letter from last week on the bank's own rate
+
+
+def test_a_new_loan_on_an_unknown_lenders_own_rate_needs_only_the_rate_paid_today(app, tmp_path):
     c = who(app, "asha")
-    letter = confirmed(c, "SL0001", {"lender": "Bank of Somewhere", "sanction_date": "2019-03-10", "first_emi_date": "2019-04-05", "benchmark": "mclr", "reset": "12"})
-    r = add(c, letter, lender_type="public_bank")
-    assert r.status_code == 422 and "Nothing was guessed" in r.json()["detail"]
+    letter = confirmed(c, "SL0001", NEW)
+    assert c.get("/api/me").json()["letters"][0]["asks_rate"] == {"rate": True, "unchanged": False}
+    assert "interest rate you pay today" in add(c, letter, lender_type="public_bank").json()["detail"]
+    for wrong in ("lots", 0, 99, "0.25", "NaN"):
+        assert add(c, letter, lender_type="public_bank", rate_today=wrong).status_code == 422
+    r = add(c, letter, lender_type="public_bank", rate_today="8.75%")
+    assert r.status_code == 201, r.text
+    d = c.get(f"/api/loans/{r.json()['loan_id']}").json()
+    assert Decimal(d["loan"]["status"]["rate_now_pct"]) == Decimal("8.75") and Decimal(d["loan"]["status"]["balance"]) == 5500000
+    n = c.get("/api/me").json()["loans"][0]
+    assert Decimal(n["rate_now_pct"]) == Decimal("8.75") and n["breaches"] == 1  # R6: a bank's new loan must use an outside benchmark
+    app.state.store.close()
+    assert Decimal(who(site(tmp_path), "asha").get(f"/api/loans/{r.json()['loan_id']}").json()["loan"]["status"]["rate_now_pct"]) == Decimal("8.75")
+
+
+@pytest.mark.parametrize("event", [{"event_type": "new_offer", "detail": {}}, {"event_type": "rate_change", "detail": {"effective_date": "2026-12-04"}},
+                                   {"event_type": "bonus", "detail": {"amount": "100000"}}, {"event_type": "income_change", "detail": {"new_monthly_income": "90000"}}])
+@pytest.mark.parametrize("score", [450, 780])
+def test_every_case_runs_on_that_loan_up_to_the_persons_approval(app, event, score):
+    c = who(app, "asha")
+    ids = add(c, confirmed(c, "SL0001", NEW), lender_type="public_bank", rate_today="8.75", credit_score=score, monthly_income=1000000).json()
+    c.post("/api/facts/investment-return", json={"borrower_id": ids["borrower_id"], "annual_return_pct": 7, "return_basis": "after tax"})
+    d = settle(c, c.post("/api/events", json={**event, **ids}).json()["case_id"])
+    assert d["case"]["state"] == "waiting_for_approval", d["case"]["history"][-1]
+
+
+def test_after_a_reset_the_rate_must_have_been_the_same_or_nothing_is_added(app):
+    c = who(app, "asha")
+    letter = confirmed(c, "SL0001", {**OWN_RATE, "sanction_date": "2025-03-10", "first_emi_date": "2025-04-05"})
+    assert c.get("/api/me").json()["letters"][0]["asks_rate"] == {"rate": True, "unchanged": True}
+    r = add(c, letter, lender_type="nbfc", rate_today="9")
+    assert r.status_code == 422 and "guessing" in r.json()["detail"]
+    r = add(c, letter, lender_type="nbfc", rate_today="9", rate_unchanged=True)
+    assert r.status_code == 201, r.text
+    s = c.get(f"/api/loans/{r.json()['loan_id']}").json()["loan"]["status"]
+    assert s["emis_paid"] == 21 and Decimal(s["rate_now_pct"]) == 9
+
+
+def test_a_lender_we_know_is_never_asked_for_its_rate(app):
+    c = who(app, "asha")
+    confirmed(c, "SL0001")
+    assert c.get("/api/me").json()["letters"][0]["asks_rate"] == {"rate": False, "unchanged": False}
 
 
 def test_only_your_own_confirmed_letter_and_never_one_from_the_demo(app):

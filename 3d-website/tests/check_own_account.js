@@ -10,7 +10,9 @@ const results = [], errs = [];
 const note = (id, ok, what, extra = '') => { results.push(!!ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${id.padEnd(5)} ${what}${!ok && extra ? '  — ' + extra : ''}`); };
 const text = (p, s) => p.locator(s).first().innerText().catch(() => '');
 const vis = (p, s) => p.locator(s).first().isVisible();
-const cards = (p) => p.locator('.card3:visible').count();
+const cards = (p) => p.locator('.card3 .tile').count(), mine = (p) => p.locator('.card3.mine').count();
+const sphere = (p) => p.evaluate(() => document.body.dataset.sphere);
+const allTiles = (p) => p.evaluate(() => [...document.querySelectorAll('.card3 .tile')].map((e) => e.textContent));
 const hash = (p) => p.evaluate(() => location.hash);
 const go = async (p, h, ms = 1100) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(ms); };
 
@@ -29,7 +31,8 @@ const go = async (p, h, ms = 1100) => { await p.evaluate((x) => { location.hash 
 
   // ---------------- a new account: nothing of the demo anywhere
   const p = await open('Asha');
-  note('N1', (await p.evaluate(() => document.body.dataset.sphere)) === 'empty' && (await cards(p)) === 0 && await vis(p, '#emptyhome'), 'a new account: the home page is empty and offers to upload a letter');
+  const before = await allTiles(p);
+  note('N1', (await sphere(p)) === 'general' && before.length === 21 && (await mine(p)) === 0 && !before.some((x) => /B00\d\d|DC0\d|LN\d/.test(x)) && await vis(p, '#emptyhome'), 'a new account: the general sphere of 21 windows, nothing of the demo borrowers, and a button to upload a letter');
   await p.screenshot({ path: `${OUT}/empty-home.png` });
   for (const [h, name] of [['#/loan', 'Loan'], ['#/rules', 'Rules'], ['#/events', 'Events'], ['#/trace', 'Trace']]) {
     await go(p, h);
@@ -77,7 +80,9 @@ const go = async (p, h, ms = 1100) => { await p.evaluate((x) => { location.hash 
   await go(p, `#/rules/${loan}`);
   note('U5', (await text(p, 'main h1')).includes(`Rules for ${loan}`), 'its rules');
   await go(p, '#/', 1500);
-  note('U6', (await cards(p)) === 1 && (await text(p, '.card3.mine')).toUpperCase().includes(loan), 'home shows your one loan and nothing else');
+  const after = await allTiles(p), changed = after.filter((x, i) => x !== before[i]);
+  note('U6', after.length === 21 && (await mine(p)) === 13 && changed.length === 13 && ['Peacock Bank', '₹35,00,000', '₹31,361.24', '₹30,23,269.56', '171 months', '180 months', '8.45%'].every((v) => after.some((x) => x.includes(v))),
+    'home: the 13 windows your letter and loan fill now show yours, each in its own place; the other 8 stay as they were', `${changed.length} changed, ${await mine(p)} yours: ${after.join(' | ')}`);
   await p.screenshot({ path: `${OUT}/own-home.png` });
 
   // ---------------- a case on your own loan, live to the approval
@@ -87,32 +92,68 @@ const go = async (p, h, ms = 1100) => { await p.evaluate((x) => { location.hash 
   const trace = await hash(p), cid = trace.split('/')[2];
   note('C1', trace.startsWith('#/trace/CASE') && (await text(p, 'main')).includes('Waiting for your approval') && (await p.locator('#trace-body > *').count()) > 0, 'a case on your loan runs live, to your approval', (await text(p, 'main')).slice(0, 300));
   for (const [page, says] of [['refinance', 'answer for'], ['explanation', 'plain words'], ['approval', 'your decision']]) { await go(p, `#/${page}/${cid}`, 1300); note('C2', (await text(p, 'main')).toLowerCase().includes(says), `${page} page`, (await text(p, 'main')).slice(0, 160)); }
-  await p.locator('main button', { hasText: 'Approve' }).first().click(); await p.waitForTimeout(1500);
-  note('C3', /approved/i.test(await text(p, 'main')), 'you can approve it', (await text(p, 'main')).slice(0, 200));
+  await p.click('[data-act=approve]'); await p.waitForTimeout(500); await p.locator('button', { hasText: 'Confirm approval' }).click(); await p.waitForTimeout(1500);
+  note('C3', (await text(p, '.recorded h2')).includes('You approved'), 'you can approve it', (await text(p, 'main')).slice(0, 200));
   await go(p, '#/', 1500);
-  note('C4', (await cards(p)) === 2, 'home shows your loan and your case');
+  note('C4', (await mine(p)) === 14 && (await allTiles(p)).some((x) => x.includes(cid)), 'home: the window "Should I switch lenders?" now shows your case');
 
   // ---------------- see the demo and come back; the two never mix
   await p.click('#menuBtn'); await p.waitForTimeout(900); await p.click('#mdemo'); await p.waitForTimeout(1800);
-  note('D1', (await cards(p)) === 21 && await vis(p, '#demoExit'), 'See the demo: the demo screens, and an Exit demo button');
+  note('D1', (await sphere(p)) === 'demo' && (await cards(p)) === 0 && await vis(p, '#demoExit'), 'See the demo: the demo screens, and an Exit demo button');
   await go(p, '#/portfolio/B0005');
   note('D2', (await text(p, 'main h1')).includes('B0005') && await vis(p, '#picker'), 'demo borrowers open in the demo');
   const over = await p.evaluate(() => { const r = [...document.querySelectorAll('#top > *')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()); return r.some((a, i) => i && a.left < r[i - 1].right - 1) || Math.max(...r.map((x) => x.right)) > innerWidth; });
   note('D3', !over, 'the top bar fits in the demo');
   await p.screenshot({ path: `${OUT}/demo-portfolio.png` });
   await p.click('#demoExit'); await p.waitForTimeout(1600);
-  note('D4', (await cards(p)) === 2 && !(await vis(p, '#demoExit')), 'Exit demo: back to your own page');
+  note('D4', (await mine(p)) === 14 && !(await vis(p, '#demoExit')), 'Exit demo: back to your own page');
   await p.reload(); await p.waitForSelector('#splash', { state: 'detached' }); await p.waitForTimeout(1500);
-  note('D5', (await cards(p)) === 2, 'still there after a reload');
+  note('D5', (await mine(p)) === 14, 'still there after a reload');
   await p.click('#tourBtn'); await p.waitForTimeout(1500);
-  note('D6', await vis(p, '#tour') && (await cards(p)) === 21, 'the tour runs in the demo');
+  note('D6', await vis(p, '#tour') && (await sphere(p)) === 'demo', 'the tour runs in the demo');
   await p.click('#tour-exit'); await p.waitForTimeout(1500);
-  note('D7', (await cards(p)) === 2, 'leaving the tour goes back to your own page');
+  note('D7', (await mine(p)) === 14, 'leaving the tour goes back to your own page');
 
   // ---------------- somebody else
   const q = await open('Ravi');
-  note('P1', (await cards(q)) === 0 && await vis(q, '#emptyhome'), 'another new account is empty: it sees nothing of yours');
+  note('P1', (await sphere(q)) === 'general' && (await mine(q)) === 0, 'another new account sees the general sphere and nothing of yours');
   for (const h of [`#/portfolio/${b}`, `#/loan/${loan}`, `#/trace/${cid}`]) { await go(q, h, 1200); const t = await text(q, 'main'); note('P2', t.includes('there is no') && !t.includes('30,23,269'), `${h} does not exist for them`, t.slice(0, 200)); }
+
+  // ---------------- a letter on the bank's own rate, from a bank LoanPilot does not know (found on Expo day): it asks for today's rate, then works
+  {
+    const w = await open('Tara', '#/upload');
+    const src = await browser.newContext().then((c) => c.newPage());
+    await src.setContent(`<div style="font:14px serif;line-height:2">${['FICTIONAL SAMPLE FOR DEMONSTRATION NOT ISSUED BY A REAL LENDER', 'HOME LOAN SANCTION LETTER', 'Reference: MDB-DEMO', 'Date of sanction: 19 December 2026', 'Borrower: Arjun Mehta', 'Dear Arjun Mehta,',
+      'Meridian Demo Bank sanctions you a Home Loan.', 'Purpose of loan: for your personal use, not for business.', 'Lender: Meridian Demo Bank', 'Loan amount sanctioned: Rs. 45,00,000', 'Tenure: 240 months', 'First EMI is due on 5 February 2027.', 'No moratorium applies to this loan.',
+      "The rate of interest is floating, linked to the lender's reference rate: Reference Rate + 0.50% per annum.", 'The rate is reset every 3 months.', 'Processing fee: Rs. 10,000 (plus GST)', 'No part-prepayment charge applies.', 'No foreclosure charge applies.', 'There is no lock-in period.'].join('<br>')}</div>`);
+    const pdf = path.join(OUT, 'meridian.pdf');
+    fs.writeFileSync(pdf, await src.pdf({ format: 'A4' }));
+    await w.setInputFiles('#file', pdf);
+    await w.waitForSelector('#app .fcard', { timeout: 20000 });
+    const set = async (key, value) => {  /* whatever the scripted reader could not read is typed in, as a person would */
+      const form = `form[data-edit="${key}"]`;
+      if (!(await w.locator(form).count())) { if ((await w.locator(`[data-open-edit="${key}"]`).count()) === 0) return; await w.click(`[data-open-edit="${key}"]`); }
+      await w.fill(`${form} [name=value]`, value); await w.click(`${form} button[type=submit]`); await w.waitForTimeout(500);
+    };
+    for (const [k, v] of [['benchmark', 'lender_reference_rate'], ['rate', '0.50'], ['lender', 'Meridian Demo Bank'], ['reset', '3']]) await set(k, v);
+    await w.click('#confirm'); await w.waitForSelector('#addform', { timeout: 10000 });
+    for (const [k, v] of [['monthly_income', '1000000'], ['monthly_expenses', '40000'], ['savings', '200000'], ['credit_score', '450']]) await w.fill(`#addform [name=${k}]`, v);
+    await w.selectOption('#addform [name=employment_type]', 'salaried'); await w.selectOption('#addform [name=lender_type]', 'public_bank'); await w.check('#addform [name=paid_on_time]');
+    await w.click('#addgo'); await w.waitForTimeout(800);
+    note('R1', (await text(w, '#adderr')).includes('interest rate you pay today') && await vis(w, '#addform [name=rate_today]'), "a bank's own rate: the form asks for the rate you pay today", await text(w, '#adderr'));
+    await w.fill('#addform [name=rate_today]', '8.75');
+    await w.locator('#addform').screenshot({ path: `${OUT}/own-rate-form.png` });
+    await w.click('#addgo');
+    await w.waitForFunction(() => location.hash.startsWith('#/portfolio/B9'), null, { timeout: 10000 }).catch(() => {});
+    await w.waitForTimeout(1300);
+    note('R2', (await text(w, 'main')).includes('8.75%') && (await text(w, 'main')).includes('₹45,00,000.00'), 'and the loan is added', (await text(w, 'main')).slice(0, 300));
+    await go(w, `#/events/${(await hash(w)).split('/')[2]}`, 1400); await w.click('#go-offer');
+    await w.waitForFunction(() => /Waiting for your approval/i.test(document.querySelector('main').innerText), null, { timeout: 20000 }).catch(() => {});
+    note('R3', (await text(w, 'main')).includes('Waiting for your approval'), 'the agents work on it, up to your approval', (await text(w, 'main')).slice(0, 300));
+    await go(w, '#/', 1800);
+    await w.screenshot({ path: `${OUT}/meridian-home.png` });
+    note('R4', (await allTiles(w)).some((x) => x.includes('Meridian Demo Bank')) && (await allTiles(w)).some((x) => x.includes('Waiting for you')), 'its details are in the windows of the sphere');
+  }
 
   // ---------------- the login service does not answer: never the demo instead
   {
@@ -140,7 +181,7 @@ const go = async (p, h, ms = 1100) => { await p.evaluate((x) => { location.hash 
   await g.click('#tour-next'); await g.waitForTimeout(1200);
   note('G4', (await hash(g)) === '#/login' && !(await vis(g, '#tour')), 'Finish goes back to the login page');
   await g.click('#seedemo'); await g.waitForTimeout(1500);
-  note('G5', (await cards(g)) === 21, 'a visitor can look around the demo');
+  note('G5', (await sphere(g)) === 'demo' && (await cards(g)) === 0, 'a visitor can look around the demo');
   await go(g, '#/portfolio/B0001');
   note('G6', (await text(g, 'main h1')).includes('B0001'), 'and open its borrowers');
   await go(g, '#/events/B0002', 1300); await g.click('#go-offer'); await g.waitForTimeout(900);
@@ -151,7 +192,7 @@ const go = async (p, h, ms = 1100) => { await p.evaluate((x) => { location.hash 
   // ---------------- a phone
   const f = await open('Mira', '#/', devices['iPhone 13']);
   const fits = async (x) => x.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-  note('F1', await vis(f, '#emptyhome') && await fits(f), 'phone: the empty home page fits');
+  note('F1', await vis(f, '#emptyhome') && await fits(f), 'phone: the home page fits');
   await f.screenshot({ path: `${OUT}/phone-empty.png` });
   const fg = await open(null, '#/', devices['iPhone 13']);
   note('F2', await vis(fg, '#tourit') && await fits(fg), 'phone: the login page offers the tour');

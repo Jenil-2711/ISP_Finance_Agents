@@ -167,7 +167,10 @@
           <label>Credit score<input name="credit_score" inputmode="numeric" required placeholder="300 to 900" value="${n(a.credit_score)}"></label>
           <label>Your work<select name="employment_type" required>${pick(EMPLOYMENT, a.employment_type)}</select></label>
           ${letter.lender_known ? '' : `<label>What kind of lender is ${esc(t.lender || 'it')}?<select name="lender_type" required>${pick(LENDERS)}</select></label>`}
+          ${letter.asks_rate && letter.asks_rate.rate ? `<label>Interest rate you pay today (% a year)<input name="rate_today" inputmode="decimal" required placeholder="e.g. 8.75"></label>` : ''}
         </div>
+        ${letter.asks_rate && letter.asks_rate.rate ? `<p class="muted small">This loan follows ${esc(t.lender || 'the lender')}'s own rate, which LoanPilot does not know. The rate you pay is in your letter or your latest statement${t.rate ? `; it already includes the ${esc(t.rate)}% spread` : ''}.</p>` : ''}
+        ${letter.asks_rate && letter.asks_rate.unchanged ? '<label class="tick"><input type="checkbox" name="rate_unchanged"> <span>My rate has been the same since the loan started.</span></label>' : ''}
         <label class="tick"><input type="checkbox" name="paid_on_time"> <span>Every EMI so far was paid on time, and nothing extra was paid. The balance is worked out from the letter, so it is right only if this is true.</span></label>
         <div class="row"><button class="go accent" type="submit" id="addgo">Add this loan</button></div><div class="err" id="adderr" role="alert"></div></form>`;
       $('addform').noValidate = true;
@@ -179,7 +182,8 @@
         env.busy(true);
         try {
           const r = await API.addLoan({ letter_id: letterId, monthly_income: v('monthly_income'), monthly_expenses: v('monthly_expenses'), savings: v('savings'), credit_score: v('credit_score'),
-            employment_type: v('employment_type'), lender_type: v('lender_type') || null, paid_on_time: f.elements.paid_on_time.checked });
+            employment_type: v('employment_type'), lender_type: v('lender_type') || null, rate_today: v('rate_today') || null,
+            rate_unchanged: !!(f.elements.rate_unchanged && f.elements.rate_unchanged.checked), paid_on_time: f.elements.paid_on_time.checked });
           await Shell.loadMe(true);
           Shell.toast('Your loan is in your portfolio.');
           location.hash = `#/portfolio/${r.borrower_id}`;
