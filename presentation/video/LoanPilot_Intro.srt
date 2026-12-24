@@ -1,0 +1,120 @@
+1
+00:00:02,600 --> 00:00:04,869
+Every loan is more than just a number.
+
+2
+00:00:04,869 --> 00:00:07,855
+It's a financial decision that shapes your future.
+
+3
+00:00:10,600 --> 00:00:13,609
+But understanding your loan, tracking changes and
+
+4
+00:00:13,609 --> 00:00:16,373
+knowing when to refinance can be complicated.
+
+5
+00:00:17,500 --> 00:00:18,749
+Meet LoanPilot.
+
+6
+00:00:23,900 --> 00:00:27,530
+Interest rates change. Financial circumstances evolve.
+
+7
+00:00:27,530 --> 00:00:29,211
+New opportunities appear.
+
+8
+00:00:29,211 --> 00:00:32,438
+But knowing which decision actually benefits you
+
+9
+00:00:32,438 --> 00:00:35,060
+requires more than a simple calculator.
+
+10
+00:00:37,900 --> 00:00:41,591
+LoanPilot brings together five specialised AI agents.
+
+11
+00:00:41,591 --> 00:00:45,422
+Each has a distinct responsibility, working together to
+
+12
+00:00:45,422 --> 00:00:48,626
+understand your loans, evaluate possibilities,
+
+13
+00:00:48,626 --> 00:00:52,388
+coordinate financial planning and explain the results.
+
+14
+00:00:55,600 --> 00:00:59,673
+But intelligence alone isn't enough when money is involved.
+
+15
+00:00:59,673 --> 00:01:03,126
+That's why LoanPilot combines AI coordination with
+
+16
+00:01:03,126 --> 00:01:06,509
+a deterministic financial engine, evidence checks
+
+17
+00:01:06,509 --> 00:01:08,995
+and independent number verification.
+
+18
+00:01:11,200 --> 00:01:13,510
+From evaluating refinancing offers
+
+19
+00:01:13,510 --> 00:01:15,549
+and comparing switching costs,
+
+20
+00:01:17,500 --> 00:01:20,400
+to analysing prepayment against investment,
+
+21
+00:01:23,000 --> 00:01:25,600
+and understanding changing interest rates,
+
+22
+00:01:26,000 --> 00:01:29,190
+LoanPilot helps turn complex financial scenarios
+
+23
+00:01:29,190 --> 00:01:31,184
+into understandable decisions.
+
+24
+00:01:32,900 --> 00:01:35,296
+Every recommendation needs a reason.
+
+25
+00:01:35,296 --> 00:01:38,625
+LoanPilot keeps evidence and explanations visible,
+
+26
+00:01:38,625 --> 00:01:41,820
+while ensuring the final decision remains yours.
+
+27
+00:01:46,200 --> 00:01:48,312
+Because better financial decisions
+
+28
+00:01:48,312 --> 00:01:50,301
+begin with better understanding.
+
+29
+00:01:51,600 --> 00:01:54,718
+LoanPilot. Your loans, intelligently planned.
+
+30
+00:01:55,300 --> 00:01:57,458
+Your decisions, always in control.
+

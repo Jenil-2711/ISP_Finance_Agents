@@ -1,0 +1,165 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:PF;font-weight:400;src:url(fonts/playfair-display-latin-400-normal.woff2)}
+@font-face{font-family:PF;font-weight:400;font-style:italic;src:url(fonts/playfair-display-latin-400-italic.woff2)}
+@font-face{font-family:IN;font-weight:300;src:url(fonts/inter-latin-300-normal.woff2)}
+@font-face{font-family:IN;font-weight:400;src:url(fonts/inter-latin-400-normal.woff2)}
+@font-face{font-family:IN;font-weight:500;src:url(fonts/inter-latin-500-normal.woff2)}
+*{box-sizing:border-box;margin:0}body{width:1920px;height:1080px;overflow:hidden;background:#000;color:#f4f2ef;font-family:IN,Inter,sans-serif;font-weight:300;-webkit-font-smoothing:antialiased}
+canvas,.fill{position:absolute;inset:0;width:1920px;height:1080px}
+.abs{position:absolute;opacity:0;white-space:nowrap}
+.pf{font-family:PF,serif;font-weight:400}.g{color:#7fd4a8}.a{color:#e7b765}.dim{color:#a19c97}
+.lab{font-size:19px;letter-spacing:.2em;text-transform:uppercase;color:#a19c97}
+.num{left:0;top:0;text-align:center;transform-origin:50% 50%}.num b{display:block;font:400 104px/1.1 PF,Inter,serif;text-shadow:0 0 10px #000,0 0 34px #000,0 0 60px #000}.num b:not(.g):not(.a){color:#fff}.num .lab{display:block;margin-top:12px;font-size:25px;color:#ddd8d2;text-shadow:0 0 10px #000,0 0 18px #000;letter-spacing:.12em;font-weight:400}
+.node{left:0;top:0;width:470px;text-align:center;white-space:normal}.node b{display:block;font:400 42px/1.15 PF,serif;color:#fff;text-shadow:0 2px 20px #000,0 0 12px #000}.node span{display:block;font-size:23px;color:#cfcac4;margin-top:7px;line-height:1.35;text-shadow:0 0 12px #000,0 0 6px #000}
+.line{left:0;width:1920px;text-align:center;font:400 62px/1.2 PF,serif;text-shadow:0 2px 40px #000,0 0 14px #000}
+.line i{display:inline-block;font-style:normal;opacity:0}
+#win{position:absolute;left:200px;top:52px;width:1520px;height:855px;border-radius:18px;overflow:hidden;opacity:0;background:#000;border:1px solid rgba(244,242,239,.22);box-shadow:0 0 120px rgba(127,212,168,.13),0 40px 120px #000;transform-origin:50% 50%}
+#win .in{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}#win img{width:1280px;height:720px;display:block}
+.hl{position:absolute;border:2px solid #7fd4a8;border-radius:8px;box-shadow:0 0 26px rgba(127,212,168,.45),inset 0 0 18px rgba(127,212,168,.12);opacity:0}
+.mini{position:absolute;width:560px;height:315px;border-radius:12px;overflow:hidden;border:1px solid rgba(244,242,239,.25);opacity:0;top:235px;box-shadow:0 0 70px rgba(127,212,168,.14)}.mini img{position:absolute;transform-origin:0 0;width:1280px;height:720px}
+#cap{left:200px;top:938px;white-space:normal;width:1130px}#cap b{font:400 44px/1.15 PF,serif;display:block}#cap span{font-size:24px;color:#cfcac4;display:block;margin-top:9px}
+#tag{right:200px;top:950px;font-size:18px;color:#a19c97;text-align:right;line-height:1.5}#tag em{font-style:normal;color:#7fd4a8}
+.row{font-size:29px;color:#e6e2dd;display:flex;align-items:center;gap:20px}.row u{text-decoration:none;width:34px;height:34px;border-radius:50%;border:1.5px solid #7fd4a8;color:#7fd4a8;display:grid;place-items:center;font-size:20px}
+.vig{background:radial-gradient(ellipse at 50% 48%,transparent 52%,rgba(0,0,0,.62) 100%)}#black{background:#000}
+.word{font:400 150px/1 PF,serif;letter-spacing:-.01em;left:0;width:1920px;text-align:center;text-shadow:0 0 70px rgba(244,242,239,.28)}
+</style><canvas id=c width=1920 height=1080></canvas><div id=ui class=fill></div><div class="fill vig"></div><div id=top class=fill></div><div id=black class=fill></div>
+<script type=module>
+import * as T from './vendor/three.module.min.js';
+const R=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});R.setSize(1920,1080,false);R.setClearColor(0);
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(45,16/9,.1,100),grp=new T.Group();sc.add(grp);
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),E=x=>(x=cl(x),x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2),O=x=>1-Math.pow(1-cl(x),3);
+const kf=(t,k)=>{if(t<=k[0][0])return k[0].slice(1);for(let i=1;i<k.length;i++)if(t<k[i][0]){const u=E((t-k[i-1][0])/(k[i][0]-k[i-1][0]));return k[i].slice(1).map((v,j)=>k[i-1][j+1]+(v-k[i-1][j+1])*u)}return k.at(-1).slice(1)};
+const io=(t,a,b,f=.6,g=.6)=>cl(O((t-a)/f)*(1-E((t-b+g)/g)));
+let s=7;const rnd=()=>((s=(s*1664525+1013904223)>>>0)/4294967296);
+const N=6000,mk=f=>{const a=new Float32Array(N*3);for(let i=0;i<N;i++)a.set(f(i,i/N),i*3);return a};
+const sph=(r)=>{const u=rnd()*6.283,v=Math.acos(2*rnd()-1);return[Math.sin(v)*Math.cos(u)*r,Math.cos(v)*r,Math.sin(v)*Math.sin(u)*r]};
+const NODES=[[-3.35,.75,.4],[-1.95,-.85,.9],[1.95,-.85,.9],[3.35,.75,.4],[0,1.75,-.6]];/* reader, monitor, scenario, planner, explainer */
+const HUBS=[[-3.1,1.0,0],[0,2.1,-.8],[3.0,1.0,0],[-2.1,-.75,.4],[2.1,-.75,.4]];
+const GA=Math.PI*(3-Math.sqrt(5));
+const F={cloud:mk(()=>{const p=sph(2.2+Math.pow(rnd(),.7)*6);return[p[0]*1.5,p[1]*.65,p[2]-1]}),
+ far:mk(()=>{const p=sph(5+rnd()*7);return[p[0]*1.6,p[1]*.8,p[2]-3]}),
+ ring:mk((i,u)=>{const a=u*6.2832*7,b=rnd()<.8?.1:.55,R=2.35+(rnd()-.5)*b;return[Math.cos(a)*R,(rnd()-.5)*b*.7,Math.sin(a)*R]}),
+ hubs:mk(i=>{if(i%5===4){return sph(4+rnd()*4)}const h=HUBS[((i/5)|0)%5],p=sph(.95*(.75+rnd()*.35));return[h[0]+p[0]*1.45,h[1]+p[1]*.62,h[2]+p[2]]}),
+ net:mk(i=>{const k=i%8;if(k===7)return sph(4.5+rnd()*5);if(k===6||k===5){const p=sph(.72);return p}const h=NODES[k],q=i%16<8?sph(.3):(()=>{const a=rnd()*6.283,r=.47+rnd()*.03;return[Math.cos(a)*r,Math.sin(a)*r*.32*(k%2?1:-1)+Math.sin(a)*.12,Math.sin(a)*r]})();return[h[0]+q[0],h[1]+q[1],h[2]+q[2]]}),
+ grid:mk(i=>{const x=i%30,y=((i/30)|0)%10,z=(i/300)|0;return[(x-14.5)*.19,(y-4.5)*.25,(z-9.5)*.19]}),
+ globe:mk(i=>{const y=1-i/(N-1)*2,r=Math.sqrt(1-y*y),a=i*GA;return[Math.cos(a)*r*2.1,y*2.1,Math.sin(a)*r*2.1]})};
+const W=[.957,.949,.937],G=[.498,.831,.659],A=[.906,.718,.396],Bl=[.616,.718,1];
+const pal=(i)=>{const r=Math.abs(Math.sin(i*12.9898)*43758.5453)%1;return r<.12?G:r<.19?A:W};
+const C={mix:mk(i=>pal(i)),net:mk(i=>{const k=i%8;return k>=5&&k<7?W:k===7?[.4,.4,.4]:[G,A,G,A,W][k]}),grid:mk(i=>{const r=Math.abs(Math.sin(i*78.233)*4375.85)%1;return r<.5?G:[.55,.62,.58]}),
+ globe:mk(i=>{const u=i/N;return u<1054/1483?[.81,.79,.77]:u<1332/1483?A:u<1461/1483?Bl:G})};
+const geo=new T.BufferGeometry(),att=(n)=>geo.setAttribute(n,new T.BufferAttribute(new Float32Array(N*3),3));['position','p1','c0','c1'].forEach(att);
+geo.setAttribute('sd',new T.BufferAttribute(new Float32Array(N).map(()=>rnd()),1));
+const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending,uniforms:{k:{value:0},t:{value:0},al:{value:1},foc:{value:7},wob:{value:.05},sz:{value:1}},
+ vertexShader:`attribute vec3 p1,c0,c1;attribute float sd;uniform float k,t,foc,wob,sz;varying vec3 vc;varying float va;
+ float ez(float x){x=clamp(x,0.,1.);return x<.5?4.*x*x*x:1.-pow(-2.*x+2.,3.)/2.;}
+ void main(){float m=ez((k*1.45-sd*.45));vec3 p=mix(position,p1,m);float arc=sin(m*3.14159);
+ p+=arc*.55*vec3(sin(sd*40.),cos(sd*57.),sin(sd*91.));p+=wob*vec3(sin(t*.5+sd*60.),cos(t*.43+sd*80.),sin(t*.37+sd*33.));
+ vec4 v=modelViewMatrix*vec4(p,1.);float d=-v.z,b=abs(d-foc)/foc;gl_Position=projectionMatrix*v;float base=(sd*17.-floor(sd*17.))*1.6+1.5;if(sd>.985)base*=2.2;
+ float s=sz*base*(24./d);gl_PointSize=min(s*(1.+b*2.6),70.);va=clamp(1./(1.+b*b*9.),.05,1.)*(.75+.25*sin(t*1.3+sd*99.))*smoothstep(.2,1.2,d);vc=mix(c0,c1,m);}`,
+ fragmentShader:`uniform float al;varying vec3 vc;varying float va;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=exp(-r*r*9.)+.22*pow(1.-r,2.);gl_FragColor=vec4(vc*a*va*al,1.);}`});
+const pts=new T.Points(geo,mat);pts.frustumCulled=false;grp.add(pts);
+/* lines + pulses */
+const LM=600,lg=new T.BufferGeometry();lg.setAttribute('position',new T.BufferAttribute(new Float32Array(LM*6),3));lg.setAttribute('color',new T.BufferAttribute(new Float32Array(LM*6),3));
+const ln=new T.LineSegments(lg,new T.LineBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthTest:false}));ln.frustumCulled=false;grp.add(ln);
+const PM=90,pg=new T.BufferGeometry();['position','p1','c0','c1'].forEach(n=>pg.setAttribute(n,new T.BufferAttribute(new Float32Array(PM*3),3)));pg.setAttribute('sd',new T.BufferAttribute(new Float32Array(PM).fill(.99),1));
+const pm=mat.clone();pm.uniforms.wob.value=0;const pp=new T.Points(pg,pm);pp.frustumCulled=false;grp.add(pp);
+let li=0,pi=0;const seg=(a,b,c,k)=>{if(li>=LM||k<=0)return;const o=li*6;lg.attributes.position.array.set([...a,...b],o);lg.attributes.color.array.set([c[0]*k,c[1]*k,c[2]*k,c[0]*k,c[1]*k,c[2]*k],o);li++};
+const pul=(p,c,k)=>{if(pi>=PM)return;pg.attributes.position.array.set(p,pi*3);pg.attributes.c0.array.set(c.map(v=>v*k),pi*3);pi++};
+const lerp=(a,b,u)=>a.map((v,i)=>v+(b[i]-v)*u);
+const bez=(a,b,h,u)=>{const m=[(a[0]+b[0])/2+h[0],(a[1]+b[1])/2+h[1],(a[2]+b[2])/2+h[2]],p=lerp(a,m,u),q=lerp(m,b,u);return lerp(p,q,u)};
+const curve=(a,b,h,c,k,g=1)=>{const n=22;for(let i=0;i<n*g;i++)seg(bez(a,b,h,i/n),bez(a,b,h,Math.min((i+1)/n,g)),c,k)};
+/* formation schedule: start,duration,from,to,colourFrom,colourTo */
+const M=[[0,3,'far','cloud','mix','mix'],[8.4,4.2,'cloud','ring','mix','mix'],[22.2,3.4,'ring','hubs','mix','mix'],[35.8,3.6,'hubs','net','mix','net'],[54.4,3.2,'net','grid','net','grid'],[68.6,3.2,'grid','far','grid','mix'],[101.2,3,'far','globe','mix','globe'],[108.8,3.2,'globe','ring','globe','mix']];
+let cur=-1;const CAM=[[0,0,.1,11],[8,0,.1,7.6],[12.5,0,0,7.2],[17,0,0,6.3],[19.5,0,0,6.1],[23.5,0,.1,9],[35,0,0,7.3],[39,0,.15,8.2],[50,0,.1,7.3],[54.6,0,.1,8],[57.5,-2.15,.3,8.3],[63.8,-2.05,.2,8],[65.6,0,0,6.6],[69.5,0,0,6],[73,0,0,9],[101,0,0,9],[105,0,0,7.4],[109.5,0,0,8],[113,0,0,7.9],[120,0,0,7.6]];
+const YAW=t=>t<34?Math.sin(t*.22)*.13*(1-E((t-31)/3)):t<56?Math.sin((t-38)*.32)*.16*E((t-37)/3):t<72?(Math.sin((56-38)*.32)*.16)*(1-E((t-56)/3))+E((t-55)/4)*-.52+(t-55)*.012:(t-72)*.05;
+const TILT=[[0,.06],[9,.06],[13.5,1.02],[17,.62],[22,.5],[26,0],[36,0],[38,.1],[54,.1],[58,.32],[68,.3],[72,0],[101,.1],[105,.35],[109,.35],[113,1.12],[120,1.2]];
+/* DOM */
+const ui=document.getElementById('ui'),top_=document.getElementById('top');const add=(cls,html,st='',p=ui,id)=>{const e=document.createElement('div');e.className=cls;e.innerHTML=html;e.style.cssText=st;if(id)e.id=id;p.append(e);return e};
+const v3=new T.Vector3();const proj=p=>{v3.set(...p).applyMatrix4(grp.matrixWorld);const d=v3.distanceTo(cam.position);v3.project(cam);return[(v3.x*.5+.5)*1920,(.5-v3.y*.5)*1080,d]};
+const place=(e,p,o,s=1,bl=0,dy=0)=>{e.style.opacity=o;if(o<.003)return;const q=proj(p);e.style.transform=`translate(${q[0]}px,${q[1]+dy}px) translate(-50%,-50%) scale(${s*7/q[2]})`;e.style.filter=bl>.2?`blur(${bl}px)`:''};
+const num=(b,l,c='')=>add('abs num',`<b class="${c}">${b}</b><span class=lab>${l}</span>`);
+const H=[[num('₹35,00,000','Loan amount'),[-2.5,1.0,.6],1.2],[num('8.45%','Interest rate','a'),[2.2,1.25,-.3],2.0],[num('₹31,361.24','Monthly EMI'),[-2.0,-.75,.2],2.8],[num('171 months','Remaining tenure','g'),[2.3,-.6,.9],3.6]];
+const P3=[[num('5.50% → 6.00%','Interest rates change','a'),0],[num('₹31,361.24','EMI or tenure?'),1],[num('8.35%','A refinancing offer','g'),2],[num('₹3,00,000','Prepay or invest?'),3],[num('10.40% · 20.45%','Several loans','a'),4]];
+const ND=[['Document Reader','Reads the loan letter and quotes its evidence'],['Refinance Monitor','Checks whether switching really pays'],['Scenario Agent','Prices the what-ifs'],['Planner','Puts forward one plan'],['Explainer','Says why, in plain words']].map(([a,b],i)=>add('abs node',`<b>${a}</b><span>${b}</span>`));
+const core=add('abs node pf','<b style="font-size:46px;padding:26px 0;background:radial-gradient(ellipse closest-side,rgba(0,0,0,.92) 35%,transparent)">Loan<i>Pilot</i></b>');
+const words=(txt,y,sz,p=top_)=>{const e=add('abs line',txt.split(' ').map(w=>`<i>${w}</i>`).join(' '),`top:${y}px;font-size:${sz}px`,p);return e};
+const showW=(e,t,a,b,st=.13)=>{const o=1-E((t-b+.6)/.6);e.style.opacity=t<a||t>b?0:o;[...e.querySelectorAll('i')].forEach((w,i)=>{const u=O((t-a-i*st)/.8);w.style.opacity=u;w.style.transform=`translateY(${(1-u)*22}px)`;w.style.filter=u<.98?`blur(${(1-u)*7}px)`:''})};
+const L1=words('Your loans. Your decisions. Your future.',868,64),L3=words('Financial complexity deserves intelligent planning.',885,60),L4=words('Five specialised agents. One coordinated intelligence.',972,54),L5=words('The AI reasons. Code enforces.',455,118),L6=words('Analyse. Compare. Understand.',705,92),L7=words('Humans decide.',450,140);
+const K2=['Understanding your loan','Tracking changes','Knowing when to refinance'].map((x,i)=>add('abs line pf',x,`top:505px;font-size:56px`));
+const word=add('abs word','Loan<i>Pilot</i>','top:440px',top_),sub=add('abs line','Intelligent loan planning. Powered by agentic AI.','top:622px;font:300 32px/1.3 IN,sans-serif;color:#d8d3cd',top_);
+const cta=add('abs','Explore LoanPilot','left:960px;top:738px;font:500 25px IN;color:#06130c;background:#7fd4a8;border-radius:40px;padding:17px 38px',top_),url=add('abs line','ispfinanceagents-site.vercel.app','top:832px;font:400 28px IN;color:#f4f2ef;letter-spacing:.02em',top_),leg=add('abs line','An educational project. All borrowers, loans and lenders shown are synthetic. Not financial advice.','top:1034px;font:300 19px IN;color:#a19c97',top_);
+const syn=add('abs','Figures from the product’s synthetic demo data','right:60px;top:1030px;font-size:17px;color:#8c8783',top_);
+const EQ=add('abs','','left:130px;top:130px;width:960px;white-space:normal');
+EQ.innerHTML=`<div class=lab style="color:#7fd4a8">The calculation engine · tested code</div><div id=q1 style="font:300 40px/1.5 IN,sans-serif;font-style:italic;margin-top:26px">EMI = P · r · (1 + r)<sup style="font-size:.6em">n</sup> ÷ ((1 + r)<sup style="font-size:.6em">n</sup> − 1)</div><div id=q2 style="font-size:27px;color:#cfcac4;margin-top:10px">₹35,00,000 at 6.95% for 180 months</div><div id=q3 class=pf style="font-size:76px;margin-top:10px;font-family:PF,Inter,serif"></div><div id=q4 style="font-size:31px;margin-top:26px;color:#e6e2dd;line-height:1.55">₹7,91,344.70 &nbsp;saved<br>− ₹49,700.00 &nbsp;switching costs<br>= <span class=g style="font-weight:500">₹7,41,644.70</span> &nbsp;really saved</div>`;
+const RW=['Letter details quoted from the letter','RBI rules checked in code','Every figure matched to the engine','A mismatch is rejected, never shown'].map((x,i)=>add('abs row',`<u>✓</u>${x}`,`left:130px;top:${716+i*62}px`));
+const win=add('','<div class=in><img><div class=hl></div></div>','',ui,'win'),wi=win.querySelector('.in'),im=win.querySelector('img'),hl=win.querySelector('.hl');
+const cap=add('abs','','',top_,'cap'),tag=add('abs','<em>Real product, recorded</em><br>Synthetic demo data','',top_,'tag');
+const mini=[['ref1',100,0,0],['scen4',150,0,0],['loan5',80,0,0]].map((m,i)=>{const e=add('mini','<img>',`left:${100+i*580}px`);e.img=e.querySelector('img');e.src=`raw/${m[0]}/${String(m[1]).padStart(4,'0')}.jpg`;return e});
+const Z=[1.65,60,205],z0=[1,0,0];
+/* clip: start,end,dir,frames,clipOffset, zoom keys [t(local),zoom,cx,cy], highlights [a,b,x,y,w,h], caption, sub, fadeIn */
+const CL=[
+ {a:19.5,b:23.2,d:'home',n:180,z:[[0,1,640,360],[3.7,1.03,640,360]],nocap:1,fi:1.1,fo:.7},
+ {a:49.6,b:55.2,d:'trace5',n:150,z:[[0,1.3,492,370],[5,1.45,441,400]],c:'A real case, step by step',s:'Each agent calls the engine’s tools and passes the case on. The trace shows it all.',fi:.8,fo:.8},
+ {a:70,b:75.6,d:'ref1',n:162,z:[[0,1.35,474,330],[1.1,1.4,457,330],[2,1.85,346,330],[2.9,1.85,346,335],[3.4,1.85,925,320],[4.1,1.85,925,320],[4.9,1.04,640,360]],h:[[1.95,3.05,64,440,560,32],[3.35,4.15,640,376,562,34]],c:'Refinancing: does switching really pay?',s:'Fees, charges and GST are counted first. Here, break-even comes in month 15.',fi:.7,fo:.001},
+ {a:75.6,b:77.4,d:'ref2',n:78,z:[[0,1.3,492,360],[1.7,1.55,413,390]],h:[[.5,1.6,60,465,420,32]],c:'And sometimes the answer is: stay',s:'With only 11 months left, it says so.',fi:.3,fo:.001},
+ {a:77.4,b:82.9,d:'scen4',n:198,z:[[0,1.12,571,360],[1.1,1.12,571,360],[2.3,1.32,485,290],[3.5,1.32,485,290],[4.3,1.08,640,360]],h:[[2.3,3.5,58,164,850,32]],c:'A bonus: prepay, or invest?',s:'The 7% return is the person’s own assumption, not a promise. Both outcomes, side by side.',fi:.3,fo:.001},
+ {a:82.9,b:85.6,d:'loan5',n:108,z:[[0,1.2,533,300],[.8,1.5,427,300],[1.4,1.5,427,300],[2.1,1.5,853,300]],h:[],c:'A rate rise, and what it does to a loan',s:'The next reset takes this loan from 8.45% to 8.95%.',fi:.3,fo:.001},
+ {a:85.6,b:89.1,d:'scen5',n:126,z:[[0,1.1,582,380],[1.1,1.3,492,420],[3.5,1.33,481,430]],h:[[1.2,2.2,66,414,900,46],[2.2,3.4,66,476,900,52]],c:'Keep the EMI: 171 months. Raise it: 119.',s:'Every option is priced by the engine, so the trade-off is clear.',fi:.3,fo:.5},
+ {a:92,b:97.6,d:'exp1',n:180,z:[[0,1.2,533,360],[1.3,1.5,427,440],[2.9,1.5,427,440],[4.1,1.04,640,360]],h:[],c:'Transparent reasoning',s:'Every figure is marked as the engine’s, with the assumptions and the checks shown.',fi:.7,fo:.001},
+ {a:97.6,b:102.4,d:'app1',n:186,o:.9,z:[[0,1.15,556,360],[1.3,1.35,474,470],[2.8,1.35,474,500],[3.8,1.3,492,540]],h:[],c:'Human control',s:'Approve, change or reject. LoanPilot cannot move money or switch a loan.',fi:.3,fo:.7},
+ {a:106.6,b:110.3,d:'home',n:180,o:1.5,z:[[0,1,640,360],[3.7,1.03,640,360]],nocap:1,fi:1,fo:.9}];
+const cache=new Map();const RM={ref1:[[0,0],[1.2,1.5],[2.1,2.4],[4.0,3.8],[4.9,4.7],[5.6,5.35]]};const lin=(t,k)=>{for(let i=1;i<k.length;i++)if(t<=k[i][0])return k[i-1][1]+(t-k[i-1][0])/(k[i][0]-k[i-1][0])*(k[i][1]-k[i-1][1]);return k.at(-1)[1]};const load=(img,src)=>{if(img.dataset.s===src)return;img.dataset.s=src;img.src=src;return img.decode()};
+window.seek=async t=>{const job=[];let m=0;for(let i=0;i<M.length;i++)if(t>=M[i][0])m=i;const q=M[m];
+ if(m!==cur){cur=m;for(const[n,a]of[['position',F[q[2]]],['p1',F[q[3]]],['c0',C[q[4]]],['c1',C[q[5]]]]){geo.attributes[n].array.set(a);geo.attributes[n].needsUpdate=true}}
+ const c=kf(t,CAM);cam.position.set(...c);cam.lookAt(c[0],c[1]*.6,0);grp.rotation.set(kf(t,TILT)[0],YAW(t),0,'XYZ');
+ const U=mat.uniforms;U.k.value=(t-q[0])/q[1];U.t.value=t;U.foc.value=c[2]*(t<8?.95:1);U.wob.value=t>55.5&&t<69?.004:.05;U.sz.value=t>111?1.1:1;
+ const dim=Math.max(...[[19.5,23.2],[49.6,55.2],[70,89.1],[92,102.4],[106.6,110.3]].map(x=>io(t,x[0],x[1],.9,.7)));
+ U.al.value=(t<9.5?1.3:t>24&&t<36?.62:t>55.5&&t<69?1.5:1.1)*O(t/3)*(1-.72*dim)*(1-.6*io(t,64.9,69.8,.7,.8))*(1-.55*io(t,89,92.2,.6,.6))*(1-.5*io(t,102.2,105.4,.6,.6));grp.updateMatrixWorld();cam.updateMatrixWorld();
+ li=pi=0;lg.attributes.position.array.fill(0);pg.attributes.c0.array.fill(0);
+ /* S1 */
+ {const g=1-E((t-8.2)/1.6);H.forEach(([e,p,a],i)=>{const f=[p[0]+Math.sin(t*.5+i*2)*.12,p[1]+Math.cos(t*.45+i)*.09,p[2]+t*.05];place(e,lerp([0,0,0],f,.25+.75*g),O((t-a)/1.6)*g,1.12,(1-O((t-a)/1.6))*14+(1-g)*8)});
+  const P=H.map(([e,p],i)=>[p[0]+Math.sin(t*.5+i*2)*.12,p[1]+Math.cos(t*.45+i)*.09-.5,p[2]+t*.05]);if(t<10)[[0,1],[1,3],[3,2],[2,0],[0,3],[1,2]].forEach(([a,b],i)=>{const k=E((t-4.6-i*.3)/1.3);if(k>0){seg(P[a],lerp(P[a],P[b],k),i%2?W:G,.34*g);pul(lerp(P[a],P[b],(t*.45+i*.2)%1*k),W,.7*g*k)}})}
+ showW(L1,t,5.6,9.7);
+ /* S2 */
+ K2.forEach((e,i)=>{const a=[10.9,13.0,14.6][i],b=[13.0,14.6,16.7][i];const o=io(t,a,b,.6,.45);e.style.opacity=o*.96;e.style.filter=`blur(${(1-o)*8}px)`});
+ const w2=io(t,17.4,20.1,1,.7),w8=O((t-111.2)/1.4),wo=Math.max(w2,w8);word.style.opacity=wo;word.style.filter=wo<.98?`blur(${(1-wo)*12}px)`:'';word.style.transform=`translateY(${t>100?-60:25}px) scale(${1+(t>100?(t-111)*.003:(t-17.4)*.012)})`;
+ sub.style.opacity=Math.max(io(t,18.1,20.1,.8,.7),O((t-112.3)/1.2));sub.style.fontSize=t>100?'27px':'32px';sub.style.transform=`translateY(${t>100?-50:32}px)`;
+ cta.style.opacity=O((t-114.6)/1);cta.style.transform=`translate(-50%,${(1-O((t-114.6)/1))*18-50}px)`;url.style.opacity=O((t-115.3)/1);url.style.transform='translateY(-42px)';leg.style.opacity=.95*O((t-116)/1);
+ /* S3 */
+ if(t>22&&t<39){const on=[24.0,25.6,29.4,27.6,31.0],bpos=(i)=>{const h=HUBS[i];return[h[0]+Math.sin(t*.6+i*1.7)*.14,h[1]+Math.cos(t*.5+i*2.1)*.1,h[2]]};const yaw=grp.rotation.y;
+  const un=p=>p;
+  P3.forEach(([e,i])=>{const f=O((t-on[i])/1.1),o=f*(1-E((t-35.6)/1));place(e,un(bpos(i)),o,.82,(1-f)*12)});
+  for(let a=0;a<5;a++)for(let b=a+1;b<5;b++){const k=E((t-Math.max(on[a],on[b])-.3)/1.2)*(1-E((t-35.4)/1));if(k>0){const h=[Math.sin(a*3+b+t*.5)*.7,Math.cos(b*2+a+t*.4)*.6,Math.sin(a+b*5)*.8],pa=un(bpos(a)),pb=un(bpos(b));curve(pa,pb,un(h),(a+b)%2?A:W,.17*k,1);pul(bez(pa,pb,un(h),(t*.3+a*.23+b*.11)%1),(a+b)%2?A:W,.6*k)}}}
+ else P3.forEach(([e])=>e.style.opacity=0);
+ showW(L3,t,32.9,36.7,.16);
+ /* S4 */
+ if(t>36&&t<58){const on=[39.6,41.1,42.6,44.1,45.6],out=1-E((t-54.2)/1.4),dm=1-.8*io(t,49.6,55.2,.8,.8);
+  NODES.forEach((n,i)=>{const f=O((t-on[i])/1);place(ND[i],n,f*out*(1-io(t,49.4,56,.7,.5)),1,(1-f)*8,i===4?-128:122);const k=E((t-on[i]+.5)/1.1);curve([0,0,0],n,[0,.15,0],[G,A,G,A,W][i],.42*k*out*dm,k);
+   if(k>=1){pul(bez([0,0,0],n,[0,.15,0],(t*.55+i*.21)%1),W,out*dm);pul(bez(n,[0,0,0],[0,.15,0],(t*.4+i*.37)%1),[G,A,G,A,W][i],out*dm)}});
+  const q=E((t-46.2)/1.4)*out*dm;[[1,2],[2,3],[3,4]].forEach(([a,b],i)=>{curve(NODES[a],NODES[b],[0,i===1?-.35:.25,.7],G,.6*q,E((t-46.2-i*.45)/.9));for(let j=0;j<3;j++)if(t>47.6)pul(bez(NODES[a],NODES[b],[0,i===1?-.35:.25,.7],(t*.5+j/3)%1),G,q)});
+  place(core,[0,0,0],O((t-38.3)/1)*(1-io(t,49.4,56,.7,.5))*(1-E((t-54)/1)),1,0,0)}else{ND.forEach(e=>e.style.opacity=0);core.style.opacity=0}
+ showW(L4,t,45.4,49.9,.12);
+ /* S5 */
+ {const o=io(t,56,65.2,.9,.6);EQ.style.opacity=o;const $=i=>document.getElementById(i),f=(a,d=.8)=>O((t-a)/d);
+  $('q1').style.opacity=f(56.4);$('q2').style.opacity=f(57.4);$('q3').style.opacity=f(57.9);const u=O((t-57.9)/1.5),v=(31361.24*u).toFixed(2).split('.');$('q3').textContent='₹'+v[0].replace(/(\d)(?=(\d{3})$)/,'$1,')+'.'+v[1];$('q4').style.opacity=f(59.6);
+  RW.forEach((e,i)=>{const k=O((t-60.6-i*.75)/.6);e.style.opacity=k*o;e.style.transform=`translateX(${(1-k)*-26}px)`});
+  if(t>55&&t<70){const k=E((t-57)/1.5)*(1-E((t-68)/1.2))*(1-.6*io(t,64.9,69.8,.7,.8)),x=((t-57)*.9)%5.6-2.8,hx=2.9,yy=1.27,zz=1.95;/* a verifying plane sweeps the lattice */
+   [[-yy,-zz,yy,-zz],[yy,-zz,yy,zz],[yy,zz,-yy,zz],[-yy,zz,-yy,-zz]].forEach(([a,b,c,d])=>seg([x,a,b],[x,c,d],G,.9*k));
+   for(const y of[-yy,yy])for(const z of[-zz,zz])seg([-hx,y,z],[hx,y,z],G,.25*k);for(const X of[-hx,hx]){for(const z of[-zz,zz])seg([X,-yy,z],[X,yy,z],G,.25*k);for(const y of[-yy,yy])seg([X,y,-zz],[X,y,zz],G,.25*k)}}}
+ showW(L5,t,65.2,69.9,.2);
+ /* windows */
+ let act=null;for(const x of CL)if(t>=x.a&&t<x.b)act=x;
+ if(act){const x=act,l=t-x.a,f=O(l/x.fi),g=E((t-x.b+x.fo)/x.fo),o=f*(1-g);const fr=Math.min(x.n-1,Math.max(0,Math.round((RM[x.d]?lin(l,RM[x.d]):l+(x.o||0))*30)));job.push(load(im,`raw/${x.d}/${String(fr).padStart(4,'0')}.jpg`));
+  const[z,cx,cy]=kf(l,x.z),S=1.1875*z;const tx=cl(760-cx*S,1520-1280*S,0),ty=cl(427-cy*S,855-720*S,0);wi.style.transform=`translate(${tx}px,${ty}px) scale(${S})`;
+  const big=x.fi>=.6,y=big?(1-f)*150:(1-f)*0;win.style.opacity=big||g>0?o:(.82+.18*f)*(1-g);win.style.top=(x.nocap?112:52)+'px';win.style.transform=`perspective(2200px) translateY(${y}px) rotateX(${big?(1-f)*18:0}deg) rotateY(${Math.sin(l*.5+x.a)*1.6}deg) scale(${(big?.9+.1*f:.985+.015*f)-g*.03})`;
+  hl.style.opacity=0;for(const h of x.h||[])if(l>=h[0]&&l<h[1]&&!0){const k=io(l,h[0],h[1],.4,.3);if(h===x.h.filter(j=>l>=j[0]&&l<j[1]).at(-1)){hl.style.opacity=k;hl.style.left=h[2]+'px';hl.style.top=h[3]+'px';hl.style.width=h[4]+'px';hl.style.height=h[5]+'px'}}
+  if(!x.nocap){const key=x.c;if(cap.dataset.k!==key){cap.dataset.k=key;cap.innerHTML=`<b>${x.c}</b><span>${x.s}</span>`}const k=O((l-.15)/.6)*(1-g);cap.style.opacity=k;cap.style.transform=`translateY(${(1-O((l-.15)/.6))*16}px)`;tag.style.opacity=(x.fi>=.6?k:1-g)}else{cap.style.opacity=tag.style.opacity=0}}
+ else{win.style.opacity=cap.style.opacity=tag.style.opacity=0}
+ mini.forEach((e,i)=>{const o=io(t,89.1+i*.12,92.3,.7,.5);e.style.opacity=o;if(o>0){job.push(load(e.img,e.src));e.img.style.transform='scale(.4375)';e.style.transform=`perspective(1600px) rotateY(${(1-i)*20}deg) translateZ(${i===1?-10:30}px) translateY(${(1-O((t-89.1-i*.12)/.8))*60}px)`}});
+ showW(L6,t,89.5,92.3,.3);showW(L7,t,102.5,105.6,.3);
+ syn.style.opacity=.9*Math.max(io(t,3.4,9,1,.6),io(t,25,36.2,1,.6),io(t,57.5,64.9,1,.6));
+ lg.setDrawRange(0,li*2);lg.attributes.position.needsUpdate=lg.attributes.color.needsUpdate=true;pg.setDrawRange(0,pi);pg.attributes.position.needsUpdate=pg.attributes.c0.needsUpdate=true;pm.uniforms.t.value=0;pm.uniforms.foc.value=c[2];pm.uniforms.k.value=-1;pm.uniforms.al.value=1.5;
+ document.getElementById('black').style.opacity=Math.max(1-E(t/1.2),E((t-119)/.9));
+ await Promise.all(job);R.render(sc,cam);};
+await document.fonts.ready;await Promise.all(['400 20px PF','italic 400 20px PF','300 20px IN','400 20px IN','500 20px IN'].map(f=>document.fonts.load(f)));await seek(0);window.ready=1;
+</script>
