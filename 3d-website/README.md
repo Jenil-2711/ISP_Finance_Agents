@@ -120,11 +120,12 @@ The site's **Continue with Google** button works once Google is switched on in S
 
 The client secret is typed only in Supabase, never in this repository or in chat.
 
-## The sphere: whose cards float (D-070)
+## Your own page, and the demo (D-070, D-085)
 
-- **Signed in, with cases or a confirmed letter of your own:** your cards float first (green), and each opens your case. The backend remembers who started each case and confirmed each letter, by the login's account id only, after Supabase has checked the login (`host_api.py`); `/api/me` answers with that person's own items and nobody else's.
-- **Signed in, nothing of your own yet:** a general sphere of what LoanPilot can do, each card opening that part of the site.
-- **Demo mode** (no live AI, or the preview without login): the demo screens, as before.
+- **Signed in:** your own loans, letters and cases, and nothing else. A new account is empty until you upload a loan letter, confirm it and add the loan. The backend knows whose is whose by the login's account id only, after Supabase has checked the login (`host_api.py`), and shows your loans and cases to nobody else.
+- **The demo** (**See the demo**, or **Demo tour**; no login needed): the demo borrowers, their cases and the sample letters. **Exit demo** goes back to your own page, or to the login page. Starting a case or reading a letter still needs a sign-in.
+- **A laptop with no accounts** (`serve_site.py`) and the preview without login always show the demo.
+- Checked by `tests/run_own_account.sh` (49 checks).
 
 ## LoanPilot Help (D-073)
 

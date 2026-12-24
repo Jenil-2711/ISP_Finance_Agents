@@ -29,7 +29,7 @@
       const c = d.case, nav = L.caseNav(c, d.extra);
       return `<div class="casehead">
         <div class="casetitle"><div><div class="muted small">Case ${esc(c.case_id)} · ${esc(F.words(c.event_type))}</div><h1>${esc(L.eventLabel(c))}</h1></div><div>${badge(c.state)}</div></div>
-        <p class="casechips"><a class="chip" href="#/portfolio/${esc(c.borrower_id)}">Borrower ${esc(c.borrower_id)}</a>${c.loan_id ? `<a class="chip" href="#/loan/${esc(c.loan_id)}">Loan ${esc(c.loan_id)}</a><a class="chip" href="#/rules/${esc(c.loan_id)}">Rules for ${esc(c.loan_id)}</a>` : ''}
+        <p class="casechips"><a class="chip" href="#/portfolio/${esc(c.borrower_id)}">${esc(Shell.label(c.borrower_id))}</a>${c.loan_id ? `<a class="chip" href="#/loan/${esc(c.loan_id)}">Loan ${esc(c.loan_id)}</a><a class="chip" href="#/rules/${esc(c.loan_id)}">Rules for ${esc(c.loan_id)}</a>` : ''}
           ${aiChip(d)}</p>
         <nav class="subnav" aria-label="This case">${nav.map((i) => /* every page of a case opens; one this case does not use says so on the page */
           `<a href="${esc(i.href)}" class="${i.key === active ? 'on' : ''}"${i.key === active ? ' aria-current="page"' : ''}${i.enabled ? '' : ` title="${esc(i.why)}"`}>${esc(i.label)}</a>`).join('')}</nav></div>`;
@@ -207,7 +207,7 @@
       function openStream() {
         stop();
         retryNote = false;
-        es = window.API.stream(id, lastSeq);
+        es = window.API.stream(id, lastSeq, d.stream_key);
         const take = (e) => {
           if (!alive()) { stop(); return; }
           let data; try { data = JSON.parse(e.data); } catch (x) { return; }
@@ -222,7 +222,20 @@
           if (!alive()) return;
           try { d = await loadCase(id); if (!alive()) return; drawAll(); watchPaused(); } catch (x) { if (alive()) env.failure(x, () => trace(id)); }
         });
-        es.onerror = () => { if (alive() && es) { retryNote = true; paint(); } };  /* the browser reconnects by itself and resumes where it stopped */
+        es.onerror = () => {  /* the browser reconnects by itself and resumes where it stopped */
+          if (!alive() || !es) return;
+          retryNote = true; paint();
+          if (es.readyState === 2) again();  /* it gave up, because the server answered with an error (while restarting, say): read the case again, then its trace */
+        };
+      }
+
+      function again() {
+        stop();
+        clearTimeout(poll);
+        poll = setTimeout(async () => {
+          if (!alive()) return;
+          try { d = await loadCase(id); if (!alive()) return; drawAll(); openStream(); } catch (x) { if (!alive()) return; if (x.offline || x.status >= 500) again(); else env.failure(x, () => trace(id)); }
+        }, 3000);
       }
 
       /* a paused case: look again every minute, and when it has continued, show the live trace from where it was */

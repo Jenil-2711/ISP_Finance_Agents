@@ -29,9 +29,11 @@
 
   async function send(path, init) {
     /* a request that changes something carries the person's login, which the hosted backend checks (reading needs none, so no extra round trip) */
-    if (init && init.method === 'POST' && root.Auth && root.Auth.accessToken) {
+    /* outside the demo every page is the person's own, which the backend shows to nobody else, so reading carries the login too */
+    const post = !!(init && init.method === 'POST'), own = !post && root.Shell && root.Auth && root.Auth.user && !root.Shell.inDemo();
+    if ((post || own) && root.Auth && root.Auth.accessToken) {
       const token = await root.Auth.accessToken();
-      if (token) init = Object.assign({}, init, { headers: Object.assign({}, init.headers || {}, { Authorization: `Bearer ${token}` }) });
+      if (token) init = Object.assign({}, init, { headers: Object.assign({}, (init || {}).headers, { Authorization: `Bearer ${token}` }) });
     }
     let res;
     try { res = await fetch(url(path), init); } catch (e) {
@@ -94,7 +96,7 @@
     giveFee: (body) => api('/api/facts/conversion-fee', body),
     giveReturn: (body) => api('/api/facts/investment-return', body),
     /* the live trace (server-sent events); the browser reconnects by itself and sends Last-Event-ID */
-    stream: (id, after) => new EventSource(url(`/api/cases/${encodeURIComponent(id)}/stream?after=${after}`)),
+    stream: (id, after, key) => new EventSource(url(`/api/cases/${encodeURIComponent(id)}/stream?after=${after}`) + (key ? '&key=' + encodeURIComponent(key) : '')),
 
     // ---------------------------------------------------------------- the news search engine
     newsStatus: () => api('/api/news/status'),
@@ -111,7 +113,8 @@
     edit: (session, key, value, reason) => api(`/api/${encodeURIComponent(session)}/edit`, { key, value, reason: reason || '' }),
     check: (session, key) => api(`/api/${encodeURIComponent(session)}/check`, { key }),
     carryOn: (session) => post(`/api/${encodeURIComponent(session)}/carry-on`),
-    confirm: (session) => post(`/api/${encodeURIComponent(session)}/confirm`),
+    confirm: (session) => post(`/api/${encodeURIComponent(session)}/confirm?demo=${root.Shell.inDemo()}`),  /* a letter read in the demo is nobody's */
+    addLoan: (body) => api('/api/me/loans', body),
     cancel: (session) => post(`/api/${encodeURIComponent(session)}/cancel`),
   };
 

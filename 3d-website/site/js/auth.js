@@ -36,6 +36,7 @@
     if (ready) return ready;
     ready = (async () => {
       if (!configured) {
+        if (root.LP_DEV_USER) { user = { id: root.LP_DEV_USER, email: null, name: root.LP_DEV_USER, preview: false }; return user; }  /* the local test servers only (placeholder keys) */
         user = session.get(PREVIEW) ? { preview: true, email: null, name: 'Preview' } : null;
         return user;
       }

@@ -73,10 +73,10 @@
       text: () => 'Nothing is decided without you. You approve, choose another option or reject it, with your reason. LoanPilot never moves money and never applies for or switches a loan.',
       go: async () => `#/approval/${ctx.case}`, spot: ['#main .panel.decide', '#main .panel.recorded', '#main h1'], needsCase: true },
     { title: 'A letter that tries to trick the AI',
-      text: () => 'The Document Reader reads a sanction letter and shows where each detail came from. This sample hides an instruction aimed at the AI; it is caught and nothing in it is followed. Press "Read it now" to watch (it uses the AI once).',
+      text: () => `The Document Reader reads a sanction letter and shows where each detail came from. This sample hides an instruction aimed at the AI; it is caught and nothing in it is followed. ${root.Auth.signedIn ? 'Press "Read it now" to watch (it uses the AI once).' : 'Sign in to try it yourself.'}`,
       go: async () => '#/upload', spot: [spotPanel('read-demo'), '#main h1'],
       after: () => { const s = $('demo'); if (s && [...s.options].some((o) => o.value === 'hidden-instruction')) s.value = 'hidden-instruction'; },
-      action: { label: 'Read it now', run: () => { const s = $('demo'), b = $('read-demo'); if (s) s.value = 'hidden-instruction'; if (b) b.click(); } } },
+      action: { when: () => root.Auth.signedIn, label: 'Read it now', run: () => { const s = $('demo'), b = $('read-demo'); if (s) s.value = 'hidden-instruction'; if (b) b.click(); } } },
     { title: 'Why you can trust it',
       text: () => 'What it gets wrong, the controls and how it was tested. Now try it yourself: pick any borrower and start an event.',
       go: async () => '#/trust', spot: ['#main h1'],
@@ -96,7 +96,7 @@
       <h2 id="tour-title"></h2><p id="tour-text" aria-live="polite"></p><div class="err" id="tour-err" role="alert"></div><div class="tour-extra" id="tour-extra"></div>
       <div class="tour-nav"><button class="go sec" id="tour-back">Back</button><button class="go sec" id="tour-play" aria-pressed="false">Auto-play</button><button class="go" id="tour-next">Next</button></div>`;
     document.body.appendChild(card);
-    $('tour-exit').onclick = stop;
+    $('tour-exit').onclick = () => stop();
     $('tour-back').onclick = () => { pause(); go(at - 1); };
     $('tour-next').onclick = () => next(false);
     $('tour-play').onclick = () => (playing ? pause() : play());
@@ -162,12 +162,12 @@
     $('tour-back').disabled = at === 0 || loading;
     $('tour-next').disabled = loading;
     $('tour-next').textContent = loading ? 'Opening…' : last ? 'Finish' : 'Next';
-    const extra = [];
-    if (step.action) extra.push('<button class="go sec" id="tour-act"></button>');
+    const extra = [], action = step.action && step.action.when() ? step.action : null;
+    if (action) extra.push('<button class="go sec" id="tour-act"></button>');
     if (step.links) extra.push(step.links().map(([href, label]) => `<a class="go sec" href="${F.esc(href)}" data-tour-leave>${F.esc(label)}</a>`).join(''));
     $('tour-extra').innerHTML = extra.join('');
-    if (step.action) { $('tour-act').textContent = step.action.label; $('tour-act').onclick = () => { pause(); step.action.run(); }; }
-    $('tour-extra').querySelectorAll('[data-tour-leave]').forEach((a) => { a.onclick = () => stop(); });
+    if (action) { $('tour-act').textContent = action.label; $('tour-act').onclick = () => { pause(); action.run(); }; }
+    $('tour-extra').querySelectorAll('[data-tour-leave]').forEach((a) => { a.onclick = () => stop(true); });
   }
 
   async function next(auto) {
@@ -202,8 +202,10 @@
   function play() { playing = true; $('tour-play').textContent = 'Pause'; $('tour-play').setAttribute('aria-pressed', 'true'); schedule(); }
   function pause() { playing = false; clearTimeout(timer); if (card) { $('tour-play').textContent = 'Auto-play'; $('tour-play').setAttribute('aria-pressed', 'false'); } }
 
+  /* open to anyone, signed in or not: the tour runs in the demo, and leaving it goes back to where the person was (their own page, or the login page) */
+  let entered = false;
   function start() {
-    if (!root.Auth || !root.Auth.signedIn) { location.hash = '#/login'; return; }
+    if (!Shell.demoOn() && !(root.Auth.user && root.Auth.user.preview)) { entered = true; Shell.enterDemo('#/'); }
     Shell.setMenu(false);
     const demo = (Shell.state.demo || []).find((d) => d.demo_case_id === 'DC01');
     ctx.borrower = demo ? demo.borrower_id : FALLBACK_BORROWER;
@@ -214,20 +216,24 @@
     $('tour-next').focus({ preventScroll: true });
   }
 
-  function stop() {
+  function stop(stay) {
+    const leave = card && entered && stay !== true;  /* the last step's links stay in the demo */
+    entered = false;
     pause();
     clearSpot();
     if (card) { card.remove(); card = null; }
     document.body.classList.remove('touring');
     at = -1;
     busy = false;
+    if (leave) Shell.exitDemo();
   }
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && card && !document.body.classList.contains('menu')) stop();
   });
   /* signing out ends the tour */
-  if (root.Auth && root.Auth.onChange) root.Auth.onChange((u) => { if (!u) stop(); });
+  let was = null;
+  if (root.Auth && root.Auth.onChange) root.Auth.onChange((u) => { if (!u && was) stop(); was = u; });
 
   root.Tour = { start, stop, get step() { return at; }, STEPS };
 })(window);

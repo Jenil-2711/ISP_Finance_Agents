@@ -177,8 +177,9 @@ def test_a_signed_in_persons_own_case_is_theirs_alone(monkeypatch, tmp_path):
     c = hosted(monkeypatch, tmp_path, locked=True)
     host_api = sys.modules["host_api"]
     accounts(monkeypatch, host_api, {"tok-a": "user-a", "tok-b": "user-b"})
-    assert c.get("/api/me").json() == {"signed_in": False, "cases": [], "letters": []}  # no login: nothing, and no refusal
-    assert c.get("/api/me", headers={"Authorization": "Bearer tok-a"}).json() == {"signed_in": True, "cases": [], "letters": []}
+    nothing = {"cases": [], "letters": [], "loans": [], "borrower_id": None, "about": None}
+    assert c.get("/api/me").json() == {"signed_in": False, **nothing}  # no login: nothing, and no refusal
+    assert c.get("/api/me", headers={"Authorization": "Bearer tok-a"}).json() == {"signed_in": True, **nothing}
     r = c.post("/api/events", json=a_case(c), headers={"Authorization": "Bearer tok-a"})
     assert r.status_code == 202
     case_id = r.json()["case_id"]

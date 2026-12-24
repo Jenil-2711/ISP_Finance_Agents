@@ -64,7 +64,7 @@ const count = (p, sel) => p.locator(sel).count();
     await p.click('#tryit'); await p.waitForTimeout(200);
     note('L5', (await p.getAttribute('#tab-up', 'aria-selected')) === 'true' && await p.evaluate(() => document.activeElement && document.activeElement.id === 'name'), 'Try it opens Create account and focuses it');
     await p.screenshot({ path: `${OUT}/login.png` });
-    note('TO0', await p.locator('#tourBtn').isHidden() && await p.locator('#mtour').isHidden(), 'before sign-in there is no Demo tour button');
+    note('TO0', await p.locator('#tourBtn').isVisible() && await p.locator('#tourit').isVisible(), 'the Demo tour is offered before sign-in too');
     note('HE0', (await count(p, '#helpFab')) === 0 || await p.locator('#helpFab').isHidden(), 'before sign-in there is no LoanPilot Help button');
     await p.click('#preview');
     await p.waitForTimeout(1600);
@@ -501,32 +501,7 @@ const count = (p, sel) => p.locator(sel).count();
     note('SP1', (await d.evaluate(() => document.body.dataset.sphere)) === 'demo' && (await count(d, '.card3 .tile')) === 0 && (await count(d, '.card3 img:not([hidden])')) === 21, 'demo mode: the sphere floats the demo screens');
     await dctx.close();
   }
-  if (LIMIT) {  /* a live-mode server with test accounts ("Bearer test-user-...", devserver_limit.py) */
-    const gctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    await signedIn(gctx);
-    await gctx.addInitScript(() => { window.LP_DEV_TOKEN = 'test-user-newcomer'; });
-    const g = await open(gctx, LIMIT, '#/', errs);
-    await g.waitForTimeout(2500);
-    note('SP2', (await g.evaluate(() => document.body.dataset.sphere)) === 'general' && (await count(g, '.card3 .tile')) === 21 && (await count(g, '.card3.mine')) === 0
-      && (await text(g, '#story')).includes('Nothing of yours'), 'signed in with nothing of your own yet: the general sphere of what LoanPilot can do');
-    await gctx.close();
-    const owned = await fetch(LIMIT.replace(/\/$/, '') + '/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-user-owner' },
-      body: JSON.stringify({ event_type: 'new_offer', borrower_id: 'B0006', loan_id: 'LN00006', detail: { offer_id: 'any' } }) }).then((r) => r.json());
-    await settle(LIMIT, owned.case_id).catch(() => {});
-    const mctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    await signedIn(mctx);
-    await mctx.addInitScript(() => { window.LP_DEV_TOKEN = 'test-user-owner'; });
-    const m = await open(mctx, LIMIT, '#/', errs);
-    await m.waitForTimeout(2500);
-    note('SP3', (await m.evaluate(() => document.body.dataset.sphere)) === 'mine' && (await count(m, '.card3.mine')) === 1 && (await text(m, '.card3.mine .tile')).includes(owned.case_id)
-      && (await count(m, '.card3 .tile')) === 21, 'signed in with a case of your own: it floats first, the rest is the general sphere', await text(m, '.card3.mine .tile'));
-    await m.screenshot({ path: `${OUT}/sphere-mine.png` });
-    await m.mouse.wheel(0, 1500); await m.waitForTimeout(1300);  /* the grid button shows once you scroll in */
-    await m.click('#gridBtn'); await m.waitForTimeout(800);
-    await m.click('.rows figure .tile.mine'); await m.waitForTimeout(1500);
-    note('SP4', new RegExp(`^#/(trace|approval)/${owned.case_id}$`).test(await m.evaluate(() => location.hash)), 'your card opens your case');
-    await mctx.close();
-  }
+  /* a signed-in person's own sphere: check_own_account.js */
 
   // =========================================================== LOANPILOT HELP: signed-in people only (D-073)
   {

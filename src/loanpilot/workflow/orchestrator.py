@@ -103,10 +103,12 @@ class Orchestrator:
     def __init__(self, svc: LoanPilotService, store: SqliteStore, client_factory: Callable[[], LLMClient], log: RunLog, *,
                  cap_per_run: Decimal = Decimal(50), cap_per_day: Decimal = Decimal(500), known: KnownPersonalData = KnownPersonalData(),
                  observer: Callable[[dict], None] | None = None, model: str | None = None, pricing: Pricing | None = None,
-                 usage_probe: Callable[[], dict] | None = None):
+                 usage_probe: Callable[[], dict] | None = None,
+                 svc_for: Callable[[str], LoanPilotService] | None = None):
         self.svc, self.store, self.client_factory, self.log, self.known = svc, store, client_factory, log, known
         self.cap_per_run, self.cap_per_day, self.observer = cap_per_run, cap_per_day, observer
         self.model_kw = ({"model": model} if model else {}) | ({"pricing": pricing} if pricing else {})
+        self.svc_for = svc_for or (lambda borrower_id: svc)  # a person's own loan is answered by their own copy of the service (own_loans.py)
         self.usage_probe = usage_probe  # the live AI's requests used today (Gemini's free tier), shown with the cost (D-061)
         self._lock = threading.RLock()
         self._running: set[str] = set()
@@ -119,10 +121,11 @@ class Orchestrator:
         with self._lock:
             detail = self._safe_detail(event.detail)
             case = Case("(new)", event.borrower_id, event.event_type, event.loan_id, detail)  # raises CaseError for an unknown type; the store gives the id
-            self.svc.borrower_row(event.borrower_id)  # an unknown borrower or loan is refused here, before any case exists
+            svc = self.svc_for(event.borrower_id)
+            svc.borrower_row(event.borrower_id)  # an unknown borrower or loan is refused here, before any case exists
             if event.loan_id:
-                self.svc.loan_row(event.loan_id)
-                if self.svc.borrower_of(event.loan_id) != event.borrower_id:
+                svc.loan_row(event.loan_id)
+                if svc.borrower_of(event.loan_id) != event.borrower_id:
                     raise CaseError(f"{event.loan_id} is not a loan of borrower {event.borrower_id}")
             self.store.add_case(case)
         self._announce(case, None)
@@ -250,13 +253,13 @@ class Orchestrator:
         """The shared service, or, for a case started by the news search engine, a copy in which the engine applies the verified market move."""
         m = case.detail.get("news_move")
         if not m:
-            return self.svc
+            return self.svc_for(case.borrower_id)
         try:
             move = MarketMove(Decimal(str(m["delta_pct"])), date.fromisoformat(m["from_date"]), frozenset(m.get("benchmarks") or ()), bool(m.get("fixed_offers")),
                               str(m.get("source_url") or ""), str(m.get("quote") or ""))
         except (KeyError, TypeError, ValueError, InvalidOperation) as exc:
             raise _Stop(f"the news move in this case is not valid: {exc}", "orchestrator", "a person must look at this case") from exc
-        return self.svc.with_market_move(move)
+        return self.svc_for(case.borrower_id).with_market_move(move)
 
     # ---------------------------------------------------------------- what the event needs
     def _check_event(self, case: Case, run: _Run) -> None:

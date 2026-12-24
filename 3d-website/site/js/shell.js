@@ -8,13 +8,62 @@
     DC01: 'A switch that pays', DC02: 'A switch that does not pay', DC03: 'Expensive prepayment on a fixed loan', DC04: 'A bonus: prepay or invest',
     DC05: 'Tenure stretched after a rate hike', DC06: 'A low headline rate (a teaser)', DC07: 'Several loans: which first', DC08: 'A business loan with charges',
   };
-  const state = { borrower: null, loan: null, case: null, demo: [], health: null, news: null, active: 'home' };
+  const state = { borrower: null, loan: null, case: null, demo: [], health: null, news: null, active: 'home', me: null };
+  const DEMO_FLAG = 'lp.demo';  /* this browser tab is looking at the demo */
+  const tab = {
+    get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* ignore */ } },
+    del(k) { try { sessionStorage.removeItem(k); } catch (e) { /* ignore */ } },
+  };
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage may be off: the site still works */ } },
     del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
   };
   const $ = (id) => document.getElementById(id);
+
+  // ---------------------------------------------------------------- your own account, or the demo (D-085)
+  /* The demo borrowers and their cases are only ever shown in the demo: opened by anyone, signed in or not, and always on in the preview without a login.
+     Signed in and outside the demo, a person sees their own loans and cases only, and nothing at all until they have added a letter. A local backend with no
+     accounts (a laptop) has nobody's own loans to show, so it stays in the demo. */
+  const preview = () => !!(root.Auth && root.Auth.user && root.Auth.user.preview);
+  const demoOn = () => tab.get(DEMO_FLAG) === '1';
+  const inDemo = () => demoOn() || !root.Auth.user || preview() || !!(state.me && !state.me.signed_in);
+  const isOwnId = (id) => /^(B9\d{3}|LN9\d{4})$/.test(String(id || ''));
+  const label = (id) => (isOwnId(id) ? 'Your portfolio' : `Borrower ${id}`);
+
+  function forget() { clearBorrower(); clearLoan(); clearCase(); }
+
+  /* the signed-in person's own loans, letters and cases (GET /api/me); asked again when something of theirs changed */
+  async function loadMe(again) {
+    if (!root.Auth.user || preview()) { state.me = null; return null; }
+    if (!state.me || again) {
+      const me = await root.API.me();
+      if (!me.signed_in && root.LP_CONFIG.SERVER) throw new Error("Can't check your sign-in right now. Please try again in a minute, or sign out and in again.");  /* never the demo instead */
+      state.me = me;
+    }
+    if (!inDemo()) {
+      if (!isOwnId(state.borrower)) forget();
+      if (state.me.borrower_id && state.borrower !== state.me.borrower_id) setBorrower(state.me.borrower_id);
+    }
+    return state.me;
+  }
+
+  function enterDemo(hash) {
+    if (!inDemo()) forget();
+    tab.set(DEMO_FLAG, '1');
+    renderUser(); renderNav(); renderPicker();
+    if (hash) { if (location.hash === hash) root.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; }
+  }
+  /* back to the person's own pages, or to the login page for a visitor */
+  function exitDemo() {
+    tab.del(DEMO_FLAG);
+    forget();
+    renderUser(); renderNav(); renderPicker();
+    const to = root.Auth.user ? '#/' : '#/login';
+    if (location.hash === to) root.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = to;
+  }
+  function endDemo() { tab.del(DEMO_FLAG); }
 
   /* the quick nav for a given state: [name, where it goes, is it the page you are on]. Every item always works: with no borrower, loan or case
      chosen yet, it opens a page that says so and lets you choose one (router.js, "choose"), so nothing is ever greyed out. */
@@ -75,7 +124,15 @@
     const u = root.Auth && root.Auth.user;
     $('user').textContent = u ? (u.preview ? 'Preview' : (u.name || u.email || '')) : '';
     $('signout').textContent = u && u.preview ? 'Leave the preview' : 'Sign out';
-    ['tourBtn', 'mtour'].forEach((id) => { $(id).hidden = !u; });  /* the demo tour, after sign-in only (js/tour.js) */
+    const demo = inDemo();
+    document.body.dataset.mode = demo ? 'demo' : 'own';
+    $('signout').hidden = !u;
+    $('signin').hidden = !!u;
+    $('user').hidden = demoOn();
+    $('demoExit').hidden = !demoOn();  /* the preview without a login has nothing else to go back to */
+    $('mdemo').hidden = preview();
+    $('mdemo').textContent = demo ? 'Exit the demo' : 'See the demo';
+    document.querySelectorAll('#menu [data-demo-only]').forEach((a) => { a.hidden = !demo; });
   }
 
   /* "b0007 " -> "B0007"; anything that is not a borrower id -> null (the old borrowerId) */
@@ -151,10 +208,12 @@
     $('menuBtn').addEventListener('click', () => setMenu(!document.body.classList.contains('menu')));
     $('menu').addEventListener('click', (e) => { if (e.target.closest('a[href]')) setMenu(false); });
     $('signout').addEventListener('click', async () => { setMenu(false); await root.Auth.signOut(); toast('Signed out.'); location.hash = '#/login'; });
+    $('demoExit').addEventListener('click', exitDemo);
+    $('mdemo').addEventListener('click', () => { setMenu(false); if (inDemo()) exitDemo(); else enterDemo('#/'); });
     $('netretry').addEventListener('click', () => { if (retryFn) retryFn(); });
     ['tourBtn', 'mtour'].forEach((id) => $(id).addEventListener('click', () => { setMenu(false); if (root.Tour) root.Tour.start(); }));
     root.API.onReachable((ok) => { if (ok) setOffline(false); });
-    root.Auth.onChange(renderUser);
+    root.Auth.onChange((u) => { if (!u || (state.who && state.who !== u.id)) { state.me = null; } state.who = u ? u.id : null; renderUser(); });
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       if (document.body.classList.contains('menu')) { setMenu(false); $('menuBtn').focus(); }
@@ -173,6 +232,7 @@
   }
 
   function mount() {
+    $('emptyDemo').addEventListener('click', () => enterDemo('#/'));
     state.borrower = store.get('lp.borrower');
     state.loan = store.get('lp.loan');
     state.case = store.get('lp.case');
@@ -181,5 +241,6 @@
   }
 
   root.Shell = { mount, load, update, state, DEMO, setBorrower, setLoan, setCase, clearCase, clearBorrower, clearLoan, openBorrower, navItems, borrowerId,
+    inDemo, demoOn, enterDemo, exitDemo, endDemo, loadMe, isOwnId, label,
     setMenu, toast, loading, setOffline, renderFoot, renderUser, providerName };
 })(window);

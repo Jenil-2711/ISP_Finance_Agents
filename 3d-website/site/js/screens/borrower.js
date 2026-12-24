@@ -7,6 +7,7 @@
     const F = root.Fmt, C = root.Charts, Shell = root.Shell, L = root.CaseLogic, API = root.API;
     const $ = (id) => document.getElementById(id);
     const DEMO = Shell.DEMO, STATE_TEXT = L.STATE_TEXT, STATE_CLASS = L.STATE_TONE;
+    const who = (id) => (Shell.isOwnId(id) ? 'You have' : `Borrower ${id} has`);
     const api = env.api, show = env.show, loading = env.loading;
 
     /* every case of a borrower, each leading to its trace; a case waiting for you leads to its approval page (the old casesTable) */
@@ -32,7 +33,7 @@
     // ---------------------------------------------------------------- screen 1: the borrower's portfolio
     async function portfolio(id) {
       Shell.setBorrower(id);
-      loading(`borrower ${id}`);
+      loading(Shell.isOwnId(id) ? 'your portfolio' : `borrower ${id}`);
       const t0 = env.token();
       const [d, banners] = await Promise.all([api(`/api/borrowers/${encodeURIComponent(id)}`), newsBanners(`borrower_id=${encodeURIComponent(id)}`)]);
       if (env.token() !== t0) return;
@@ -47,7 +48,7 @@
         }
       });
       show(`<a class="back" href="#/">← The portfolio sphere</a>
-        <h1>Borrower ${F.esc(id)}</h1>
+        <h1>${F.esc(Shell.label(id))}</h1>
         <p>${demo ? `<span class="chip">${F.esc(demo.demo_case_id)}</span> <span class="muted">${F.esc(DEMO[demo.demo_case_id] || '')}</span> · ` : ''}<span class="chip">${F.esc(F.words(b.employment_type))}</span><span class="chip">Credit score ${F.esc(b.credit_score)}</span></p>
         <div class="grid">
           <div class="card"><div class="k">Monthly income</div><div class="v">${F.inr(b.monthly_net_income)}</div><div class="n">after tax</div></div>
@@ -64,7 +65,7 @@
             <td class="num" title="As rates stand today, with the EMI unchanged">${F.esc(l.status.months_left_projected)}</td><td class="num"><a href="#/loan/${F.esc(l.loan_id)}">Open →</a></td></tr>`).join('')}
           </tbody></table></div>` : '<p class="muted">This borrower has no open loans.</p>'}</div>
         <div class="panel"><h2>Cases</h2>${casesTable(d.cases)}</div>
-        <p><a class="go" href="#/events/${F.esc(id)}">Simulate an event for this borrower →</a></p>`);
+        <p><a class="go" href="#/events/${F.esc(id)}">${Shell.inDemo() ? 'Simulate an event for this borrower' : 'Start a case'} →</a>${Shell.isOwnId(id) ? ' <a class="go sec" href="#/upload">Add another loan letter</a>' : ''}</p>`);
       wireDismiss();
       tilt($('main'));
     }
@@ -137,9 +138,9 @@
       Shell.setLoan(id);  /* again: a new borrower forgets the loan */
       Shell.update({ active: 'loan', borrower: owner, loan: id });
       const base = d.baseline;
-      show(`<a class="back" href="#/portfolio/${F.esc(owner)}">← Borrower ${F.esc(owner)}</a>
+      show(`<a class="back" href="#/portfolio/${F.esc(owner)}">← ${F.esc(Shell.label(owner))}</a>
         <h1>${F.esc(l.loan_id)} · ${F.esc(F.words(l.loan_type))} loan</h1>
-        <p><span class="chip">${F.esc(F.words(l.rate_type))} rate</span><span class="chip">${F.esc(F.words(l.lender_type))}</span><span class="chip">Lender ${F.esc(l.lender_id)}</span>
+        <p><span class="chip">${F.esc(F.words(l.rate_type))} rate</span><span class="chip">${F.esc(F.words(l.lender_type))}</span><span class="chip">${d.lender_name ? F.esc(d.lender_name) : `Lender ${F.esc(l.lender_id)}`}</span>
           <span class="chip">Sanctioned ${F.esc(F.date(l.sanction_date))} for ${F.inr(l.sanctioned_amount)}</span></p>
         <div class="grid">${rateStory(d.rate_story)}
           <div class="card"><div class="k">EMI</div><div class="v">${F.inr(s.emi)}</div><div class="n">a month</div></div>
@@ -155,7 +156,7 @@
           <div><h2>EMI against tenure</h2><div class="slot" id="chart-tenure"></div></div>
         </div>
         <p class="muted small">${F.esc(ch.assumption)} Rule category: ${F.esc(l.rule_category)}. <a href="#/rules/${F.esc(id)}">See the rules for this loan →</a></p>
-        <p><a class="go" href="#/events/${F.esc(owner)}">Simulate an event for this borrower →</a></p>`);
+        <p><a class="go" href="#/events/${F.esc(owner)}">${Shell.inDemo() ? 'Simulate an event for this borrower' : 'Start a case'} →</a></p>`);
       wireDismiss();
       tilt($('main'));
       charts = { ch, startLabel: F.date(l.sanction_date) };
@@ -188,7 +189,8 @@
           <li>The table that links a placeholder to the real value stays in the code. It is never shown, logged or sent to the AI.</li>
           <li>${live ? `This app is in live mode: the masked text is sent to ${F.esc(who)}.` : 'This app is in demo mode: no AI is called, and nothing is sent anywhere.'}</li>
           <li>Cases, decisions and the run log are saved on the computer that runs LoanPilot. A letter you upload is read in a temporary folder on that computer.</li>
-          <li>The login keeps only your email, your name if you gave one, and a scrambled form of your password, in the login service. Your loans and cases are never stored there.</li></ul></div>`);
+          <li>The login keeps only your email, your name if you gave one, and a scrambled form of your password, in the login service. Your loans and cases are never stored there.</li>
+          <li>A loan you add from a letter, with the income, expenses, savings and credit score you give, is saved in LoanPilot's own database under your account's ID and is shown to nobody but you. The figures, never your name, are sent to the AI when you start a case. Please use made-up figures.</li></ul></div>`);
     }
 
     // ---------------------------------------------------------------- screen 10: the rules panel
@@ -210,7 +212,7 @@
         : '<div class="notice ok"><strong>Nothing in the contract goes against the rules.</strong> The charges and lock-in it states are ones the rules allow for this loan.</div>';
       show(`<a class="back" href="#/loan/${F.esc(id)}">← Loan ${F.esc(id)}</a>
         <h1>Rules for ${F.esc(id)} · ${F.esc(F.words(l.loan_type))} loan</h1>
-        <p><span class="chip">${F.esc(F.words(l.rate_type))} rate</span><span class="chip">${r.nbfc_layer ? `NBFC · ${F.esc(r.nbfc_layer)}` : F.esc(F.words(r.lender_type))}</span><span class="chip">Lender ${F.esc(r.lender_id)}</span>
+        <p><span class="chip">${F.esc(F.words(l.rate_type))} rate</span><span class="chip">${r.nbfc_layer ? `NBFC · ${F.esc(r.nbfc_layer)}` : F.esc(F.words(r.lender_type))}</span><span class="chip">${d.lender_name ? F.esc(d.lender_name) : `Lender ${F.esc(r.lender_id)}`}</span>
           <span class="chip">Sanctioned ${F.esc(F.date(l.sanction_date))} for ${F.inr(l.sanctioned_amount)}</span></p>
         <p class="muted">Which RBI rule applies to this loan, what it allows, and how sure we are about the rule. Category: ${F.esc(r.category)}.</p>
         ${flag}
@@ -233,7 +235,7 @@
         <div class="panel"><h2>All the rules, and how sure we are</h2>
           ${r.rules.map((x) => `<div class="rulecard${x.used_for_this_loan ? ' used' : ''}"><div><span class="chip">${F.esc(x.rule_id)}</span> ${status(x.status)} ${x.used_for_this_loan ? '<span class="chip ok">used for this loan</span>' : ''}</div><p>${F.esc(x.text)}</p></div>`).join('')}
           <p class="muted small">"Verified" means checked against the official RBI text. "Secondary sources only" means the rule comes from lenders' and tax sites, and an official notification is still to be checked.</p></div>
-        <p><a class="go" href="#/events/${F.esc(owner)}">Simulate an event for this borrower →</a></p>`);
+        <p><a class="go" href="#/events/${F.esc(owner)}">${Shell.inDemo() ? 'Simulate an event for this borrower' : 'Start a case'} →</a></p>`);
     }
 
     // ---------------------------------------------------------------- screen 3: the event simulator
@@ -246,7 +248,7 @@
       const loans = d.loans;
       const options = (pick) => loans.map((l) => `<option value="${F.esc(l.loan_id)}"${l.loan_id === pick ? ' selected' : ''}>${F.esc(l.loan_id)} · ${F.esc(F.words(l.loan_type))} · ${F.pct(l.status.rate_now_pct)}</option>`).join('');
       const noLoans = !loans.length;
-      show(`<a class="back" href="#/portfolio/${F.esc(id)}">← Borrower ${F.esc(id)}</a>
+      show(`<a class="back" href="#/portfolio/${F.esc(id)}">← ${F.esc(Shell.label(id))}</a>
         <h1>Event simulator</h1>
         <p class="lead">Each button starts a case: the agents work on it and stop at your approval. Nothing is decided without you, and nothing here can move money or switch a loan.</p>
         ${noLoans ? '<div class="notice warn">This borrower has no open loans, so there is nothing to simulate.</div>' : ''}
@@ -311,7 +313,7 @@
       }
 
       /* every button works; when it does not apply to this borrower, it says why in its own box, and nothing is started */
-      const NO_LOANS = `Borrower ${id} has no open loans, so there is nothing to simulate.`;
+      const NO_LOANS = `${who(id)} no open loans, so there is nothing to simulate.`;
       const notFor = (which, why) => { $('err-' + which).textContent = why; };
       drawMoves();
       $('rate-loan').onchange = drawMoves;
@@ -324,7 +326,7 @@
           () => api('/api/facts/investment-return', { borrower_id: id, annual_return_pct: ret, return_basis: $('basis').value }));
       };
       $('go-offer').onclick = () => { if (noLoans) { notFor('offer', NO_LOANS); return; } const loan = loanOf('offer-loan'); startCase('offer', { event_type: 'new_offer', borrower_id: id, loan_id: loan, detail: {} }); };
-      $('go-order').onclick = () => { if (loans.length < 2) { notFor('order', noLoans ? NO_LOANS : `Borrower ${id} has only one loan, so there is nothing to compare. Which loan first needs at least two loans.`); return; } const amount = $('order').value.trim(); startCase('order', { event_type: 'borrower_question', borrower_id: id, detail: { topic: 'loan_order', amount } }); };
+      $('go-order').onclick = () => { if (loans.length < 2) { notFor('order', noLoans ? NO_LOANS : `${who(id)} only one loan, so there is nothing to compare. Which loan first needs at least two loans.`); return; } const amount = $('order').value.trim(); startCase('order', { event_type: 'borrower_question', borrower_id: id, detail: { topic: 'loan_order', amount } }); };
     }
 
 
@@ -340,6 +342,11 @@
       const c = CHOOSE[kind];
       if (!c) { show('<h1>There is nothing here.</h1><p><a class="go sec" href="#/">Back to the portfolio</a></p>'); return; }
       const b = Shell.state.borrower;
+      if (!b && !Shell.inDemo()) {
+        show(`<h1>${F.esc(c.title)}</h1><div class="notice"><strong>You have not added a loan yet</strong>, so there is no ${F.esc(c.what)} to show. Upload your loan letter, check the details and add it: then it appears here.</div>
+          <p><a class="go" href="#/upload">Upload a loan letter</a></p>`);
+        return;
+      }
       if (!b) {
         const where = kind === 'events' ? 'events' : 'portfolio';
         show(`<h1>${F.esc(c.title)}</h1>
@@ -348,24 +355,24 @@
         return;
       }
       if (kind === 'events') { location.replace(`#/events/${encodeURIComponent(b)}`); return; }
-      loading(`borrower ${b}`);
+      loading(Shell.isOwnId(b) ? 'your portfolio' : `borrower ${b}`);
       const t0 = env.token();
       const d = await api(`/api/borrowers/${encodeURIComponent(b)}`);
       if (env.token() !== t0) return;
-      const back = `<a class="back" href="#/portfolio/${F.esc(b)}">← Borrower ${F.esc(b)}</a>`;
+      const back = `<a class="back" href="#/portfolio/${F.esc(b)}">← ${F.esc(Shell.label(b))}</a>`;
       if (kind === 'trace') {
         show(`${back}<h1>Trace</h1>${d.cases.length
-          ? `<p class="lead">Choose one of borrower ${F.esc(b)}'s cases to see its live trace.</p><div class="panel">${casesTable(d.cases)}</div>`
-          : `<div class="notice"><strong>Borrower ${F.esc(b)} has no case yet</strong>, so there is no trace to show. A case starts when you simulate an event.</div>
-             <p><a class="go" href="#/events/${F.esc(b)}">Simulate an event for ${F.esc(b)} →</a></p>`}`);
+          ? `<p class="lead">Choose one of ${Shell.isOwnId(b) ? 'your' : `borrower ${F.esc(b)}'s`} cases to see its live trace.</p><div class="panel">${casesTable(d.cases)}</div>`
+          : `<div class="notice"><strong>${F.esc(who(b))} no case yet</strong>, so there is no trace to show. A case starts when you simulate an event.</div>
+             <p><a class="go" href="#/events/${F.esc(b)}">${Shell.isOwnId(b) ? 'Start a case' : `Simulate an event for ${F.esc(b)}`} →</a></p>`}`);
         return;
       }
       if (!d.loans.length) {
-        show(`${back}<h1>${F.esc(c.title)}</h1><div class="notice"><strong>Borrower ${F.esc(b)} has no open loans</strong>, so there is no ${F.esc(c.what)} to show.</div>`);
+        show(`${back}<h1>${F.esc(c.title)}</h1><div class="notice"><strong>${F.esc(who(b))} no open loans</strong>, so there is no ${F.esc(c.what)} to show.</div>`);
         return;
       }
       if (d.loans.length === 1) { location.replace(`#/${kind}/${encodeURIComponent(d.loans[0].loan_id)}`); return; }
-      show(`${back}<h1>${F.esc(c.title)}</h1><p class="lead">Borrower ${F.esc(b)} has ${d.loans.length} loans. Choose one.</p>
+      show(`${back}<h1>${F.esc(c.title)}</h1><p class="lead">${F.esc(who(b))} ${d.loans.length} loans. Choose one.</p>
         <div class="panel"><div class="table-wrap"><table><thead><tr><th>Loan</th><th>Type</th><th class="num">Rate now</th><th class="num">Balance</th><th></th></tr></thead><tbody>
         ${d.loans.map((l) => `<tr><td><a href="#/${kind}/${F.esc(l.loan_id)}">${F.esc(l.loan_id)}</a></td><td>${F.esc(F.words(l.loan_type))}, ${F.esc(l.rate_type)}</td>
           <td class="num">${F.pct(l.status.rate_now_pct)}</td><td class="num">${F.inr(l.status.balance)}</td>

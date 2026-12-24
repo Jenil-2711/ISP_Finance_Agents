@@ -252,8 +252,8 @@ class SqliteStore:
     # ---------------------------------------------------------------- who started what (the signed-in person's own cases and letters, D-070)
     def set_owner(self, kind: str, item_id: str, user_id: str, record: dict | None = None, known: KnownPersonalData = KnownPersonalData()) -> None:
         """Remember that the account `user_id` (the login's id, never an email or a name) started this case or confirmed this letter."""
-        if kind not in ("case", "letter", "decision"):  # decision: who decided (the account id is kept here only, never in the record people read)
-            raise ValueError("kind must be case, letter or decision")
+        if kind not in ("case", "letter", "decision", "profile", "loan"):  # decision: who decided (the account id is kept here only, never in the record people
+            raise ValueError("kind must be case, letter, decision, profile or loan")  # read); profile and loan: the person's own (own_loans.py)
         if not user_id or not item_id:
             raise ValueError("an owner and an item are needed")
         safe = mask_structure(_plain(record or {}), known.names, known.addresses)
@@ -318,6 +318,11 @@ class SqliteStore:
         return [json.loads(r["record"]) for r in self._read("SELECT record FROM run_log ORDER BY id DESC LIMIT ?", (int(limit),))]
 
     # ---------------------------------------------------------------- who started what, read back
+    def owned_items(self, kind: str) -> list[dict]:
+        """Every item of one kind with its owner, for the server only (own_loans.py); oldest first."""
+        rows = self._read("SELECT item_id, user_id, at, record FROM owned WHERE kind = ? ORDER BY at, item_id", (kind,))
+        return [{"item_id": r["item_id"], "user_id": r["user_id"], "at": r["at"], "record": json.loads(r["record"])} for r in rows]
+
     def owned_by(self, user_id: str) -> list[dict]:
         """Everything this account started, oldest first."""
         rows = self._read("SELECT kind, item_id, at, record FROM owned WHERE user_id = ? ORDER BY at, item_id", (user_id,))
