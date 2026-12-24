@@ -252,6 +252,8 @@
         <h1>Event simulator</h1>
         <p class="lead">Each button starts a case: the agents work on it and stop at your approval. Nothing is decided without you, and nothing here can move money or switch a loan.</p>
         ${noLoans ? '<div class="notice warn">This borrower has no open loans, so there is nothing to simulate.</div>' : ''}
+        ${Shell.isOwnId(id) && !noLoans ? `<div class="panel wide fullcheck"><h2>Run every agent on your loan</h2><p class="muted small">The Refinance Monitor, the Scenario agent, the Planner and the Explainer work one after another on what the Document Reader read, and stop at your approval.</p>
+          <div class="row"><label>Loan<select id="full-loan">${options(Shell.state.loan)}</select></label><button class="go accent" id="go-full">Run all the agents</button></div><div class="err" id="err-full" role="alert"></div></div>` : ''}
         <div class="sim">
           <div class="panel wide"><h2>A rate change the engine found</h2>
             <label class="small" style="max-width:420px">For which loan? <select id="rate-loan">${options(Shell.state.loan)}</select></label>
@@ -324,6 +326,10 @@
         if (!ret) { $('err-bonus').textContent = 'Please give the return you expect. It is never assumed.'; return; }
         startCase('bonus', { event_type: 'bonus', borrower_id: id, loan_id: loan, detail: { amount } },
           () => api('/api/facts/investment-return', { borrower_id: id, annual_return_pct: ret, return_basis: $('basis').value }));
+      };
+      if ($('go-full')) $('go-full').onclick = async () => {
+        $('go-full').disabled = true; $('err-full').textContent = '';
+        try { const r = await API.fullCheck(id, $('full-loan').value); Shell.setCase(r.case_id); location.hash = `#/trace/${r.case_id}`; } catch (e) { if ($('err-full')) { $('err-full').textContent = e.message; $('go-full').disabled = false; } }
       };
       $('go-offer').onclick = () => { if (noLoans) { notFor('offer', NO_LOANS); return; } const loan = loanOf('offer-loan'); startCase('offer', { event_type: 'new_offer', borrower_id: id, loan_id: loan, detail: {} }); };
       $('go-order').onclick = () => { if (loans.length < 2) { notFor('order', noLoans ? NO_LOANS : `${who(id)} only one loan, so there is nothing to compare. Which loan first needs at least two loans.`); return; } const amount = $('order').value.trim(); startCase('order', { event_type: 'borrower_question', borrower_id: id, detail: { topic: 'loan_order', amount } }); };

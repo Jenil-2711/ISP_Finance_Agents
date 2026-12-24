@@ -68,7 +68,7 @@ const go = async (p, h, ms = 1100) => { await p.evaluate((x) => { location.hash 
   note('U2', (await text(p, '#adderr')).includes('paid on time'), 'the balance needs your word that every EMI was paid on time', await text(p, '#adderr'));
   await p.check('#addform [name=paid_on_time]');
   await p.screenshot({ path: `${OUT}/add-loan.png`, fullPage: true });
-  await p.click('#addgo');
+  await p.click('#addonly');
   await p.waitForFunction(() => location.hash.startsWith('#/portfolio/B9'), null, { timeout: 10000 }).catch(() => {});
   await p.waitForTimeout(1500);
   const port = await text(p, 'main'), b = (await hash(p)).split('/')[2];
@@ -87,6 +87,7 @@ const go = async (p, h, ms = 1100) => { await p.evaluate((x) => { location.hash 
 
   // ---------------- a case on your own loan, live to the approval
   await go(p, `#/events/${b}`, 1400);
+  note('C0', await vis(p, '#go-full'), 'Events offers to run every agent on your loan');
   await p.click('#go-offer');
   await p.waitForFunction(() => document.querySelector('main') && /Waiting for your approval/i.test(document.querySelector('main').innerText), null, { timeout: 20000 }).catch(() => {});
   const trace = await hash(p), cid = trace.split('/')[2];
@@ -143,13 +144,26 @@ const go = async (p, h, ms = 1100) => { await p.evaluate((x) => { location.hash 
     note('R1', (await text(w, '#adderr')).includes('interest rate you pay today') && await vis(w, '#addform [name=rate_today]'), "a bank's own rate: the form asks for the rate you pay today", await text(w, '#adderr'));
     await w.fill('#addform [name=rate_today]', '8.75');
     await w.locator('#addform').screenshot({ path: `${OUT}/own-rate-form.png` });
+    note('R2', (await w.locator('#chain li').count()) === 7 && /Document Reader/.test(await text(w, '#chain li.done')), 'the chain of agents shows the Document Reader done and six steps to come', await text(w, '#chain'));
     await w.click('#addgo');
-    await w.waitForFunction(() => location.hash.startsWith('#/portfolio/B9'), null, { timeout: 10000 }).catch(() => {});
-    await w.waitForTimeout(1300);
-    note('R2', (await text(w, 'main')).includes('8.75%') && (await text(w, 'main')).includes('₹45,00,000.00'), 'and the loan is added', (await text(w, 'main')).slice(0, 300));
-    await go(w, `#/events/${(await hash(w)).split('/')[2]}`, 1400); await w.click('#go-offer');
-    await w.waitForFunction(() => /Waiting for your approval/i.test(document.querySelector('main').innerText), null, { timeout: 20000 }).catch(() => {});
-    note('R3', (await text(w, 'main')).includes('Waiting for your approval'), 'the agents work on it, up to your approval', (await text(w, 'main')).slice(0, 300));
+    /* one click, and every agent works in turn on the live trace, up to the approval */
+    await w.waitForFunction(() => location.hash.startsWith('#/trace/CASE'), null, { timeout: 10000 }).catch(() => {});
+    const order = await w.evaluate(async () => { const lit = []; const end = Date.now() + 25000;
+      while (Date.now() < end) { document.querySelectorAll('#trace-chain li.done b, #trace-chain li.waiting b').forEach((b) => { if (!lit.includes(b.textContent)) lit.push(b.textContent); }); if (document.querySelector('#trace-chain li.waiting')) break; await new Promise((r) => setTimeout(r, 30)); }
+      return lit; });
+    note('R3', order.join(' > ') === 'Document Reader > Refinance Monitor > Scenario agent > Planner > Explainer > Number check > You approve', 'one click runs every agent in order: Document Reader, Monitor, Scenario, Planner, Explainer, number check, your approval', order.join(' > '));
+    await w.waitForTimeout(900);
+    const heads = await w.evaluate(() => [...document.querySelectorAll('.tracewrap .stephead')].map((e) => `${e.querySelector('.stepn').textContent} ${e.querySelector('strong').textContent}`));
+    note('R3b', heads.join(', ') === '1 Document Reader, 2 Refinance Monitor, 3 Scenario agent, 4 Planner, 5 Explainer, 6 Number check' && (await text(w, '.readercard')).includes('Meridian Demo Bank'), 'the trace has a card for each, with what the Document Reader read', heads.join(', '));
+    await w.screenshot({ path: `${OUT}/full-flow.png`, fullPage: true });
+    await w.screenshot({ path: `${OUT}/full-flow-top.png` });
+    await w.setViewportSize({ width: 390, height: 844 }); await w.waitForTimeout(500);
+    note('R3c', await w.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'the chain fits a phone');
+    await w.screenshot({ path: `${OUT}/full-flow-phone.png` });
+    await w.setViewportSize({ width: 1440, height: 900 });
+    await w.click('#trace-chain li.waiting a'); await w.waitForTimeout(1300);
+    note('R5', (await hash(w)).startsWith('#/approval/') && await vis(w, '[data-act=approve]'), 'the last step opens the approval, with its Approve button');
+    await w.screenshot({ path: `${OUT}/full-approval.png` });
     await go(w, '#/', 1800);
     await w.screenshot({ path: `${OUT}/meridian-home.png` });
     note('R4', (await allTiles(w)).some((x) => x.includes('Meridian Demo Bank')) && (await allTiles(w)).some((x) => x.includes('Waiting for you')), 'its details are in the windows of the sphere');
