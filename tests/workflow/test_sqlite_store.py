@@ -212,7 +212,7 @@ def test_the_owner_of_a_case_or_letter_is_kept_and_only_they_see_it(store):  # D
     store.set_owner("case", "CASE-0001", "user-a")  # recorded again: replaced, never doubled
     assert len(store.owned_by("user-a")) == 2
     with pytest.raises(ValueError):
-        store.set_owner("loan", "x", "user-a")
+        store.set_owner("borrower", "x", "user-a")
     with pytest.raises(ValueError):
         store.set_owner("case", "x", "")
 

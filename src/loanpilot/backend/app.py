@@ -19,8 +19,11 @@ first call in a case fails falls back to the demo model for that case, and the c
 never stored, never sent to the browser.
 """
 
+import hashlib
+import hmac
 import json
 import os
+import secrets
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -36,6 +39,7 @@ from pydantic import BaseModel, Field
 from ..agent import RunLog
 from ..dataset.config import DATASET_VERSION
 from ..llm import DEFAULT_PRICING, USD_TO_INR, Pricing
+from ..own_loans import CannotAdd, OwnLoans, is_own
 from ..service import LoanPilotService, NotFound
 from ..store import KnownPersonalData, PersonalDataError, _plain
 from ..workflow.cases import CaseError
@@ -94,6 +98,17 @@ class InvestmentReturnIn(BaseModel):
     return_basis: str  # "before tax" or "after tax"
 
 
+class OwnLoanIn(BaseModel):
+    letter_id: str  # a letter this person confirmed
+    monthly_income: str | float | int  # everything from here on is the person's to give, never assumed (ADR 0001)
+    monthly_expenses: str | float | int
+    savings: str | float | int
+    credit_score: str | int
+    employment_type: str
+    lender_type: str | None = None  # asked only when LoanPilot does not know the lender
+    paid_on_time: bool = False  # every EMI on time and nothing extra: the engine's balance is right only then
+
+
 def money(value, what: str) -> Decimal:
     try:
         d = Decimal(str(value))
@@ -146,6 +161,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     data = Path(data_dir or os.environ.get("LOANPILOT_DATA_DIR") or ".loanpilot")
     svc = svc or LoanPilotService()
     store = open_store(data)  # Postgres when LOANPILOT_DATABASE_URL is set (the hosted backend), else the SQLite file
+    own = OwnLoans(svc, store)  # signed-in people's own loans, each seen by its owner only (D-085)
     choice = providers.choose()
     mode = mode or ("live" if choice.live else "demo")
     mode_note = choice.note if mode == ("live" if choice.live else "demo") else (LIVE_NOTE if mode == "live" else DEMO_NOTE)
@@ -156,7 +172,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         counter = shared_limits(data, store=store)[1]
     real_ai = client_factory is None and choice.live and mode == "live"  # the news loop runs only with the real AI, never with a test's stand-in
     if client_factory is None:
-        client_factory = providers.client_factory(choice, lambda: DemoModel(svc))
+        client_factory = providers.client_factory(choice, lambda: DemoModel(svc, own.service_for))
     cap_run = cap_per_run if cap_per_run is not None else Decimal(os.environ.get("LOANPILOT_COST_CAP_PER_RUN") or COST_CAP_PER_RUN)
     cap_day = cap_per_day if cap_per_day is not None else Decimal(os.environ.get("LOANPILOT_COST_CAP_PER_DAY") or COST_CAP_PER_DAY)  # empty counts as not set
     pricing = pricing_from_environment() or providers.pricing_for(choice)  # Gemini's free tier: 0 rupees
@@ -165,12 +181,12 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     if type(store).__name__ == "PostgresStore":  # the hosted backend: its disk is wiped at every restart, so the run log goes into the database too
         RunLog.also = DurableLog(store).add
     orchestrator = Orchestrator(svc, store, client_factory, RunLog(data / "run.jsonl", KnownPersonalData()), cap_per_run=cap_run, cap_per_day=cap_day,
-                                pricing=pricing, usage_probe=usage_probe)
+                                pricing=pricing, usage_probe=usage_probe, svc_for=own.service_for)
 
     for fact in store.facts("conversion_fee"):  # what the person gave before a restart is given again
-        svc.give_conversion_fee(fact["subject"], Decimal(fact["value"]["fee"]))
+        own.service_for(fact["subject"]).give_conversion_fee(fact["subject"], Decimal(fact["value"]["fee"]))
     for fact in store.facts("investment_return"):
-        svc.give_investment_return(fact["subject"], Decimal(fact["value"]["annual_return_pct"]), fact["value"]["return_basis"])
+        own.service_for(fact["subject"]).give_investment_return(fact["subject"], Decimal(fact["value"]["annual_return_pct"]), fact["value"]["return_basis"])
     orchestrator.recover()  # a case cut off by a restart is handed over (with a checkpoint) so a person can resume it
 
     open_loans: dict[str, int] = {}
@@ -178,6 +194,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         if Decimal(row["outstanding_principal_inr"]) > 0:
             open_loans[row["borrower_id"]] = open_loans.get(row["borrower_id"], 0) + 1
 
+    stream_secret = secrets.token_bytes(32)  # new at every start; a page with an old key reads its case again and gets a new one
     pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="case")
     active: set[str] = set()  # cases queued or running, so a stream knows when nothing more will arrive
     lock = threading.Lock()
@@ -241,20 +258,44 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     def json_response(body, status: int = 200) -> JSONResponse:
         return JSONResponse(json.loads(json.dumps(_plain(body), default=str)), status_code=status)
 
-    def case_or_404(case_id: str):
-        if case_id not in store.case_ids():
-            raise HTTPException(404, f"there is no case {case_id}")
-        return store.load_case(case_id)
+    def account(request: Request) -> str | None:
+        """The signed-in person's account id, set by the hosted backend once Supabase has checked their login (3d-website/host_api.py); None on a
+        laptop, or for someone not signed in."""
+        return getattr(request.state, "user_id", None)
 
-    def loan_or_404(loan_id: str) -> None:
+    # A person's own borrower, loans and cases do not exist for anyone else: the answer is the one for an unknown ID, so nothing is given away.
+    def case_or_404(case_id: str, request: Request, key: str = ""):
         try:
-            svc.loan_row(loan_id)
+            c = store.load_case(case_id)
+        except CaseError:
+            raise HTTPException(404, f"there is no case {case_id}") from None
+        if not own.may_see(c.borrower_id, account(request)) and not (key and hmac.compare_digest(key.encode(), stream_key(case_id).encode())):
+            raise HTTPException(404, f"there is no case {case_id}")
+        return c
+
+    def stream_key(case_id: str) -> str:
+        """A browser's event stream cannot carry a login, so the owner of a private case is given this key for its stream only."""
+        return hmac.new(stream_secret, case_id.encode(), hashlib.sha256).hexdigest()
+
+    def loan_or_404(loan_id: str, request: Request) -> LoanPilotService:
+        """The service that answers for this loan."""
+        try:
+            if not own.may_see(loan_id, account(request)):
+                raise NotFound(f"there is no loan {loan_id}")
+            s = own.service_for(loan_id)
+            s.loan_row(loan_id)
+            return s
         except NotFound as exc:
             raise HTTPException(404, str(exc)) from None
 
-    def borrower_or_404(borrower_id: str) -> None:
+    def borrower_or_404(borrower_id: str, request: Request) -> LoanPilotService:
+        """The service that answers for this borrower."""
         try:
-            svc.borrower_row(borrower_id)
+            if not own.may_see(borrower_id, account(request)):
+                raise NotFound(f"there is no borrower {borrower_id}")
+            s = own.service_for(borrower_id)
+            s.borrower_row(borrower_id)
+            return s
         except NotFound as exc:
             raise HTTPException(404, str(exc)) from None
 
@@ -290,31 +331,31 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
              "demo_case_id": r["demo_case_id"] or None, "open_loans": open_loans.get(r["borrower_id"], 0)} for r in page]})
 
     @app.get("/api/borrowers/{borrower_id}")
-    def borrower(borrower_id: str):
-        borrower_or_404(borrower_id)
+    def borrower(borrower_id: str, request: Request):
+        svc = borrower_or_404(borrower_id, request)
         overview = svc.borrower_overview(borrower_id)
         loans = [{**svc.loan_overview(loan_id), "rate_story": svc.rate_story(loan_id)} for loan_id in svc.positions_of(borrower_id)]
         cases = [{"case_id": c, "state": store.load_case(c).state, "event_type": store.load_case(c).event_type} for c in store.case_ids(borrower_id=borrower_id)]
         return json_response({"borrower": overview, "loans": loans, "cases": cases})
 
     @app.get("/api/loans/{loan_id}")
-    def loan(loan_id: str):
-        loan_or_404(loan_id)
-        return json_response({"loan": svc.loan_overview(loan_id), "rate_story": svc.rate_story(loan_id), "baseline": store.current_baseline(loan_id)})
+    def loan(loan_id: str, request: Request):
+        svc = loan_or_404(loan_id, request)
+        return json_response({"loan": svc.loan_overview(loan_id), "lender_name": svc.lender_name[svc.loan_row(loan_id)["lender_id"]] if is_own(loan_id) else None, "rate_story": svc.rate_story(loan_id), "baseline": store.current_baseline(loan_id)})
 
     @app.get("/api/loans/{loan_id}/charts")
-    def loan_charts(loan_id: str):
-        loan_or_404(loan_id)
+    def loan_charts(loan_id: str, request: Request):
+        svc = loan_or_404(loan_id, request)
         return json_response(svc.loan_charts(loan_id))
 
     @app.get("/api/loans/{loan_id}/charts/scenarios")
-    def scenario_chart(loan_id: str):
-        loan_or_404(loan_id)
+    def scenario_chart(loan_id: str, request: Request):
+        svc = loan_or_404(loan_id, request)
         return json_response(svc.scenario_chart(loan_id))
 
     @app.get("/api/loans/{loan_id}/charts/refinance/{offer_id}")
-    def refinance_chart(loan_id: str, offer_id: str):
-        loan_or_404(loan_id)
+    def refinance_chart(loan_id: str, offer_id: str, request: Request):
+        svc = loan_or_404(loan_id, request)
         try:
             return json_response(svc.refinance_chart(loan_id, offer_id))
         except NotFound as exc:
@@ -334,16 +375,11 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
             raise HTTPException(422, str(exc)) from None
 
     @app.get("/api/rules/{loan_id}")
-    def rules(loan_id: str):
-        loan_or_404(loan_id)
+    def rules(loan_id: str, request: Request):
+        svc = loan_or_404(loan_id, request)
         return json_response(svc.rules_panel(loan_id))
 
     # ================================================================ events and cases
-    def account(request: Request) -> str | None:
-        """The signed-in person's account id, set by the hosted backend once Supabase has checked their login (3d-website/host_api.py); None on a
-        laptop, or for someone not signed in."""
-        return getattr(request.state, "user_id", None)
-
     def within_limit(kind: str, request: Request) -> None:
         no = limits.take(kind, account(request))
         if no:
@@ -353,6 +389,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     def post_event(body: EventIn, request: Request):
         if {"news_move", "news"} & set(body.detail):  # only the news engine, after its code checks, may start a case with a market move
             raise HTTPException(422, "a news move cannot be given through this endpoint")
+        borrower_or_404(body.borrower_id, request)
         within_limit("cases", request)
         try:
             case = orchestrator.create(Event(body.event_type, body.borrower_id, body.loan_id, body.detail))
@@ -372,7 +409,8 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         cases_out, letters = [], []
         for item in reversed(store.owned_by(user)):
             if item["kind"] == "letter":
-                letters.append({"letter_id": item["item_id"], "confirmed_at": item["at"], **item["record"]})
+                terms = item["record"].get("terms") or {}
+                letters.append({"letter_id": item["item_id"], "confirmed_at": item["at"], "lender_known": own.lender_known(terms.get("lender")), **item["record"]})
                 continue
             if item["kind"] != "case":
                 continue
@@ -390,9 +428,30 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         """The signed-in person's own cases and confirmed letters, newest first, for their sphere. Nothing for someone not signed in."""
         user = account(request)
         if not user:
-            return json_response({"signed_in": False, "cases": [], "letters": []})
+            return json_response({"signed_in": False, "cases": [], "letters": [], "borrower_id": None, "about": None, "loans": []})
         cases_out, letters = own_items(user)
-        return json_response({"signed_in": True, "cases": cases_out, "letters": letters})
+        borrower_id, person = own.person(user) or (None, {"about": None, "loans": []})
+        added = {l["letter_id"]: l["row"]["loan_id"] for l in person["loans"]}
+        loans = [{"loan_id": l["row"]["loan_id"], "lender_name": l["lender_name"], "loan_type": l["row"]["loan_type"], "balance": l["row"]["outstanding_principal_inr"],
+                  "emi": l["row"]["emi_inr"]} for l in person["loans"]]
+        return json_response({"signed_in": True, "cases": cases_out, "letters": [{**l, "loan_id": added.get(l["letter_id"])} for l in letters],
+                              "borrower_id": borrower_id, "about": person["about"], "loans": loans})
+
+    @app.post("/api/me/loans", status_code=201)
+    def add_own_loan(body: OwnLoanIn, request: Request):
+        """A letter the person confirmed becomes a loan in their own portfolio (own_loans.py). Only its owner ever sees it."""
+        user = account(request)
+        if not user:
+            raise HTTPException(401, "Please sign in to add your own loan.")
+        letter = next((i for i in store.owned_by(user) if i["kind"] == "letter" and i["item_id"] == body.letter_id), None)
+        if letter is None:
+            raise HTTPException(404, "There is no confirmed letter of yours with that ID. Please upload it and confirm it first.")
+        about = body.model_dump(include={"monthly_income", "monthly_expenses", "savings", "credit_score", "employment_type"})
+        try:
+            borrower_id, loan_id = own.add(user, body.letter_id, letter["record"].get("terms") or {}, about, body.lender_type, body.paid_on_time)
+        except CannotAdd as exc:
+            raise HTTPException(422, str(exc)) from None
+        return json_response({"borrower_id": borrower_id, "loan_id": loan_id}, 201)
 
     # ================================================================ LoanPilot Help (D-073): signed-in people only, history kept 3 months
     from ..help import assistant as helper
@@ -441,22 +500,22 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         return json_response({"cleared": store.clear_help_messages(user)})
 
     @app.get("/api/cases")
-    def cases(borrower_id: str | None = None, state: str | None = None):
-        return json_response({"cases": [{"case_id": c, "state": (k := store.load_case(c)).state, "event_type": k.event_type, "borrower_id": k.borrower_id, "loan_id": k.loan_id}
-                                        for c in store.case_ids(state=state, borrower_id=borrower_id)]})
+    def cases(request: Request, borrower_id: str | None = None, state: str | None = None):
+        return json_response({"cases": [{"case_id": k.case_id, "state": k.state, "event_type": k.event_type, "borrower_id": k.borrower_id, "loan_id": k.loan_id}
+                                        for k in map(store.load_case, store.case_ids(state=state, borrower_id=borrower_id)) if own.may_see(k.borrower_id, account(request))]})
 
     @app.get("/api/cases/{case_id}")
     def case(case_id: str, request: Request):
-        c = case_or_404(case_id)
+        c = case_or_404(case_id, request)
         extra = store.extra(case_id)
         case_mode = "demo" if (extra.get("ai") or {}).get("provider") == "demo" else mode  # a case that fell back says so
         return json_response({"case": c.to_dict(), "extra": extra, "mode": case_mode, "running": case_id in active,
-                              "approval": gate.state(case_id, account(request))})
+                              "approval": gate.state(case_id, account(request)), **({"stream_key": stream_key(case_id)} if is_own(c.borrower_id) else {})})
 
     @app.get("/api/cases/{case_id}/stream")
-    def stream(case_id: str, request: Request, after: int = 0):
+    def stream(case_id: str, request: Request, after: int = 0, key: str = ""):
         """The live trace as server-sent events. A browser that reconnects sends Last-Event-ID, and gets only what it missed."""
-        case_or_404(case_id)
+        case_or_404(case_id, request, key)
         try:
             seq = int(request.headers.get("last-event-id") or after)
         except ValueError:
@@ -492,7 +551,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
     @app.post("/api/cases/{case_id}/decision")
     def decision(case_id: str, body: DecisionIn, request: Request):
         """The person approves, changes or rejects. No agent has a way to call this; approval.py says which person may."""
-        case_or_404(case_id)
+        case_or_404(case_id, request)
         try:
             who = gate.check(case_id, account(request), body.pin)
         except Refused as exc:
@@ -509,7 +568,7 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
 
     @app.post("/api/cases/{case_id}/resume", status_code=202)
     def resume(case_id: str, request: Request):
-        c = case_or_404(case_id)
+        c = case_or_404(case_id, request)
         with lock:
             busy = case_id in active
         if c.state != "handed_over" or busy:
@@ -521,8 +580,8 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
 
     # ================================================================ the values only the person can give (ADR 0001)
     @app.post("/api/facts/conversion-fee")
-    def conversion_fee(body: ConversionFeeIn):
-        loan_or_404(body.loan_id)
+    def conversion_fee(body: ConversionFeeIn, request: Request):
+        svc = loan_or_404(body.loan_id, request)
         fee = money(body.fee, "the fee")
         try:
             svc.give_conversion_fee(body.loan_id, fee)
@@ -532,8 +591,8 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         return json_response({"saved": True, "loan_id": body.loan_id, "fee": fee})
 
     @app.post("/api/facts/investment-return")
-    def investment_return(body: InvestmentReturnIn):
-        borrower_or_404(body.borrower_id)
+    def investment_return(body: InvestmentReturnIn, request: Request):
+        svc = borrower_or_404(body.borrower_id, request)
         pct = money(body.annual_return_pct, "the return")
         try:
             svc.give_investment_return(body.borrower_id, pct, body.return_basis)
@@ -568,10 +627,11 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         return (WEB / "confirm.html").read_text(encoding="utf-8")
 
     @app.post("/api/{session}/confirm")
-    def confirm_letter(session: str, request: Request):
-        """The Document Reader's confirm, unchanged; a signed-in person's confirmed letter is also remembered as theirs (D-070): the loan terms only."""
+    def confirm_letter(session: str, request: Request, demo: bool = False):
+        """The Document Reader's confirm, unchanged; a signed-in person's confirmed letter is also remembered as theirs (D-070): the loan terms only.
+        A letter read in the site's demo is nobody's."""
         out = reader_confirm(session)
-        if account(request) and out.get("confirmed"):
+        if account(request) and out.get("confirmed") and not demo:
             terms = {f["key"]: f["value"] for f in out["fields"] if f["value"] not in (None, "")}
             store.set_owner("letter", session, account(request), {"terms": terms})
         return out

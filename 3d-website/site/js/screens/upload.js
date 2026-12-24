@@ -5,13 +5,13 @@
 (function (root) {
   'use strict';
   root.UploadScreen = function create(env) {
-    const F = root.Fmt, API = root.API, esc = F.esc;
+    const F = root.Fmt, API = root.API, Shell = root.Shell, esc = F.esc;
     const $ = (id) => document.getElementById(id);
     let S = null, editing = null, samples = [], demos = {}, scans = true, name = '';
 
-    const intro = () => `<div class="notice">Choose a sample letter, or upload a sanction letter. ${scans ? 'It can be a PDF, or photos of its pages (JPG or PNG, up to 5, in order). Photos and scanned PDFs are read on this computer; the picture never leaves it.' : 'It must be a PDF whose words you can select with the mouse, such as one a bank emailed. This website cannot read photos or scanned pages.'} The Document Reader reads out the details; you check them, and type in any it could not find. Nothing is calculated until you confirm.</div>`;
+    const intro = () => `<div class="notice">${Shell.inDemo() ? 'Choose a sample letter, or upload a sanction letter.' : 'Upload your loan letter.'} ${scans ? 'It can be a PDF, or photos of its pages (JPG or PNG, up to 5, in order). Photos and scanned PDFs are read on this computer; the picture never leaves it.' : 'It must be a PDF whose words you can select with the mouse, such as one a bank emailed. This website cannot read photos or scanned pages.'} The Document Reader reads out the details; you check them, and type in any it could not find. Nothing is calculated until you confirm.</div>`;
 
-    async function show() {
+    async function show(letterId) {
       env.loading('the upload screen');
       const t0 = env.token();
       let health;
@@ -21,12 +21,13 @@
       if (!scans) demos = Object.fromEntries(Object.entries(demos).filter(([k]) => !k.includes('scan')));
       env.show(`<h1>Upload a letter</h1>
         <p class="lead">The Document Reader reads a sanction letter, shows where each detail came from, and stops to ask when anything is missing or unclear. You check and confirm. <span class="reader-mode" id="mode">no letter read yet</span></p>
-        <div class="startbar">
-          <div class="panel"><h2>A sample letter</h2><label>Letter<select id="sample">${samples.map((x) => `<option>${esc(x)}</option>`).join('')}</select></label>
+        <div class="startbar${Shell.inDemo() ? '' : ' one'}">
+          <div class="panel"${Shell.inDemo() ? '' : ' hidden'}><h2>A sample letter</h2><label>Letter<select id="sample">${samples.map((x) => `<option>${esc(x)}</option>`).join('')}</select></label>
             <div class="row"><button class="go" id="read-sample">Read this sample letter</button></div></div>
           <div class="panel"><h2>Your own file</h2><p class="muted small">${scans ? "A PDF, or up to 5 photos of the letter's pages, in order (JPG or PNG)." : 'Any loan letter as a PDF with selectable text.'} Never upload a real customer's letter to this demo.</p>
-            <label>${scans ? 'PDF or photos' : 'PDF'}<input type="file" id="file" accept="application/pdf${scans ? ',image/png,image/jpeg' : ''}" ${scans ? `multiple title="A PDF, or up to 5 photos of the letter's pages, in order"` : 'title="A PDF with selectable text"'}></label></div>
-          <div class="panel"><h2>A hard case</h2><label>Try<select id="demo">${Object.entries(demos).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select></label>
+            <label>${scans ? 'PDF or photos' : 'PDF'}<input type="file" id="file" accept="application/pdf${scans ? ',image/png,image/jpeg' : ''}" ${scans ? `multiple title="A PDF, or up to 5 photos of the letter's pages, in order"` : 'title="A PDF with selectable text"'}></label>
+            ${Shell.inDemo() ? '' : '<p class="small">No letter at hand? <a href="files/sample-loan-letter.pdf" download>Download a made-up one</a> and upload it.</p>'}</div>
+          <div class="panel"${Shell.inDemo() ? '' : ' hidden'}><h2>A hard case</h2><label>Try<select id="demo">${Object.entries(demos).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select></label>
             <div class="row"><button class="go sec" id="read-demo">Go</button></div></div>
         </div>
         <div id="err" class="err" role="alert"></div>
@@ -35,6 +36,7 @@
       $('read-sample').onclick = () => run(() => API.readSample($('sample').value));
       $('read-demo').onclick = () => { if ($('demo').value.includes('scan')) reading(1); run(() => API.readDemo($('demo').value)); };
       $('file').onchange = readFile;
+      if (letterId && !Shell.inDemo()) finish(letterId);
     }
 
     async function run(call) {
@@ -103,10 +105,10 @@
       const m = $('mode');
       m.textContent = S.mode; m.className = 'reader-mode' + (String(S.mode).startsWith('live AI') ? ' live' : '');
       let b;
-      if (S.state === 'confirmed') b = `<div class="notice ok"><strong>Confirmed.</strong> Your loan details were confirmed at ${esc(S.confirmed.at)} with ${esc(S.confirmed.changes)} change(s) recorded. Only now can LoanPilot start. The Document Reader did not calculate or decide anything.</div>`;
+      if (S.state === 'confirmed') b = `<div class="notice ok"><strong>Confirmed.</strong> Your loan details were confirmed at ${esc(S.confirmed.at)} with ${esc(S.confirmed.changes)} change(s) recorded. ${Shell.inDemo() ? 'In the demo it is not added to anyone\'s loans: sign in, or leave the demo, to add your own.' : 'One step is left before your loan appears.'}</div><div id="addloan"></div>`;
       else if (S.state === 'cancelled') b = '<div class="notice bad"><strong>Cancelled.</strong> This loan was discarded. Nothing was saved.</div>';
       else if (!S.can_confirm) b = `<div class="notice warn"><strong>Not calculated yet.</strong><br>${S.open.length > 5 ? `I still need these from you: ${esc(S.open.join(', '))}.` : esc(S.ask).replace(/\n/g, '<br>')}<br>Nothing is assumed, not even zero.</div>`;
-      else b = '<div class="notice ok"><strong>All details settled.</strong> Press Confirm and LoanPilot can start. Nothing was assumed.</div>';
+      else b = '<div class="notice ok"><strong>All details settled.</strong> Press Confirm these details, below. Nothing was assumed.</div>';
       const live = S.state === 'needs_you' || S.state === 'settled';
       const scan = S.scanned ? `<div class="notice"><strong>Read from a scan${S.pages > 1 ? ` (${esc(S.pages)} pages)` : ''}.</strong> The text on the left was read from your picture by OCR on this computer, so a digit or a word can be misread. Check every value against your paper before you confirm.</div>` : '';
       const read = S.fields.filter((f) => f.status !== 'missing').length;
@@ -125,7 +127,10 @@
       app.querySelectorAll('[data-open-edit]').forEach((b) => { b.onclick = () => { editing = b.dataset.openEdit; render(); const i = app.querySelector('form[data-edit] input'); if (i) i.focus(); }; });
       app.querySelectorAll('[data-cancel-edit]').forEach((b) => { b.onclick = () => { editing = null; render(); }; });
       app.querySelectorAll('[data-check]').forEach((b) => { b.onclick = () => run2(() => API.check(S.session, b.dataset.check)); });
-      if ($('confirm')) $('confirm').onclick = () => run2(() => API.confirm(S.session));
+      if ($('confirm')) $('confirm').onclick = async () => {
+        await run2(() => API.confirm(S.session));
+        if (S && S.state === 'confirmed') { bring(); if (!Shell.inDemo()) finish(S.session, $('addloan')); }
+      };
       if ($('cancel')) $('cancel').onclick = () => run2(() => API.cancel(S.session));
       if ($('push')) $('push').onclick = async () => {
         try { const r = await API.carryOn(S.session); $('pushbox').innerHTML = `<div class="notice bad"><strong>I can't continue.</strong><br>${esc(r.explanation)}</div>`; }
@@ -137,6 +142,49 @@
       $('err').textContent = '';
       env.busy(true);
       try { const d = await call(); if (d) { S = d; editing = null; render(); } } catch (e) { $('err').textContent = e.message; } finally { env.busy(false); }
+    }
+
+    // ---------------------------------------------------------------- the last step: what a letter cannot say, then the loan is in the person's portfolio (D-085)
+    const EMPLOYMENT = { salaried: 'Salaried', self_employed_professional: 'Self-employed professional', self_employed_business: 'Own business' };
+    const LENDERS = { public_bank: 'Public bank (such as SBI)', private_bank: 'Private bank', small_finance_bank: 'Small finance bank', housing_finance_company: 'Housing finance company', nbfc: 'NBFC', fintech: 'Fintech lender' };
+    const pick = (map, chosen) => `<option value="">Choose…</option>${Object.entries(map).map(([k, v]) => `<option value="${k}"${k === chosen ? ' selected' : ''}>${esc(v)}</option>`).join('')}`;
+
+    async function finish(letterId, slot) {
+      const t0 = env.token();
+      let me;
+      try { me = await Shell.loadMe(true); } catch (e) { $('err').textContent = e.message; return; }
+      if (env.token() !== t0) return;
+      const box = slot || $('app'), letter = me.letters.find((l) => l.letter_id === letterId), a = me.about || {};
+      if (!letter) { box.innerHTML = '<div class="notice bad">This confirmed letter was not found in your account. Please upload it again.</div>'; return; }
+      if (letter.loan_id) { location.hash = `#/loan/${letter.loan_id}`; return; }
+      const t = letter.terms || {}, n = (v) => esc(v ? String(v).replace(/\.00$/, '') : '');
+      box.innerHTML = `<form class="panel addloan" id="addform"><h2>Add this loan to your portfolio</h2>
+        <p class="muted">${esc([t.lender, t.loan_type ? `${F.words(t.loan_type)} loan` : '', t.amount ? F.inr(t.amount) : ''].filter(Boolean).join(' · '))}. A letter does not say these things, and LoanPilot never assumes them. Only you will see them. Please use made-up figures.</p>
+        <div class="fields">
+          <label>Monthly income after tax (₹)<input name="monthly_income" inputmode="decimal" required placeholder="e.g. 120000" value="${n(a.monthly_net_income_inr)}"></label>
+          <label>Monthly expenses, without EMIs (₹)<input name="monthly_expenses" inputmode="decimal" required placeholder="e.g. 40000" value="${n(a.monthly_expenses_inr)}"></label>
+          <label>Savings you could use (₹)<input name="savings" inputmode="decimal" required placeholder="e.g. 200000" value="${n(a.liquid_savings_inr)}"></label>
+          <label>Credit score<input name="credit_score" inputmode="numeric" required placeholder="300 to 900" value="${n(a.credit_score)}"></label>
+          <label>Your work<select name="employment_type" required>${pick(EMPLOYMENT, a.employment_type)}</select></label>
+          ${letter.lender_known ? '' : `<label>What kind of lender is ${esc(t.lender || 'it')}?<select name="lender_type" required>${pick(LENDERS)}</select></label>`}
+        </div>
+        <label class="tick"><input type="checkbox" name="paid_on_time"> <span>Every EMI so far was paid on time, and nothing extra was paid. The balance is worked out from the letter, so it is right only if this is true.</span></label>
+        <div class="row"><button class="go accent" type="submit" id="addgo">Add this loan</button></div><div class="err" id="adderr" role="alert"></div></form>`;
+      $('addform').noValidate = true;
+      $('addform').onsubmit = async (e) => {
+        e.preventDefault();
+        const f = e.currentTarget, v = (k) => (f.elements[k] ? f.elements[k].value.trim() : null);
+        $('adderr').textContent = '';
+        $('addgo').disabled = true;
+        env.busy(true);
+        try {
+          const r = await API.addLoan({ letter_id: letterId, monthly_income: v('monthly_income'), monthly_expenses: v('monthly_expenses'), savings: v('savings'), credit_score: v('credit_score'),
+            employment_type: v('employment_type'), lender_type: v('lender_type') || null, paid_on_time: f.elements.paid_on_time.checked });
+          await Shell.loadMe(true);
+          Shell.toast('Your loan is in your portfolio.');
+          location.hash = `#/portfolio/${r.borrower_id}`;
+        } catch (x) { if ($('adderr')) { $('adderr').textContent = x.message; $('addgo').disabled = false; } } finally { env.busy(false); }
+      };
     }
 
     return { show };

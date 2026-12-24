@@ -202,6 +202,7 @@ body.menu .bars i:first-child{transform:translateY(0) rotate(45deg)}
 body.menu .bars i:last-child, body.menu .menu-btn:hover .bars i:last-child{transform:translateY(0) rotate(-45deg)}
 body.login .qnav, body.login .picker, body.login .user, body.login .menu-btn{display:none}
 body.home .picker{display:none}
+body[data-mode="own"] .picker{display:none!important}  /* the demo borrowers are the demo's */
 .progress{position:fixed;top:0;left:0;height:2px;width:0;background:var(--accent);z-index:95;opacity:0;transition:width .4s var(--ease), opacity .4s}
 .progress.on{opacity:1}
 .netbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--top-h) + 4px);z-index:65;display:flex;gap:12px;align-items:center;
@@ -216,7 +217,7 @@ body.menu #menu{clip-path:inset(0);pointer-events:auto}
   transition:opacity .45s var(--ease), letter-spacing .45s var(--ease)}
 #menu nav.big a:hover,#menu nav.big a:focus-visible,#menu nav.big a.on{opacity:1;letter-spacing:.012em}
 #menu .small-links{display:flex;gap:22px;justify-content:center;align-items:center;margin-top:22px;font-size:13px;flex-wrap:wrap}
-#menu .small-links a,#menu .small-links button{color:var(--soft);text-decoration:underline;text-underline-offset:3px;min-height:44px}
+#menu .small-links a,#menu .small-links button{display:inline-flex;align-items:center;font:inherit;line-height:1.2;color:var(--soft);text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0;margin:0}
 #menu .phone-only{display:block}
 #menu #mnav{display:none}
 .addr{position:fixed;left:calc(var(--pad) + var(--safe-left));right:calc(var(--pad) + var(--safe-right));bottom:calc(var(--pad) + var(--safe-bottom));font-size:12.5px;
@@ -762,3 +763,19 @@ body.touring .help-fab,body.menu .help-fab,body.intro .help-fab,body.helping .he
   *, *::before, *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.14s !important;scroll-behavior:auto !important}
   .verdict,.paper,.loop{transform:none!important}
 }
+
+/* ---- a person's own page (D-085): empty until a letter is added */
+.emptyhome{display:none}
+body.home[data-sphere="empty"] .emptyhome{display:block;position:fixed;z-index:30;left:50%;bottom:clamp(96px,15vh,170px);transform:translateX(-50%);width:min(520px,calc(100vw - 40px));text-align:center}
+.emptyhome h2{font-family:var(--serif);font-weight:400;font-size:clamp(22px,2.4vw,30px);margin:0 0 8px}
+.emptyhome p{color:var(--soft);margin:0 0 16px;font-size:14.5px;line-height:1.5}
+.emptyhome .row{justify-content:center}
+body.home[data-sphere="empty"] .cue, body.home[data-sphere="empty"] .story, body.home[data-sphere="empty"] .gridbtn{display:none}
+.startbar.one{grid-template-columns:minmax(0,560px)}
+.addloan .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:14px 0}
+.addloan label{display:block}
+.addloan .fields input,.addloan .fields select{width:100%}
+.addloan label.tick{display:flex;flex-direction:row;gap:10px;align-items:flex-start;margin:6px 0 16px;line-height:1.45}
+.addloan .tick input{width:20px;height:20px;min-height:0;flex:none;margin-top:1px}
+body.login #tourBtn{margin-left:auto}
+@media (max-width:900px), (max-height:700px){body.home[data-sphere="empty"] .bio{display:none}}

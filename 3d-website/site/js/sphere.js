@@ -2,8 +2,8 @@
    21 cards on a Fibonacci sphere, each a real screen from one of the 8 demo borrowers' cases; drag to rotate (momentum, ±32° pitch), scroll 16vh to move
    closer, a flat grid, and a lightbox that grows from the card and shows that borrower's portfolio, live from the API (/api/borrowers/{id}).
    The headline sits on the sphere's origin and is counter-rotated every frame, exactly as in the reference.
-   What floats depends on who is looking (D-070): a signed-in person's own cases and confirmed letters come first (the rest of the sphere is filled
-   with what LoanPilot can do); someone signed in with nothing of their own yet sees that general sphere; the demo screens float in demo mode. */
+   What floats depends on who is looking (D-085): in the demo, the demo borrowers' screens; for a signed-in person, their own loans, letters and cases and
+   nothing else, so a new account is empty until a letter is added. */
 (function (root) {
   'use strict';
   const F = root.Fmt;
@@ -19,30 +19,6 @@
   ].map(([file, dc, screen, tall]) => ({ file, dc, screen, tall: !!tall, borrower: 'B000' + dc.slice(3) }));
   const SCREEN = { refinance: 'the refinance verdict', explanation: 'the explanation', approval: 'the approval', scenarios: 'the scenarios', rules: 'the rules panel', trace: 'the live trace' };
   const STORY = ['The rate rose on 4 December.', 'The EMI stayed the same.', 'LoanPilot found 171 months left, not 162.'];  /* DC05: the engine's own figures (demo-cases/DC05) */
-  /* the general sphere: what LoanPilot can do, each card opening that part of the site */
-  const GENERAL = [
-    ['Start a case', 'Should I switch lenders?', 'Every current offer checked: Switch, Stay, Negotiate or Wait.', '#/events'],
-    ['Start a case', 'A rate change', 'What a benchmark move does to your EMI and your end date.', '#/events'],
-    ['Start a case', 'A bonus: prepay or invest?', 'Paying down the loan against investing, at the return you give.', '#/events'],
-    ['Start a case', 'Income changed', 'Every loan re-planned around your new monthly income.', '#/events'],
-    ['Start a case', 'Which loan first?', 'With several loans, which one to pay down first.', '#/events'],
-    ['Your papers', 'Upload your sanction letter', 'Each detail shown with the sentence it came from.', '#/upload'],
-    ['Agent 1', 'Document Reader', 'Reads your letter and stops to ask when anything is missing.', '#/how'],
-    ['Agent 2', 'Refinance Monitor', 'Watches the rates and the news, and checks if switching pays.', '#/how'],
-    ['Agent 3', 'Scenario', 'Prices every what-if with the calculation engine.', '#/how'],
-    ['Agent 4', 'Planner', 'Picks the engine\'s first choice among the safe options.', '#/how'],
-    ['Agent 5', 'Explainer', 'Plain words; code fills in every figure.', '#/how'],
-    ['Code', 'Number check', 'One wrong figure and the explanation is rejected.', '#/how'],
-    ['You', 'You decide', 'Nothing happens until you approve, change or reject.', '#/how'],
-    ['The data', '1,000 borrowers', '1,483 synthetic loans from 16 lenders.', '#/trust'],
-    ['The news', '29 news sources', 'Real rate news, checked by code before it is used.', '#/trust'],
-    ['The tools', '26 read-only tools', 'None can write, pay, apply or switch.', '#/how'],
-    ['The engine', 'Every figure from tested code', 'Exact decimal arithmetic, tested on every loan.', '#/trust'],
-    ['Try it', 'The 8 demo cases', 'Run them live, or read the recorded runs.', '#/try'],
-    ['Trust', 'How we tested it', 'What it gets wrong, and the controls.', '#/trust'],
-    ['The daily limit', 'Pauses, never guesses', 'At the AI\'s limit a case waits and carries on by itself.', '#/how'],
-    ['Privacy', 'Your details stay hidden', 'Names and numbers are masked before any AI reads anything.', '#/about'],
-  ].map(([kicker, title, line, href]) => ({ kicker, title, line, href }));
   const EVENT_TITLE = { new_offer: 'Should I switch lenders?', rate_change: 'A rate change', bonus: 'A bonus: prepay or invest?', income_change: 'Income changed',
     borrower_question: 'A question about your loans', sanction_letter: 'A sanction letter' };
   let tiles = null, storyLines = STORY, shown = 'demo';
@@ -221,7 +197,7 @@
       else if (e.key === 'Enter' || e.key === ' ') {
         const card = e.target.closest && e.target.closest('.card3');
         if (card) { e.preventDefault(); open(+card.dataset.idx, card); }
-        else if (e.target === document.body || e.target === stage) { e.preventDefault(); const front = cards.reduce((a, c, i) => (c.zf > cards[a].zf ? i : a), 0); open(front, cards[front].el); }
+        else if (e.target === document.body || e.target === stage) { e.preventDefault(); const front = cards.reduce((a, c, i) => (!c.el.hidden && (a < 0 || c.zf > cards[a].zf) ? i : a), -1); if (front >= 0) open(front, cards[front].el); }
       }
     });
     gridBtn.addEventListener('click', () => setGrid(!body.classList.contains('gridview')));
@@ -264,7 +240,7 @@
   }
 
   async function open(i, fromEl) {
-    if (tiles && tiles[i]) { location.hash = tiles[i].href; return; }  /* a card of the personal or general sphere opens its page */
+    if (tiles) { if (tiles[i]) location.hash = tiles[i].href; return; }  /* a card of the personal or general sphere opens its page */
     const c = CARDS[i];
     const ticket = ++openToken;
     source = fromEl; lastFocus = document.activeElement;
@@ -353,12 +329,16 @@
       foot: [c.borrower_id, c.loan_id, c.recommended ? `recommended: ${c.recommended}` : ''].filter(Boolean).join(' · '),
       href: c.state === 'waiting_for_approval' ? `#/approval/${c.case_id}` : `#/trace/${c.case_id}` };
   }
+  function loanTile(l) {
+    return { mine: true, kicker: `Your loan · ${l.loan_id}`, title: l.lender_name || 'Your loan', tone: 'ok', line: `${F.words(l.loan_type)} loan · ${F.inr(l.balance)} left`,
+      foot: `EMI ${F.inr(l.emi)} a month`, href: `#/loan/${l.loan_id}` };
+  }
   function letterTile(l) {
     const t = l.terms || {};
     const rate = t.rate ? `${t.rate}%${t.rate_type ? ' ' + t.rate_type : ''}` : '';
-    return { mine: true, kicker: 'Your sanction letter', title: t.lender || 'Your loan', tone: 'ok',
+    return { mine: true, kicker: 'Your letter · not a loan yet', title: t.lender || 'Your loan', tone: 'ok',
       line: [t.loan_type ? `${F.words(t.loan_type)} loan` : '', t.amount ? F.inr(t.amount) : ''].filter(Boolean).join(' · ') || 'Confirmed by you',
-      foot: [rate, t.tenure ? `${t.tenure} months` : ''].filter(Boolean).join(' · '), href: '#/upload' };
+      foot: [rate, t.tenure ? `${t.tenure} months` : ''].filter(Boolean).join(' · '), href: `#/upload/${l.letter_id}` };
   }
 
   function tileHtml(t) {
@@ -370,6 +350,7 @@
   function setTiles(list) {
     tiles = list;
     cards.forEach((c, i) => {
+      c.el.hidden = gridFigs[i].el.hidden = !!(list && !list[i]);  /* a person's own sphere holds their own cards and nothing else */
       const fig = c.el.querySelector('figure'), old = fig.querySelector('.tile'), t = list && list[i];
       if (old) old.remove();
       c.img.hidden = !!t;
@@ -388,27 +369,24 @@
 
   let asking = 0;
   async function personalise() {
-    const ticket = ++asking, A = root.Auth, h = root.Shell.state.health;
-    let me = null, token = null;
-    try {
-      token = A && A.user ? await A.accessToken() : null;
-      if (token) me = await root.API.me();
-    } catch (e) { me = null; }
+    const ticket = ++asking, Shell = root.Shell;
+    let me = null, failed = false;
+    if (!Shell.inDemo()) { try { me = await Shell.loadMe(true); } catch (e) { failed = true; } }
     if (ticket !== asking) return shown;
-    const mine = me && me.signed_in ? [...me.letters.map(letterTile), ...me.cases.map(caseTile)] : [];
-    const kind = mine.length ? 'mine' : (token && h && h.mode === 'live') ? 'general' : 'demo';
-    if (kind === 'demo') { setTiles(null); storyLines = STORY; }
+    const demo = Shell.inDemo();
+    const cases = me ? me.cases.filter((c) => Shell.isOwnId(c.borrower_id)) : [], letters = me ? me.letters.filter((l) => !l.loan_id) : [], loans = me ? me.loans : [];
+    const mine = [...loans.map(loanTile), ...letters.map(letterTile), ...cases.map(caseTile)];
+    const kind = demo ? 'demo' : mine.length ? 'mine' : failed ? 'unknown' : 'empty';
+    if (demo) { setTiles(null); storyLines = STORY; }
     else {
-      /* the person's own cards take the slots that face the viewer first (the front of the sphere, near its equator) */
+      /* the person's own cards take the slots that face the viewer first (the front of the sphere, near its equator); the other slots stay empty */
       const order = cards.map((c, i) => i).sort((a, b) => (cards[b].z - Math.abs(cards[b].y) * 0.7) - (cards[a].z - Math.abs(cards[a].y) * 0.7));
-      const queue = mine.slice(0, N).concat(GENERAL.slice(0, Math.max(0, N - mine.length)));
       const list = new Array(N);
-      order.forEach((slot, k) => { list[slot] = queue[k]; });
+      order.forEach((slot, k) => { list[slot] = mine[k]; });
       setTiles(list);
-      const nc = me ? me.cases.length : 0, nl = me ? me.letters.length : 0;
-      storyLines = kind === 'mine'
-        ? [`Your ${nc ? `${nc} case${nc === 1 ? '' : 's'}` : ''}${nc && nl ? ' and ' : ''}${nl ? `${nl} letter${nl === 1 ? '' : 's'}` : ''}, floating first.`, 'Open a card to see where it stands.', 'Every figure comes from the calculation engine.']
-        : ['Nothing of yours here yet.', 'Start a case, or upload your sanction letter.', 'Every card opens a part of LoanPilot.'];
+      const n = (k, word) => (k ? `${k} ${word}${k === 1 ? '' : 's'}` : '');
+      storyLines = kind === 'mine' ? [`Yours: ${[n(loans.length, 'loan'), n(letters.length, 'letter'), n(cases.length, 'case')].filter(Boolean).join(', ')}.`, 'Open a card to see where it stands.', 'Every figure comes from the calculation engine.']
+        : [failed ? "Can't load your loans right now. Please try again in a minute." : ''];
     }
     shown = kind;
     body.dataset.sphere = kind;
@@ -420,5 +398,5 @@
   function enter() { layout(true); personalise(); setTimeout(() => story(true), 600); }
   function leave() { if (body.classList.contains('lit')) closeNow(); setGrid(false); story(false); body.classList.remove('deep'); }
 
-  root.Sphere = { build, load, enter, leave, close, setGrid, personalise, CARDS, GENERAL, get shown() { return shown; }, get radius() { return R; } };
+  root.Sphere = { build, load, enter, leave, close, setGrid, personalise, CARDS, get shown() { return shown; }, get radius() { return R; } };
 })(window);

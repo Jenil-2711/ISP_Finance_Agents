@@ -53,6 +53,6 @@ None open.
 - A Negotiate verdict can't be shown on dataset v1: no MCLR loan's repricing passes the margin check. The rule is tested on made-up engine results.
 - Security limits (names in free text, shared demo cases, no limit per person on cases): see the [security review](reviews/security-review.md).
 - Synthetic loans and lenders. GST at 18% rests on secondary sources. The NBFC layers are our proposal. Dates are limited to days 1 to 28.
-- The hosted website cannot read photos or scanned PDFs (no OCR engine on the free plan); a confirmed letter does not become a loan the agents analyse (D-084).
+- The hosted website cannot read photos or scanned PDFs (no OCR engine on the free plan). A loan added from a letter cannot yet be edited or removed (D-085).
 - Scanned letters were measured on pictures made in code. Handwriting is not read.
 - See [plan.md section 11](plan.md) and the [Q&A sheet](Planning/qa-sheet.md).
