@@ -1,6 +1,6 @@
 # LoanPilot introductory film: production document
 
-`LoanPilot_Intro.mp4` (delivered separately, about 66 MB, not stored in the repository): 120 seconds, 1920 × 1080, 30 fps, H.264, stereo AAC. Captions: `LoanPilot_Intro.srt`.
+[`LoanPilot_Intro.mp4`](<../../website video/LoanPilot_Intro.mp4>): 120 seconds, 1920 × 1080, 30 fps, H.264, stereo AAC. Captions: [`LoanPilot_Intro.srt`](<../../website video/LoanPilot_Intro.srt>).
 
 ## 1. Product understanding, checked against the code
 
