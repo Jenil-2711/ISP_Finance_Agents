@@ -122,10 +122,10 @@ The client secret is typed only in Supabase, never in this repository or in chat
 
 ## Your own page, and the demo (D-070, D-085)
 
-- **Signed in:** your own loans, letters and cases, and nothing else. A new account is empty until you upload a loan letter, confirm it and add the loan. The backend knows whose is whose by the login's account id only, after Supabase has checked the login (`host_api.py`), and shows your loans and cases to nobody else.
+- **Signed in:** a sphere of 21 general windows. A window whose detail is in your letter, loan or cases shows yours (green), in its own place; the rest stay general. Nothing of the demo shows. The backend knows whose is whose by the login's account id only, after Supabase has checked the login (`host_api.py`), and shows your loans and cases to nobody else.
 - **The demo** (**See the demo**, or **Demo tour**; no login needed): the demo borrowers, their cases and the sample letters. **Exit demo** goes back to your own page, or to the login page. Starting a case or reading a letter still needs a sign-in.
 - **A laptop with no accounts** (`serve_site.py`) and the preview without login always show the demo.
-- Checked by `tests/run_own_account.sh` (49 checks).
+- Checked by `tests/run_own_account.sh` (53 checks).
 
 ## LoanPilot Help (D-073)
 

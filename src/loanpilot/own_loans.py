@@ -7,18 +7,23 @@ tool and agent works on their loan exactly as on any other, and nobody else's re
     lender when LoanPilot does not know it) is asked for, never assumed (ADR 0001).
   * The balance is the engine's, from the letter's schedule. That is right only if every EMI was paid on time and nothing extra was paid, so the
     person must say so; if not, the loan is not added.
+  * A loan on the own rate (MCLR or a reference rate) of a lender that is not in the data: LoanPilot has no history of that rate, so the person gives
+    the rate they pay today. That is enough while the loan has not had a reset; after one, only if they say the rate has been the same since the start.
   * A loan the engine or the rules cannot work with is refused with the reason, before anything is saved.
   * IDs: borrowers from B9001 and loans from LN90001, a range the dataset never uses. The account id is kept in the store only.
 """
 
 import copy
 import threading
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from types import SimpleNamespace
 
 from .agents.document_reader.reader import KEYS, letter_today, to_loan_record
 from .dataset.io import contract_from_row
-from .engine import loan_status
+from .dates import add_months, month_start
+from .engine import PlanningRates, loan_status
+from .rates import InternalRates, RateSource
 from .service import LoanPilotService
 from .validation import validate_loan
 
@@ -26,6 +31,7 @@ FIRST_BORROWER, FIRST_LOAN, LAST_BORROWER, LAST_LOAN = 9001, 90001, 9999, 99999
 EMPLOYMENT = ("salaried", "self_employed_professional", "self_employed_business")
 LENDER_TYPES = ("public_bank", "private_bank", "small_finance_bank", "housing_finance_company", "nbfc", "fintech")
 MOST_LOANS = 10  # for one person
+LENDERS_OWN = ("mclr", "lender_reference_rate")  # benchmarks each lender sets for itself
 LOAN_COLUMNS = ("lender_id", "loan_type", "purpose", "sanction_date", "first_emi_date", "sanctioned_amount_inr", "original_tenure_months", "moratorium_months", "rate_type",
                 "benchmark_type", "spread_pct", "fixed_rate_pct", "reset_frequency_months", "credit_score_at_sanction", "processing_fee_paid_inr", "part_prepayment_charge_pct",
                 "foreclosure_charge_pct", "lock_in_months", "sanction_letter_id")
@@ -115,6 +121,29 @@ class OwnLoans:
         wanted = " ".join(str(name or "").lower().split())
         return next((i for i, n in self.svc.lender_name.items() if " ".join(n.lower().split()) == wanted), None)
 
+    def asks_rate(self, terms: dict) -> dict:
+        """Does this letter's loan need today's rate from the person, and has it already had a reset (so that one rate may not be the whole story)?"""
+        follows_own = str(terms.get("benchmark") or "").lower() in LENDERS_OWN and str(terms.get("rate_type") or "").lower() == "floating"
+        if not follows_own or self.lender_known(terms.get("lender")):
+            return {"rate": False, "unchanged": False}
+        try:
+            reset = add_months(date.fromisoformat(terms["sanction_date"]), int(terms["reset"])) <= self.svc.as_of
+        except (KeyError, ValueError):
+            reset = True
+        return {"rate": True, "unchanged": reset}
+
+    def _rates_with(self, loans: list[dict]) -> RateSource:
+        """The data's rates, and for each loan on an unknown lender's own rate the one rate the person gave, for every month it can be asked for."""
+        rows = dict(self.svc.base_rates.internal._rows)
+        for l in loans:
+            if l.get("own_benchmark"):
+                month = month_start(date.fromisoformat(l["row"]["sanction_date"]))
+                end = add_months(max(self.svc.as_of, date.fromisoformat(l["row"]["first_emi_date"])), 12)
+                while month <= end:
+                    rows[(l["row"]["lender_id"], month)] = Decimal(l["own_benchmark"])
+                    month = add_months(month, 1)
+        return RateSource(self.svc.base_rates.benchmark, InternalRates(rows))
+
     def _view(self, borrower: str, about: dict, loans: list[dict]) -> LoanPilotService:
         """A copy of the shared service that also holds this person and their loans. The dataset's own tables are never touched."""
         other = copy.copy(self.svc)
@@ -125,10 +154,14 @@ class OwnLoans:
         other.borrowers = {**self.svc.borrowers, borrower: me}
         other.lender_type = {**self.svc.lender_type, **{l["row"]["lender_id"]: l["lender_type"] for l in loans}}
         other.lender_name = {**self.svc.lender_name, **{l["row"]["lender_id"]: l["lender_name"] for l in loans}}
+        if any(l.get("own_benchmark") for l in loans):
+            other.base_rates = self._rates_with(loans)
+            other.rates = PlanningRates(other.base_rates, self.svc.as_of)
         return other
 
     # ---------------------------------------------------------------- adding a loan
-    def add(self, user: str, letter_id: str, terms: dict, about: dict, lender_type: str | None, paid_on_time: bool) -> tuple[str, str]:
+    def add(self, user: str, letter_id: str, terms: dict, about: dict, lender_type: str | None, paid_on_time: bool, rate_today=None,
+            rate_unchanged: bool = False) -> tuple[str, str]:
         """Add the loan of one confirmed letter; returns (borrower id, loan id). The same letter is never added twice. Raises CannotAdd."""
         facts = check_about(about)
         with self._lock:
@@ -143,7 +176,7 @@ class OwnLoans:
                 raise CannotAdd("LoanPilot works out your balance from the letter, which is right only if every EMI was paid on time and nothing extra was paid. "
                                 "If that is not so, it would be guessing, so the loan was not added.")
             loan_id = self._next_id("loan", "LN", FIRST_LOAN, LAST_LOAN)
-            record = self._record(letter_id, loan_id, borrower, terms, lender_type, len(person["loans"]))
+            record = self._record(letter_id, loan_id, borrower, terms, lender_type, len(person["loans"]), rate_today, rate_unchanged)
             loans = [*person["loans"], record]
             self._try_out(borrower, facts, loans, record)
             self.store.set_owner("profile", borrower, user, facts)
@@ -159,7 +192,7 @@ class OwnLoans:
             raise CannotAdd("LoanPilot has no room for another loan right now.")
         return f"{prefix}{n}"
 
-    def _record(self, letter_id: str, loan_id: str, borrower: str, terms: dict, lender_type: str | None, nth: int) -> dict:
+    def _record(self, letter_id: str, loan_id: str, borrower: str, terms: dict, lender_type: str | None, nth: int, rate_today, rate_unchanged: bool) -> dict:
         row = to_loan_record({k: SimpleNamespace(value=terms.get(k)) for k in KEYS})
         problems = validate_loan(row, letter_today())
         if problems:
@@ -170,19 +203,39 @@ class OwnLoans:
             lender_type = self.svc.lender_type[lender_id]
         elif lender_type not in LENDER_TYPES:
             raise CannotAdd(f"Please say what kind of lender {name or 'your lender'} is: the rules for charges depend on it.")
-        elif row.get("benchmark_type") in ("mclr", "lender_reference_rate"):
-            raise CannotAdd(f"This loan follows {name}'s own rate, and LoanPilot does not have that rate's history, so it cannot work out what you pay. Nothing was guessed.")
         else:
             lender_id = f"L9{nth}"
         row["sanctioned_amount_inr"] = f"{Decimal(row['sanctioned_amount_inr']):.2f}"
         row = {**dict.fromkeys(LOAN_COLUMNS, ""), **row, "loan_id": loan_id, "borrower_id": borrower, "lender_id": lender_id}
-        return {"letter_id": letter_id, "lender_name": name, "lender_type": lender_type, "row": row}
+        record = {"letter_id": letter_id, "lender_name": name, "lender_type": lender_type, "row": row}
+        asks = self.asks_rate(terms)
+        if asks["rate"]:
+            record["own_benchmark"] = self._own_benchmark(name, row, rate_today)
+            if asks["unchanged"] and rate_unchanged is not True:
+                raise CannotAdd(f"This loan follows {name}'s own rate and has had a reset since it started, and LoanPilot does not have that rate's history. It can only "
+                                "work out what you owe if your rate has been the same since the start. If it has changed, it would be guessing, so the loan was not added.")
+        return record
+
+    @staticmethod
+    def _own_benchmark(name: str, row: dict, rate_today) -> str:
+        """The lender's own rate today: what the person pays less the letter's spread."""
+        text = str(rate_today if rate_today is not None else "").replace("%", "").strip()
+        try:
+            rate = Decimal(text)
+        except InvalidOperation:
+            raise CannotAdd(f"Please give the interest rate you pay today, in % a year. This loan follows {name}'s own rate, which LoanPilot does not know.") from None
+        spread = Decimal(row.get("spread_pct") or "0")
+        if not rate.is_finite() or not 0 < rate <= 36:
+            raise CannotAdd("Please give the interest rate you pay today as a number between 0 and 36, such as 8.75.")
+        if rate <= spread:
+            raise CannotAdd(f"The rate you pay today must be more than the letter's spread of {spread}%: it is the lender's own rate plus that spread.")
+        return str(rate - spread)
 
     def _try_out(self, borrower: str, facts: dict, loans: list[dict], record: dict) -> None:
         """The engine's own balance, EMI and months go into the row, then every page of the loan is worked out once. What fails is refused here."""
         row = record["row"]
         try:
-            s = loan_status(contract_from_row(row), self.svc.base_rates, self.svc.as_of, self.svc.as_of)
+            s = loan_status(contract_from_row(row), self._rates_with(loans), self.svc.as_of, self.svc.as_of)
             if s.balance <= 0:
                 raise CannotAdd("By its letter, this loan is already paid off, so there is nothing to plan.")
             row.update(emi_inr=str(s.emi), outstanding_principal_inr=str(s.balance), remaining_tenure_months=str(s.months_left_at_current_rate))
