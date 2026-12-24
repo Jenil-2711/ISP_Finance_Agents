@@ -117,7 +117,7 @@ const go = async (p, h, ms = 1100) => { await p.evaluate((x) => { location.hash 
   // ---------------- the login service does not answer: never the demo instead
   {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    await ctx.addInitScript(() => { sessionStorage.setItem('lp.introSeen', '1'); window.LP_DEV_USER = 'Asha'; window.LP_DEV_TOKEN = 'not-checked'; });
+    await ctx.addInitScript(() => { sessionStorage.setItem('lp.introSeen', '1'); window.LP_DEV_USER = 'Asha'; window.LP_DEV_TOKEN = 'bad'; });
     await ctx.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: `window.LP_CONFIG={SERVER:'${BASE.replace(/\/$/, '')}',SUPABASE_URL:'PASTE-HERE',SUPABASE_PUBLISHABLE_KEY:'PASTE-HERE'};` }));
     const x = await ctx.newPage();
     await x.goto(BASE); await x.waitForSelector('#splash', { state: 'detached', timeout: 20000 }); await x.waitForTimeout(1500);
