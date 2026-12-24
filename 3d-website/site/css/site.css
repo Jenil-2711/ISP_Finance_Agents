@@ -475,6 +475,18 @@ dl.figs dd{font-family:var(--serif);font-size:17px;overflow-wrap:anywhere}
 
 /* ================================================================ login */
 .login-wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,64px);align-items:center;min-height:calc(100vh - var(--top-h) - 120px)}
+@media (min-width:981px){.login-wrap .formcard{align-self:start}}
+/* the film: a full-width link above both columns, seen before signing in (first on a phone too) */
+.filmlink{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:16px 22px;border-radius:16px;text-decoration:none;color:var(--ink);
+  border:1.5px solid var(--accent);background:linear-gradient(100deg,rgba(127,212,168,.24),rgba(127,212,168,.07));box-shadow:0 0 36px rgba(127,212,168,.16);
+  transition:transform .3s var(--ease),box-shadow .3s var(--ease),background .3s var(--ease)}
+.filmlink:hover{transform:translateY(-2px);box-shadow:0 0 52px rgba(127,212,168,.32);background:linear-gradient(100deg,rgba(127,212,168,.34),rgba(127,212,168,.12))}
+.filmlink .play{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink)}
+.filmlink .ft{flex:1}
+.filmlink .ft b{display:block;font-family:var(--serif);font-weight:400;font-size:clamp(20px,2vw,27px);line-height:1.2}
+.filmlink .ft span{display:block;color:var(--soft);font-size:15px;margin-top:3px}
+.filmlink .fgo{flex:none;font-weight:500;padding:11px 22px;border-radius:999px;background:var(--accent);color:var(--accent-ink)}
+@media (max-width:640px){.filmlink{padding:14px 16px;gap:14px}.filmlink .fgo{display:none}}
 .pitch h1{font-size:clamp(38px,5vw,68px);margin-bottom:.3em}
 .pitch h1 em{font-style:italic}
 .pitch .lead{font-size:clamp(16px,1.35vw,19px)}
@@ -715,6 +727,7 @@ body.touring .help-fab,body.menu .help-fab,body.intro .help-fab,body.helping .he
   .rows{grid-template-columns:repeat(auto-fill, minmax(150px, 1fr))}
   .login-wrap{grid-template-columns:1fr;min-height:0}
   .login-wrap .formcard{order:-1}
+  .login-wrap .filmlink{order:-2}
   .split{grid-template-columns:1fr}
   .paper{transform:none}
   .loop{transform:none}

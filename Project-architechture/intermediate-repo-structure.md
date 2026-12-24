@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 801 tracked files in 179 folders.
+Totals: 813 tracked files in 182 folders.
 
 ## Top level
 
@@ -45,6 +45,7 @@ Totals: 801 tracked files in 179 folders.
 | `skills/` | The 49 skills (repeated tasks) the agents use. Each has a SKILL.md and names the engine function that does it. |
 | `src/` | Source code (src layout). |
 | `tests/` | Tests, mirroring `src/`. |
+| `website video/` |  |
 
 ## Every folder
 
@@ -132,6 +133,7 @@ Project permissions for Claude Code (protects the frozen data and `.env`).
 |---|---|
 | [`LoanPilot-one-pager.pdf`](../3d-website/site/files/LoanPilot-one-pager.pdf) | PDF |
 | [`LoanPilot_Expo_Presentation.pdf`](../3d-website/site/files/LoanPilot_Expo_Presentation.pdf) | PDF |
+| [`LoanPilot_Intro.mp4`](../3d-website/site/files/LoanPilot_Intro.mp4) |  |
 
 ### `3d-website/site/fonts/`
 
@@ -994,6 +996,25 @@ The project presentation.
 | [`one-pager.html`](../presentation/one-pager/one-pager.html) | LoanPilot: one-pager |
 | [`qr-repository.svg`](../presentation/one-pager/qr-repository.svg) |  |
 
+### `presentation/video/`
+
+| File | What it is |
+|---|---|
+| [`PRODUCTION.md`](../presentation/video/PRODUCTION.md) | LoanPilot introductory film: production document |
+
+### `presentation/video/source/`
+
+| File | What it is |
+|---|---|
+| [`asr.py`](../presentation/video/source/asr.py) |  |
+| [`audio.py`](../presentation/video/source/audio.py) | Original score, sound effects and voice mix for the LoanPilot film. Everything is synthesised here; no samples are used. |
+| [`cap.js`](../presentation/video/source/cap.js) |  |
+| [`film.html`](../presentation/video/source/film.html) |  |
+| [`ren.js`](../presentation/video/source/ren.js) |  |
+| [`s6cuts.json`](../presentation/video/source/s6cuts.json) | Data |
+| [`shots.js`](../presentation/video/source/shots.js) |  |
+| [`tts.py`](../presentation/video/source/tts.py) |  |
+
 ### `project-evolution/`
 
 A numbered entry for every change, a decisions log, and images.
@@ -1752,3 +1773,10 @@ Tests, mirroring `src/`.
 | [`test_postgres_store.py`](../tests/workflow/test_postgres_store.py) | The Postgres store keeps every promise of the SQLite store: the same tests, run against a real Postgres database. |
 | [`test_routing.py`](../tests/workflow/test_routing.py) | Decision D-039: agents choose the route; code enforces what is allowed. |
 | [`test_sqlite_store.py`](../tests/workflow/test_sqlite_store.py) | The SQLite store: the same promises as the JSON store (never edited, no personal data), plus cases, trace, facts and spend. |
+
+### `website video/`
+
+| File | What it is |
+|---|---|
+| [`LoanPilot_Intro.mp4`](../website video/LoanPilot_Intro.mp4) |  |
+| [`LoanPilot_Intro.srt`](../website video/LoanPilot_Intro.srt) |  |
