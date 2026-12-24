@@ -242,7 +242,9 @@ Wed 23 Dec. The build is finished and the hardening is done: reviews, edge-case 
 - [x] One-pager with a QR link to the repository: done 20 Dec ([LoanPilot-one-pager.pdf](../presentation/one-pager/LoanPilot-one-pager.pdf)); print it
 
 ## Thu 24 Dec: Expo
-- [ ] Smoke test (5 minutes): pytest, the app starts, one live call, the offline run, one PDF read, one approval recorded, one news replay, the key not visible
+- [~] Smoke test, 24 Dec (cloud machine, demo model): pytest 1,661 of 1,661 (the 38 Postgres tests included, on a throwaway database), the app starts, the offline run, one PDF read, the hidden-instruction letter stopped, one approval recorded, one news replay (the planted article dropped), the key not visible, and the full browser check of the 3D website: all pass. The hosted backend answers in live mode
+- [ ] The smoke test's one live call today: needs a signed-in person on the live website (start one case)
+- [ ] Dismiss the six wrong news banners on the live website (B0001, B0002, B0004 to B0007): made on 23 Dec at 04:54 UTC from "Compare 36 lenders offering interest from 7.40% onwards", before the fix of that day. The code now refuses that sentence; the old banners stay until dismissed
 
 ## Needs the live AI connected (cannot be finished on the scripted reader)
 - [x] 0.3 to 0.5, 2.10 One live call and a live case: done on Gemini on 20 Dec (D-061; the Claude path has never been run)

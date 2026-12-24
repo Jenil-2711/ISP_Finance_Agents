@@ -202,6 +202,10 @@ class SqliteStore:
             raise CaseError(f"there is no case {case_id}")
         return Case.from_dict(json.loads(rows[0]["record"]))
 
+    def case_counts(self) -> dict[str, int]:
+        """How many cases are in each state, in one question to the database."""
+        return {r["state"]: int(r["n"]) for r in self._read("SELECT state, COUNT(*) AS n FROM cases GROUP BY state")}
+
     def case_ids(self, state: str | None = None, borrower_id: str | None = None) -> list[str]:
         sql, args = "SELECT case_id FROM cases", []
         where = [c for c, v in (("state = ?", state), ("borrower_id = ?", borrower_id)) if v is not None]

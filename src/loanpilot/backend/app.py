@@ -111,6 +111,35 @@ def pricing_from_environment() -> Pricing | None:
     return Pricing(Decimal(a), Decimal(b)) if a and b else None  # else the real Sonnet 5.5 prices in llm.DEFAULT_PRICING stand
 
 
+class Latest:
+    """The newest answer of a slow question, never waited for longer than `patience` seconds once there has been one answer.
+
+    Each `get` asks again in the background (one question at a time); if it does not come back in time, the previous answer is given."""
+
+    def __init__(self, ask, patience: float = 1.0):
+        self._ask, self._patience, self._lock, self._running, self._value = ask, patience, threading.Lock(), None, ask()
+
+    def _work(self, done: threading.Event) -> None:
+        try:
+            self._value = self._ask()
+        except Exception:  # noqa: S110 - the database did not answer: the last known answer stands, and the next `get` asks again
+            pass
+        finally:
+            with self._lock:
+                self._running = None
+            done.set()
+
+    def get(self):
+        with self._lock:
+            running = self._running
+            done = threading.Event() if running is None else running
+            if running is None:
+                self._running = done
+                threading.Thread(target=self._work, args=(done,), name="health", daemon=True).start()
+        done.wait(self._patience)
+        return self._value
+
+
 def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | None = None, client_factory=None, mode: str | None = None,
                cap_per_run: Decimal | None = None, cap_per_day: Decimal | None = None, workers: int = 4, news_loop: bool | None = None,
                news_fetcher=None, news_client_factory=None, resume_every: float | None = None, help_client_factory=None, approval_pin: str | None = None) -> FastAPI:
@@ -230,16 +259,25 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
             raise HTTPException(404, str(exc)) from None
 
     # ================================================================ health
+    states = ("new", "analysing", "paused", "waiting_for_approval", "approved", "changed", "rejected", "handed_over", "failed")
+
+    def health_figures() -> dict:
+        counts = store.case_counts()
+        return {"cost_today": store.spent_today(), "usage": usage_probe() if usage_probe else {}, "cases": {s: counts.get(s, 0) for s in states}}
+
+    figures = Latest(health_figures)  # the host restarts a server whose health check is slow, so the answer never waits for a busy database
+
     @app.get("/api/health")
     def health():
+        now = figures.get()
         fallback = providers.BREAKER.open_reason() if choice.live else None
-        return json_response({"status": "ok", "mode": mode, "mode_note": mode_note, "cost_today": store.spent_today(),
+        return json_response({"status": "ok", "mode": mode, "mode_note": mode_note, "cost_today": now["cost_today"],
                               "provider": choice.provider if choice.live else "demo", "model": choice.model,
                               "fallback": (f"Using the demo model for now: {fallback}." if fallback else None),
-                              **(usage_probe() if usage_probe else {}),
+                              **now["usage"],
                               "currency": "rupees", "cap_per_run": cap_run, "cap_per_day": cap_day, "prices": prices_note,
                               "dataset_version": DATASET_VERSION, "engine_version": ENGINE_VERSION, "as_of": svc.as_of, "reads_scans": ocr.available(),
-                              "cases": {state: len(store.case_ids(state=state)) for state in ("new", "analysing", "paused", "waiting_for_approval", "approved", "changed", "rejected", "handed_over", "failed")}})
+                              "cases": now["cases"]})
 
     # ================================================================ portfolio, loans, charts, rules
     @app.get("/api/borrowers")
@@ -430,7 +468,9 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
             while True:
                 with lock:
                     running = case_id in active
+                asked = time.monotonic()
                 rows = store.trace(case_id, seq)
+                took = time.monotonic() - asked
                 for r in rows:
                     seq = r["seq"]
                     quiet = 0.0
@@ -440,8 +480,9 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
                     yield f"event: end\ndata: {json.dumps({'case_id': case_id, 'state': final.state})}\n\n"
                     return
                 if not rows:
-                    time.sleep(0.05)
-                    quiet += 0.05
+                    wait = min(1.0, max(0.05, 4 * took))  # a distant database is asked less often, so people watching never starve everyone else
+                    time.sleep(wait)
+                    quiet += wait + took
                     if quiet >= 10:
                         quiet = 0.0
                         yield ": keep-alive\n\n"

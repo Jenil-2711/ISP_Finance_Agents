@@ -491,3 +491,36 @@ def test_the_demo_explanation_reads_right_for_any_label_and_says_why_options_wer
     assert text.startswith("My proposal: no prepayment.") and "is to no" not in text
     for left_out in ("prepay, keep the EMI, finish sooner", "prepay, keep the tenure, lower EMI"):
         assert f"I left out {left_out}: the engine marks it not affordable (The amount is more than the liquid savings of ₹4,50,000)." in text
+
+
+# ================================================================ a slow database (found live on Expo day: the host restarted the server)
+def test_health_answers_at_once_with_the_last_figures_when_the_database_is_busy(app, client):
+    before = client.get("/api/health").json()
+    store = app.state.store
+    held, release = threading.Event(), threading.Event()
+
+    def hold():
+        with store._lock:  # someone else is using the one connection
+            held.set()
+            release.wait(20)
+
+    t = threading.Thread(target=hold)
+    t.start()
+    held.wait(5)
+    try:
+        began = time.monotonic()
+        during = client.get("/api/health")
+        took = time.monotonic() - began
+    finally:
+        release.set()
+        t.join()
+    assert during.status_code == 200 and during.json()["cases"] == before["cases"]
+    assert took < 4, "the host counts a health check of 5 seconds as a dead server"
+
+
+def test_health_counts_the_cases_by_state_and_is_up_to_date_when_the_database_is_not_busy(client):
+    assert client.get("/api/health").json()["cases"]["waiting_for_approval"] == 0
+    case = start(client, {"event_type": "new_offer", "borrower_id": "B0002", "loan_id": "LN00002", "detail": {}})
+    case_id = case["case_id"] if isinstance(case, dict) else case
+    settle(client, case_id)
+    assert client.get("/api/health").json()["cases"]["waiting_for_approval"] == 1
