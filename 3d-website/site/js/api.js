@@ -114,6 +114,11 @@
     check: (session, key) => api(`/api/${encodeURIComponent(session)}/check`, { key }),
     carryOn: (session) => post(`/api/${encodeURIComponent(session)}/carry-on`),
     confirm: (session) => post(`/api/${encodeURIComponent(session)}/confirm?demo=${root.Shell.inDemo()}`),  /* a letter read in the demo is nobody's */
+    /* every agent, one after another, on one of the person's own loans (D-087): the rate-check route, looking from the latest rate change on record */
+    fullCheck: async (borrower, loan) => {
+      const moves = await api('/api/benchmark-changes?limit=20');
+      return api('/api/events', { event_type: 'rate_change', borrower_id: borrower, loan_id: loan, detail: { effective_date: moves.changes[0].effective_date, full_check: true } });
+    },
     addLoan: (body) => api('/api/me/loans', body),
     cancel: (session) => post(`/api/${encodeURIComponent(session)}/cancel`),
   };

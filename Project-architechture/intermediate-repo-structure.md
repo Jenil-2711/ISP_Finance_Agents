@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 808 tracked files in 179 folders.
+Totals: 809 tracked files in 179 folders.
 
 ## Top level
 
@@ -201,6 +201,7 @@ Project permissions for Claude Code (protects the frozen data and `.env`).
 | [`api.js`](../3d-website/site/js/api.js) |  |
 | [`auth.js`](../3d-website/site/js/auth.js) |  |
 | [`case-logic.js`](../3d-website/site/js/case-logic.js) |  |
+| [`chain.js`](../3d-website/site/js/chain.js) |  |
 | [`charts.js`](../3d-website/site/js/charts.js) |  |
 | [`config.js`](../3d-website/site/js/config.js) |  |
 | [`format.js`](../3d-website/site/js/format.js) |  |

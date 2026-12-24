@@ -29,7 +29,7 @@ What it guarantees, in code:
 import json
 import threading
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Callable
 
@@ -343,6 +343,8 @@ class Orchestrator:
     def _monitor(self, run: _Run) -> None:
         case, d = run.case, run.case.detail
         since = self._date(d.get("effective_date")) if case.event_type == "rate_change" else None
+        if since and not d.get("news_move"):  # the engine lists changes after `since`, so look from the day before: the change itself must be in what is found
+            since -= timedelta(days=1)  # (the news engine already gives the day before its move)
         req = MonitorRequest(case.event_type, case.borrower_id, case.loan_id, since=since, question=str(d.get("text") or ""))
         session = start_monitor(run.client, run.svc, req, run.log, run.budget, self.known, observer=run.observer_for("monitor"), **self.model_kw)
         out = session.run_or_hand_over(f"{run.run_id}-monitor", self.store, run.log, self.known)

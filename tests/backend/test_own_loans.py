@@ -247,3 +247,26 @@ def test_a_letter_from_this_month_whose_first_emi_is_still_to_come(app):
     assert r.status_code == 201, r.text
     d = c.get(f"/api/loans/{r.json()['loan_id']}").json()
     assert d["loan"]["status"]["emis_paid"] == 0 and Decimal(d["loan"]["status"]["balance"]) == 5500000
+
+
+# ---------------------------------------------------------------- from the letter to the approval, every agent in turn (D-087)
+FULL_CHECK = {"event_type": "rate_change", "detail": {"effective_date": "2026-12-04", "full_check": True}}
+
+
+@pytest.mark.parametrize("sample, changes, extra", [("SL0005", {}, {}), ("SL0003", {}, {}), ("SL0001", NEW, {"lender_type": "public_bank", "rate_today": "8.75"})])
+def test_a_full_check_runs_every_agent_in_order_up_to_the_approval(app, sample, changes, extra):
+    c = who(app, "asha")
+    ids = add(c, confirmed(c, sample, changes), **extra).json()
+    assert c.get("/api/me").json()["letters"][0]["reader"]["read"] > 0  # what the Document Reader's own step shows
+    d = settle(c, c.post("/api/events", json={**FULL_CHECK, **ids}).json()["case_id"])
+    assert d["case"]["state"] == "waiting_for_approval" and d["case"]["detail"]["full_check"] is True
+    assert d["extra"]["route"] == ["monitor", "scenario", "planner", "explainer", "number_check", "approval"]
+
+
+def test_the_monitor_finds_the_very_change_the_case_is_about(app):
+    """It used to look from the day after: "No benchmark changed between 2026-12-04 and ..." for the change of 4 December."""
+    c = who(app, "asha")
+    case = c.post("/api/events", json={"event_type": "rate_change", "borrower_id": "B0005", "loan_id": "LN00005", "detail": {"effective_date": "2026-12-04"}}).json()["case_id"]
+    settle(c, case)
+    found = next(e for e in app.state.store.trace(case) if e["kind"] == "tool_result" and e["tool"] == "detect_benchmark_changes")
+    assert [(x["effective_date"], x["old_pct"], x["new_pct"]) for x in found["result"]["changes"]] == [("2026-12-04", "5.50", "6.00")]

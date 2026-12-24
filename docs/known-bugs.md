@@ -28,6 +28,7 @@ None open.
 | 6 | **Demo case 1's explanation ran off a phone screen** on the 3D website: a long engine figure did not wrap. Found in Firefox | **Fixed 23 Dec** |
 | 8 | **"The agent did not finish within 8 steps"** on a switch-or-stay check, seen live on B0005 (24 Dec): the offer comparison takes the contract's months left (119), but the AI was shown only 162 and 171. 496 of the 1,483 loans have such a difference | **Fixed 24 Dec**: the request and every refusal give the exact values to use |
 | 9 | **"Can't reach the LoanPilot server" while a trace was open** (24 Dec): the health check asked the distant database a dozen questions in a row (1.5 to 2.7 s when idle, over 5 s with several traces open in a simulation), which can make the host restart the server; a restart also cuts off the running case | **Fixed 24 Dec**: health answers in about a second at most, and a trace asks the database less often when it is slow. The restart cause is inferred from timings, not read from Render's log |
+| 10 | **The Monitor said "No benchmark changed"** in a rate-change case (demo case 5 too): it looked from the day after the change. The options and figures were right | **Fixed 24 Dec** (D-087) |
 
 ## Severity 3
 

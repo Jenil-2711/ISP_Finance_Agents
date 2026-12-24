@@ -28,7 +28,7 @@
     function head(d, active) {
       const c = d.case, nav = L.caseNav(c, d.extra);
       return `<div class="casehead">
-        <div class="casetitle"><div><div class="muted small">Case ${esc(c.case_id)} · ${esc(F.words(c.event_type))}</div><h1>${esc(L.eventLabel(c))}</h1></div><div>${badge(c.state)}</div></div>
+        <div class="casetitle"><div><div class="muted small">Case ${esc(c.case_id)} · ${esc((c.detail || {}).full_check ? 'Every agent' : F.words(c.event_type))}</div><h1>${esc(L.eventLabel(c))}</h1></div><div>${badge(c.state)}</div></div>
         <p class="casechips"><a class="chip" href="#/portfolio/${esc(c.borrower_id)}">${esc(Shell.label(c.borrower_id))}</a>${c.loan_id ? `<a class="chip" href="#/loan/${esc(c.loan_id)}">Loan ${esc(c.loan_id)}</a><a class="chip" href="#/rules/${esc(c.loan_id)}">Rules for ${esc(c.loan_id)}</a>` : ''}
           ${aiChip(d)}</p>
         <nav class="subnav" aria-label="This case">${nav.map((i) => /* every page of a case opens; one this case does not use says so on the page */
@@ -112,10 +112,10 @@
         ${s.tools.length ? `<ul class="tools">${s.tools.map((t) => toolRow(t, s, open.has(String(t.seq)))).join('')}</ul>` : (s.status === 'running' ? '<p class="muted small">Starting…</p>' : '')}</div>`;
     }
 
-    function renderTrace(g, open) {
+    function renderTrace(g, open, first = 1) {
       const runs = g.runs.map((run, i) => `${g.runs.length > 1 ? `<h2 class="rundiv">${i === 0 ? 'First run' : `Run ${i + 1}, after you resumed the case`}</h2>` : ''}
-        ${(run.steps.filter((s) => !(s.step === 'number_check' && run.numberCheck))).map((s, k) => stepCard(s, k + 1, open)).join('') || '<p class="muted">Waiting for the first agent…</p>'}
-        ${run.numberCheck ? `<div class="stepcard ${run.numberCheck.passed ? 'done' : 'stopped'}"><div class="stephead"><span class="stepn">${run.steps.filter((s) => s.step !== 'number_check').length + 1}</span><strong>Number check</strong>
+        ${(run.steps.filter((s) => !(s.step === 'number_check' && run.numberCheck))).map((s, k) => stepCard(s, k + first, open)).join('') || '<p class="muted">Waiting for the first agent…</p>'}
+        ${run.numberCheck ? `<div class="stepcard ${run.numberCheck.passed ? 'done' : 'stopped'}"><div class="stephead"><span class="stepn">${run.steps.filter((s) => s.step !== 'number_check').length + first}</span><strong>Number check</strong>
             <span class="chip ${run.numberCheck.passed ? 'ok' : 'bad'}">${run.numberCheck.passed ? 'every figure matches the engine' : 'did not pass'}</span></div>
           ${run.numberCheck.problems.length ? `<ul class="toolerr">${run.numberCheck.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}</div>` : ''}`).join('');
       const states = g.states.length ? `<ol class="states">${g.states.map((s) => `<li><span class="badge ${toneClass(s.to)}">${esc(L.STATE_TEXT[s.to] || s.to)}</span><span class="muted small">${esc(s.by)}${s.note && (s.to !== 'analysing' || s.from === 'paused' || s.from === 'handed_over') ? ' · ' + esc(s.note) : ''}</span></li>`).join('')}</ol>` : '';
@@ -153,6 +153,9 @@
       env.loading('the case');
       let d = await loadCase(id);
       if (env.token() !== token) return;  /* you moved on while the case was loading */
+      let letter = null;  /* the letter this loan came from, so the chain starts with the Document Reader; a demo loan has none */
+      if (Shell.isOwnId(d.case.loan_id)) { try { letter = ((await Shell.loadMe(true)) || { letters: [] }).letters.find((l) => l.loan_id === d.case.loan_id) || null; } catch (e) { /* the trace works without it */ } }
+      if (env.token() !== token) return;
       const events = [], seen = new Set(), open = new Set();
       let es = null, retryNote = false, lastSeq = 0, shown = 0, poll = null;
       const stop = () => { if (es) { es.close(); es = null; } clearTimeout(poll); };
@@ -160,10 +163,12 @@
 
       function paint() {
         if (!alive()) return;
-        const g = L.groupTrace(events), r = renderTrace(g, open);
+        const g = L.groupTrace(events), r = renderTrace(g, open, letter ? 2 : 1);
         const box = $('trace-body');
         if (!box) return;
-        box.innerHTML = `${r.cost}<div class="panel"><h2>What happened</h2>${r.states || '<p class="muted">Waiting for the first event…</p>'}</div><div class="tracewrap">${r.runs}</div>`;
+        const chain = $('trace-chain');
+        if (chain) chain.innerHTML = window.Chain.forCase(d.case, g, letter);
+        box.innerHTML = `<div class="tracewrap">${letter ? window.Chain.readerCard(letter) : ''}${r.runs}</div><div class="panel"><h2>What happened</h2>${r.states || '<p class="muted">Waiting for the first event…</p>'}</div>${r.cost}`;
         const stepEls = box.querySelectorAll('.stepcard');
         stepEls.forEach((el, k) => { if (k >= shown) el.classList.add('fresh'); });
         shown = stepEls.length;
@@ -172,7 +177,7 @@
       }
 
       function drawAll() {
-        pageShell(d, 'trace', `<p class="muted" id="trace-live" aria-live="polite"></p><div id="handover">${handoverPanel(d)}</div><div id="trace-body" aria-live="polite"></div>`);
+        pageShell(d, 'trace', `<p class="muted" id="trace-live" aria-live="polite"></p><div id="trace-chain"></div><div id="handover">${handoverPanel(d)}</div><div id="trace-body" aria-live="polite"></div>`);
         paint();
         wire();
       }

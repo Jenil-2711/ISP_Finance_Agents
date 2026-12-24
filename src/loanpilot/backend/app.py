@@ -643,7 +643,8 @@ def create_app(*, data_dir: str | Path | None = None, svc: LoanPilotService | No
         out = reader_confirm(session)
         if account(request) and out.get("confirmed") and not demo:
             terms = {f["key"]: f["value"] for f in out["fields"] if f["value"] not in (None, "")}
-            store.set_owner("letter", session, account(request), {"terms": terms})
+            store.set_owner("letter", session, account(request), {"terms": terms, "reader": {
+                "read": sum(1 for f in out["fields"] if f["citation"] and f["status"] != "entered by you"), "changed": out["confirmed"]["changes"]}})
         return out
 
     for route in reader.router.routes:

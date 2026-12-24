@@ -31,6 +31,7 @@
             <div class="row"><button class="go sec" id="read-demo">Go</button></div></div>
         </div>
         <div id="err" class="err" role="alert"></div>
+        <div id="chain">${Shell.inDemo() ? '' : root.Chain.reading('todo')}</div>
         <div id="app" aria-live="polite">${intro()}</div>`);
       if (root.__uploadPreset && demos[root.__uploadPreset]) { $('demo').value = root.__uploadPreset; root.__uploadPreset = null; }
       $('read-sample').onclick = () => run(() => API.readSample($('sample').value));
@@ -47,9 +48,10 @@
     }
 
     /* the result opens under the three boxes, below the edge of a phone's screen: bring it into view, or it looks as if nothing happened */
-    function bring() { $('app').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
+    function bring() { (Shell.inDemo() ? $('app') : $('chain')).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
 
-    function reading(n) { $('app').innerHTML = `<div class="notice">Reading ${name ? esc(name) : 'your letter'}${n > 1 ? ` (${n} pages)` : ''}… ${scans ? 'A photo or a scanned PDF takes a few seconds: it is read on this computer.' : 'This can take a few seconds.'}</div>`; bring(); }
+    const chain = (state) => { if (!Shell.inDemo() && $('chain')) $('chain').innerHTML = root.Chain.reading(state); };
+    function reading(n) { chain('running'); $('app').innerHTML = `<div class="notice">Reading ${name ? esc(name) : 'your letter'}${n > 1 ? ` (${n} pages)` : ''}… ${scans ? 'A photo or a scanned PDF takes a few seconds: it is read on this computer.' : 'This can take a few seconds.'}</div>`; bring(); }
     const b64 = (buf) => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode.apply(null, a.subarray(i, i + 32768)); return btoa(s); };
 
     async function readFile() {
@@ -71,6 +73,7 @@
     function take(d) { if (!d) return; if (d.handover) { S = null; handover(d); } else { S = d; editing = null; render(); } bring(); }
 
     function handover(d) {
+      chain('stopped');
       const h = d.handover;
       $('app').innerHTML = `<div class="notice bad"><strong>I stopped and need you to take over.</strong><br>${name ? `<b>${esc(name)}</b>: ` : ''}${esc(h.reason)}.<br>What I need: ${esc(h.needed || 'please check and decide')}.<br>Nothing was calculated and nothing was saved.</div>${d.letter ? `<div class="paper">${esc(d.letter)}</div>` : ''}`;
     }
@@ -102,6 +105,7 @@
     }
 
     function render() {
+      chain(S.state === 'confirmed' ? 'done' : S.state === 'cancelled' ? 'stopped' : 'running');
       const m = $('mode');
       m.textContent = S.mode; m.className = 'reader-mode' + (String(S.mode).startsWith('live AI') ? ' live' : '');
       let b;
@@ -172,22 +176,32 @@
         ${letter.asks_rate && letter.asks_rate.rate ? `<p class="muted small">This loan follows ${esc(t.lender || 'the lender')}'s own rate, which LoanPilot does not know. The rate you pay is in your letter or your latest statement${t.rate ? `; it already includes the ${esc(t.rate)}% spread` : ''}.</p>` : ''}
         ${letter.asks_rate && letter.asks_rate.unchanged ? '<label class="tick"><input type="checkbox" name="rate_unchanged"> <span>My rate has been the same since the loan started.</span></label>' : ''}
         <label class="tick"><input type="checkbox" name="paid_on_time"> <span>Every EMI so far was paid on time, and nothing extra was paid. The balance is worked out from the letter, so it is right only if this is true.</span></label>
-        <div class="row"><button class="go accent" type="submit" id="addgo">Add this loan</button></div><div class="err" id="adderr" role="alert"></div></form>`;
+        <div class="row"><button class="go accent" type="submit" id="addgo">Add this loan and run the agents</button><button class="go sec" type="submit" id="addonly" value="only">Only add the loan</button></div>
+        <p class="muted small">The agents check what changed, price your options, pick the best one and explain it. They stop at your approval.</p><div class="err" id="adderr" role="alert"></div></form>`;
+      chain('done');
       $('addform').noValidate = true;
       $('addform').onsubmit = async (e) => {
         e.preventDefault();
-        const f = e.currentTarget, v = (k) => (f.elements[k] ? f.elements[k].value.trim() : null);
+        const f = e.currentTarget, only = e.submitter && e.submitter.id === 'addonly', v = (k) => (f.elements[k] ? f.elements[k].value.trim() : null);
         $('adderr').textContent = '';
-        $('addgo').disabled = true;
+        $('addgo').disabled = $('addonly').disabled = true;
         env.busy(true);
         try {
           const r = await API.addLoan({ letter_id: letterId, monthly_income: v('monthly_income'), monthly_expenses: v('monthly_expenses'), savings: v('savings'), credit_score: v('credit_score'),
             employment_type: v('employment_type'), lender_type: v('lender_type') || null, rate_today: v('rate_today') || null,
             rate_unchanged: !!(f.elements.rate_unchanged && f.elements.rate_unchanged.checked), paid_on_time: f.elements.paid_on_time.checked });
           await Shell.loadMe(true);
-          Shell.toast('Your loan is in your portfolio.');
+          if (!only) {
+            try {
+              const c = await API.fullCheck(r.borrower_id, r.loan_id);
+              Shell.setBorrower(r.borrower_id); Shell.setLoan(r.loan_id); Shell.setCase(c.case_id);
+              location.hash = `#/trace/${c.case_id}`;
+              return;
+            } catch (x) { Shell.toast(`Your loan is added. The agents could not start: ${x.message}`, 7000); }
+          }
+          if (only) Shell.toast('Your loan is in your portfolio.');
           location.hash = `#/portfolio/${r.borrower_id}`;
-        } catch (x) { if ($('adderr')) { $('adderr').textContent = x.message; $('addgo').disabled = false; } } finally { env.busy(false); }
+        } catch (x) { if ($('adderr')) { $('adderr').textContent = x.message; $('addgo').disabled = $('addonly').disabled = false; } } finally { env.busy(false); }
       };
     }
 
