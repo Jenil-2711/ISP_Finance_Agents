@@ -16,7 +16,7 @@
 **Deliberately not claimed**
 - The film shows no accuracy figures: they were measured with a scripted stand-in for the AI, not the live model.
 - DC02 is shown as "Stay: 11 months left". The engine stops there and compares no offers, so the film does not say that a lower rate was a worse deal.
-- The Document Reader is not shown feeding the other agents: a confirmed letter does not yet become a loan they analyse (D-084).
+- The Document Reader is not shown feeding the other agents. When the film was made, a confirmed letter did not yet become a loan they analyse; since D-085 (24 December 2026) it does.
 
 ## 2. Figures on screen
 

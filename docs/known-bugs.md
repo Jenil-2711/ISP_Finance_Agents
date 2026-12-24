@@ -26,6 +26,9 @@ None open.
 |---|---|---|
 | 1 | **The SBI news was applied on top of the RBI move**: LN00002, LN00004, LN00005 and LN00007 got two news cases each, LN00001 two banners | **Fixed 20 Dec** (D-065): a bank move of the same size within 15 days of a repo move is a follow-up, found by code. Replay now gives one case and one banner per loan |
 | 6 | **Demo case 1's explanation ran off a phone screen** on the 3D website: a long engine figure did not wrap. Found in Firefox | **Fixed 23 Dec** |
+| 8 | **"The agent did not finish within 8 steps"** on a switch-or-stay check, seen live on B0005 (24 Dec): the offer comparison takes the contract's months left (119), but the AI was shown only 162 and 171. 496 of the 1,483 loans have such a difference | **Fixed 24 Dec**: the request and every refusal give the exact values to use |
+| 9 | **"Can't reach the LoanPilot server" while a trace was open** (24 Dec): the health check asked the distant database a dozen questions in a row (1.5 to 2.7 s when idle, over 5 s with several traces open in a simulation), which can make the host restart the server; a restart also cuts off the running case | **Fixed 24 Dec**: health answers in about a second at most, and a trace asks the database less often when it is slow. The restart cause is inferred from timings, not read from Render's log |
+| 10 | **The Monitor said "No benchmark changed"** in a rate-change case (demo case 5 too): it looked from the day after the change. The options and figures were right | **Fixed 24 Dec** (D-087) |
 
 ## Severity 3
 
@@ -51,6 +54,6 @@ None open.
 - A Negotiate verdict can't be shown on dataset v1: no MCLR loan's repricing passes the margin check. The rule is tested on made-up engine results.
 - Security limits (names in free text, shared demo cases, no limit per person on cases): see the [security review](reviews/security-review.md).
 - Synthetic loans and lenders. GST at 18% rests on secondary sources. The NBFC layers are our proposal. Dates are limited to days 1 to 28.
-- The hosted website cannot read photos or scanned PDFs (no OCR engine on the free plan); a confirmed letter does not become a loan the agents analyse (D-084).
+- The hosted website cannot read photos or scanned PDFs (no OCR engine on the free plan). A loan added from a letter cannot yet be edited or removed (D-085).
 - Scanned letters were measured on pictures made in code. Handwriting is not read.
 - See [plan.md section 11](plan.md) and the [Q&A sheet](Planning/qa-sheet.md).

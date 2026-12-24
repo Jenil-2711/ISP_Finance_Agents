@@ -22,7 +22,7 @@ Since Oct 2024 every new loan comes with a Key Facts Statement and an all-in APR
 AI models are unreliable with numbers (FinanceBench: GPT-4-Turbo with retrieval was wrong or refused on 81% of questions). So every figure comes from the calculation engine, ordinary tested code. The AI reads, chooses which tool to use and writes words.
 
 **How do you know a number is right?**
-The project has 1,649 automated tests. The Explainer writes sentences with blanks, code fills every figure from the engine, and any number the AI types is refused. Across 2,476 explanations and 21,302 figures, none differed from the engine.
+The project has 1,661 automated tests. The Explainer writes sentences with blanks, code fills every figure from the engine, and any number the AI types is refused. Across 2,476 explanations and 21,302 figures, none differed from the engine.
 
 **What happens when the AI is wrong?**
 A wrong or missing number is refused, and the AI gets three tries. After that the case is handed to a person with a saved checkpoint, and the engine's figures are shown as a plain table. The default is to do nothing, never to guess.
@@ -70,7 +70,7 @@ Official sources outrank newspapers, and a newspaper-only number is marked lower
 No. A bank's rise of the same size within 15 days of an RBI move is taken as the same move and not applied again, even when the article doesn't say it follows RBI. The trade-off: a bank's own rise of the same size in that window would be missed.
 
 **Is it live?**
-It is built and tested on recorded news. It has not yet been run against the live sites.
+Yes. It has read the live sites from our online backend since 22 December. A few government sites refuse our server, so the footer can say "partly paused"; the rest are read every 15 minutes. The first live days also gave us two wrong readings (an article looking back at old moves, and a "from 7.40% onwards" advert line). Both are now refused in code: when a number is not clear, there is no notice.
 
 ## What is next
 

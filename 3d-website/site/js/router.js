@@ -50,7 +50,7 @@
     refinance: (id) => Cases.refinance(id),
     explanation: (id) => Cases.explanation(id),
     approval: (id) => Cases.approval(id),
-    upload: () => Up.show(),
+    upload: (id) => Up.show(id),
     about: () => B.about(),
     try: () => Try.show(),
     how: () => How.show(),
@@ -92,11 +92,29 @@
     return { view, id };
   }
 
+  /* outside the demo a signed-in person sees their own loans and cases only: anything of the demo's asks to be opened there (D-085) */
+  async function ownPagesOnly(view, id) {
+    const before = Shell.state.borrower;
+    await Shell.loadMe();
+    Shell.renderUser();
+    if (Shell.inDemo()) return null;
+    if (view === 'choose' && !before && Shell.state.borrower) return 'again';  /* their own borrower is known now: open it */
+    let theirs = true;
+    if (view === 'try') theirs = false;
+    else if (['portfolio', 'events', 'loan', 'rules'].includes(view)) theirs = Shell.isOwnId(id);
+    else if (CASE_VIEWS.includes(view)) theirs = Shell.isOwnId((await API.caseAsMe(id)).case.borrower_id);
+    return theirs ? null : () => {
+      env.show(`<h1>This is part of the demo</h1><div class="notice">The demo's borrowers, loans and cases are made up and are not yours, so they are shown in the demo only.</div>
+        <p class="row"><button type="button" class="go" id="open-demo">Open it in the demo</button><a class="go sec" href="#/">Back to your own page</a></p>`);
+      $('open-demo').onclick = () => Shell.enterDemo(location.hash);
+    };
+  }
+
   async function route() {
     const p = parse();
     if (p.redirect) { location.replace(p.redirect); return; }
     const { view, id } = p;
-    if (!PUBLIC.includes(view) && !Auth.signedIn) { wanted = location.hash && location.hash !== '#/login' ? location.hash : null; location.replace('#/login'); return; }
+    if (!PUBLIC.includes(view) && !Auth.signedIn && !Shell.demoOn()) { wanted = location.hash && location.hash !== '#/login' ? location.hash : null; location.replace('#/login'); return; }
     if (view === 'login' && Auth.signedIn) { location.replace('#/'); return; }
     token += 1;
     resizers = [];
@@ -109,10 +127,17 @@
     body.classList.toggle('login', view === 'login');
     if (root.Scene) root.Scene.setMode(view === 'home' ? 'off' : view === 'login' ? 'login' : 'content');
     if (view !== 'home') scrollTo(0, 0); else scrollTo(0, 0);
-    if (view === 'portfolio' || view === 'events') Shell.setBorrower(id);  /* through setBorrower, so a new borrower forgets the old loan and case */
+    if ((view === 'portfolio' || view === 'events') && Shell.isOwnId(id) !== Shell.inDemo()) Shell.setBorrower(id);  /* through setBorrower, so a new borrower forgets the old loan and case */
+    let stop = null;
+    if (Auth.signedIn && !PUBLIC.includes(view)) {
+      const t0 = token;
+      try { stop = await ownPagesOnly(view, id); } catch (err) { if (t0 !== token) return; env.failure(err, route); return; }
+      if (t0 !== token) return;
+    }
+    if (stop === 'again') { route(); return; }
     const active = () => (CASE_VIEWS.includes(view) || (view === 'choose' && id === 'trace') ? 'case' : view === 'choose' ? id : view);
     Shell.update({ active: active() });
-    try { await routes[view](id); } catch (err) {
+    try { if (stop) stop(); else await routes[view](id); } catch (err) {
       if (err.status === 404 && CASE_VIEWS.includes(view)) Shell.clearCase();
       if (err.status === 404 && (view === 'portfolio' || view === 'events')) Shell.clearBorrower();
       if (err.status === 404 && (view === 'loan' || view === 'rules')) Shell.clearLoan();
@@ -163,6 +188,7 @@
   }
 
   async function afterSignIn() {
+    Shell.endDemo();  /* a visitor who looked at the demo and then signed in starts on their own page */
     Shell.renderUser();
     if (!introSeen()) { body.classList.remove('login'); await playIntro(); }
     const go = wanted && wanted !== '#/login' ? wanted : '#/';
@@ -214,9 +240,10 @@
     root.Sphere.build();
     cursor();
     const [user] = await Promise.all([Auth.init(), splash()]);
+    if (user && !user.preview) { try { await Shell.loadMe(); } catch (e) { /* the page asks again and shows the problem */ } }
     Shell.renderUser();
     addEventListener('hashchange', route);
-    Auth.onChange((u) => { if (!u && current && !PUBLIC.includes(current)) location.replace('#/login'); });
+    Auth.onChange((u) => { if (!u && current && !PUBLIC.includes(current) && !Shell.demoOn()) location.replace('#/login'); });
     const first = parse();
     if (user && !introSeen() && first.view !== 'login') { await playIntro(); }
     route();

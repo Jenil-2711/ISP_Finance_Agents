@@ -36,7 +36,8 @@
     <button type="submit" class="go sec" style="min-height:36px;padding:6px 14px">Go</button>
     <span class="err" id="lp-err" role="alert"></span>
   </form>
-  <button type="button" class="tour-btn" id="tourBtn" hidden>Demo tour</button>
+  <button type="button" class="tour-btn" id="tourBtn">Demo tour</button>
+  <button type="button" class="tour-btn" id="demoExit" hidden>Exit demo</button>
   <span class="user" id="user"></span>
   <button id="menuBtn" class="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Open menu">
     <span class="menu-label">Menu</span>
@@ -57,6 +58,9 @@
 <div class="colophon chrome homeonly" id="colophon">Synthetic data</div>
 <button id="gridBtn" class="gridbtn homeonly" aria-label="Toggle grid view"><b></b><b></b><b></b><b></b></button>
 <div class="cue chrome homeonly" aria-hidden="true"><s></s><span>Drag to rotate</span></div>
+<section class="emptyhome" id="emptyhome" aria-label="Start here">
+  <a class="go accent" href="#/upload">Upload a loan letter</a><button type="button" class="go sec" id="emptyDemo">See the demo</button>
+</section>
 <div class="story chrome homeonly" id="story" aria-live="polite"></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -67,11 +71,11 @@
       <a href="#/">Portfolio</a>
       <a href="#/events" data-needs="borrower">Events</a>
       <a href="#/upload">Upload a letter</a>
-      <a href="#/try">Try it</a>
+      <a href="#/try" data-demo-only>Try it</a>
       <a href="#/how">How it works</a>
       <a href="#/trust">Trust</a>
       <a href="#/team">Team</a>
-      <button type="button" class="tour-link" id="mtour" hidden>Demo tour</button>
+      <button type="button" class="tour-link" id="mtour">Demo tour</button>
     </nav>
     <div class="phone-only">
       <nav class="small-links" id="mnav" aria-label="This borrower"></nav>
@@ -82,7 +86,7 @@
         <span class="err" id="m-err" role="alert" style="flex:1 1 100%;text-align:center"></span>
       </form>
     </div>
-    <div class="small-links"><a href="#/about">Disclaimer and privacy</a><button type="button" id="signout">Sign out</button></div>
+    <div class="small-links"><a href="#/about">Disclaimer and privacy</a><button type="button" id="mdemo">See the demo</button><a href="#/login" id="signin" hidden>Sign in</a><button type="button" id="signout">Sign out</button></div>
     <div class="addr">Team LoanPilot · Ahmedabad University<br>jenilchardva11@gmail.com · jay.p.11@ahduni.edu.in</div>
   </div>
 </div>
@@ -114,6 +118,7 @@
 <script src="js/format.js"></script>
 <script src="js/case-logic.js"></script>
 <script src="js/charts.js"></script>
+<script src="js/chain.js"></script>
 <script src="js/api.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/shell.js"></script>

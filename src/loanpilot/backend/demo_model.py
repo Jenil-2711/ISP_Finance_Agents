@@ -29,8 +29,9 @@ def say(text: str) -> LLMResponse:
 
 
 class DemoModel:
-    def __init__(self, svc):
+    def __init__(self, svc, svc_for=None):
         self.svc = svc
+        self.svc_for = svc_for or (lambda loan_id: self.svc)  # a person's own loan is in their own copy of the service
         self.calls: list[dict] = []  # everything the "model" was sent, so privacy can be checked
         self.agents: list[str] = []  # the order in which the agents were asked
 
@@ -49,7 +50,7 @@ class DemoModel:
 
     # ------------------------------------------------------------------ the agents
     def _verdict(self, loan_id: str) -> str:
-        return oracle(self.svc, loan_id)
+        return oracle(self.svc_for(loan_id), loan_id)
 
     def _planner_next(self) -> str:
         return "explainer"
@@ -61,10 +62,10 @@ class DemoModel:
             script = [call("detect_benchmark_changes", since=since)] + ([call("get_next_reset", loan_id=loan.group(1))] if loan else []) + [say("done")]
             return script[step]
         loan_id = loan.group(1)
-        f = _facts(self.svc, loan_id)
+        f = _facts(self.svc_for(loan_id), loan_id)
         script = [call("scan_better_offers", loan_id=loan_id), call("check_rules", loan_id=loan_id),
                   call("compare_loan_offers", amount=float(f["amount"]), months=f["months"], loan_type=f["loan_type"], credit_score=f["credit_score"], balance_transfer=True)]
-        if self.svc.loan_row(loan_id)["benchmark_type"] == "mclr":
+        if self.svc_for(loan_id).loan_row(loan_id)["benchmark_type"] == "mclr":
             script.append(call("check_same_lender_repricing", loan_id=loan_id))
         script += [call("record_verdict", loan_id=loan_id, verdict=self._verdict(loan_id)), say("done")]
         return script[step]

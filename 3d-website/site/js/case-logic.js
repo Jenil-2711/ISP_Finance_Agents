@@ -20,7 +20,8 @@
   function eventLabel(c) {
     const d = c.detail || {}, loan = c.loan_id ? ` on ${c.loan_id}` : '';
     switch (c.event_type) {
-      case 'rate_change': return `Rate change of ${d.effective_date ? Fmt.date(d.effective_date) : 'a date not given'}${loan}`;
+      case 'rate_change': if (d.full_check) return `Full check${loan}`;
+        return `Rate change of ${d.effective_date ? Fmt.date(d.effective_date) : 'a date not given'}${loan}`;
       case 'income_change': return `Income changed${d.new_monthly_income ? ' to ' + Fmt.inr(d.new_monthly_income) + ' a month' : ''}`;
       case 'bonus': return `A bonus${d.amount ? ' of ' + Fmt.inr(d.amount) : ''}${loan}`;
       case 'new_offer': return `Switch or stay${c.loan_id ? ' for ' + c.loan_id : ''}`;

@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 813 tracked files in 182 folders.
+Totals: 821 tracked files in 182 folders.
 
 ## Top level
 
@@ -134,6 +134,7 @@ Project permissions for Claude Code (protects the frozen data and `.env`).
 | [`LoanPilot-one-pager.pdf`](../3d-website/site/files/LoanPilot-one-pager.pdf) | PDF |
 | [`LoanPilot_Expo_Presentation.pdf`](../3d-website/site/files/LoanPilot_Expo_Presentation.pdf) | PDF |
 | [`LoanPilot_Intro.mp4`](../3d-website/site/files/LoanPilot_Intro.mp4) |  |
+| [`sample-loan-letter.pdf`](../3d-website/site/files/sample-loan-letter.pdf) | PDF |
 
 ### `3d-website/site/fonts/`
 
@@ -202,6 +203,7 @@ Project permissions for Claude Code (protects the frozen data and `.env`).
 | [`api.js`](../3d-website/site/js/api.js) |  |
 | [`auth.js`](../3d-website/site/js/auth.js) |  |
 | [`case-logic.js`](../3d-website/site/js/case-logic.js) |  |
+| [`chain.js`](../3d-website/site/js/chain.js) |  |
 | [`charts.js`](../3d-website/site/js/charts.js) |  |
 | [`config.js`](../3d-website/site/js/config.js) |  |
 | [`format.js`](../3d-website/site/js/format.js) |  |
@@ -253,12 +255,15 @@ Project permissions for Claude Code (protects the frozen data and `.env`).
 
 | File | What it is |
 |---|---|
+| [`check_own_account.js`](../3d-website/tests/check_own_account.js) |  |
 | [`check_site.js`](../3d-website/tests/check_site.js) | The every-button check of the new 3D website (3d-website/notes/05-site-structure-final.md, section 9), in a real browser against the real backend. |
 | [`devserver.py`](../3d-website/tests/devserver.py) | Local test server for the new 3D website: the real LoanPilot backend (unchanged) plus the new site's files. |
+| [`devserver_accounts.py`](../3d-website/tests/devserver_accounts.py) | devserver.py with test accounts: "Bearer test-user-<name>" stands for a checked login, as host_api.py's SignInLock sets it after asking Supabase, and a |
 | [`devserver_fix.py`](../3d-website/tests/devserver_fix.py) | The new site on the odd-case server: the real app with the rigged model of scripts/serve_fixtures.py (B0002 wrong verdict, B0003 Planner down once, |
 | [`devserver_limit.py`](../3d-website/tests/devserver_limit.py) | The new site on a server whose AI has a tiny daily limit (D-066): the real app, with the demo model behind the stand-in free tier of |
 | [`placeholder_config.py`](../3d-website/tests/placeholder_config.py) | The test servers give out js/config.js with the Supabase values set back to PASTE-HERE. |
 | [`run_check.sh`](../3d-website/tests/run_check.sh) | !/usr/bin/env bash |
+| [`run_own_account.sh`](../3d-website/tests/run_own_account.sh) | !/usr/bin/env bash |
 | [`test_contract.py`](../3d-website/tests/test_contract.py) | The new website calls exactly the API the old prototype calls, and every call exists in the backend. |
 | [`test_host_api.py`](../3d-website/tests/test_host_api.py) | The hosted backend (host_api.py) lets a page from another address (the Vercel site) call the API and open the live trace. |
 
@@ -1058,6 +1063,7 @@ A numbered entry for every change, a decisions log, and images.
 | [`035-seven-security-ideas.md`](../project-evolution/035-seven-security-ideas.md) | 035. Seven security ideas: hidden text, reworded orders, limits, alerts |
 | [`036-wireframes-as-built.md`](../project-evolution/036-wireframes-as-built.md) | 036. The wireframes redrawn to match the live website |
 | [`037-your-own-letter.md`](../project-evolution/037-your-own-letter.md) | 037. A person's own letter is shown, not refused |
+| [`038-your-own-loans.md`](../project-evolution/038-your-own-loans.md) | 038. Your own loans, and a demo of its own |
 | [`README.md`](../project-evolution/README.md) | Project evolution |
 | [`decisions.md`](../project-evolution/decisions.md) | Decisions log |
 
@@ -1452,6 +1458,7 @@ The `loanpilot` package: runtime, tools, guards, service.
 | [`missing.py`](../src/loanpilot/missing.py) | Missing information (ADR 0001): never assume a value, stop and ask. |
 | [`money.py`](../src/loanpilot/money.py) | Money and rate rounding. All money is Decimal, rounded to the paisa. |
 | [`output_gates.py`](../src/loanpilot/output_gates.py) | Output gates (MCP idea 7): a tool's result is checked before an agent ever sees it. |
+| [`own_loans.py`](../src/loanpilot/own_loans.py) | A signed-in person's own loans, made from the letters they confirmed (D-085). |
 | [`privacy.py`](../src/loanpilot/privacy.py) | Skill 02, mask-personal-data: hide personal data before any text reaches the AI or a log. |
 | [`profile.py`](../src/loanpilot/profile.py) | Skill 07, build-borrower-profile: a borrower's income, spending, savings and loans in one place. |
 | [`providers.py`](../src/loanpilot/providers.py) | Which AI runs the agents: the demo model (default), Google Gemini's free tier, or Claude (D-061). |
@@ -1733,6 +1740,7 @@ Tests, mirroring `src/`.
 |---|---|
 | [`test_app.py`](../tests/backend/test_app.py) | The backend (plan items 6.1 to 6.3): endpoints, the live stream, storage, the person-only decision, the values only a person can give. |
 | [`test_case_logic.py`](../tests/backend/test_case_logic.py) | The logic behind screens 4 to 8 (src/loanpilot/screens/case-logic.js), tested on its own through Node: no page, no server. |
+| [`test_own_loans.py`](../tests/backend/test_own_loans.py) | A signed-in person's confirmed letter becomes a loan in their own portfolio (D-085): seen by them alone, on the engine's own figures, nothing assumed. |
 | [`test_screens.py`](../tests/backend/test_screens.py) | Screens 1 to 3 (portfolio, loan detail, event simulator): the data they show, the routes that serve them, and the display helpers. |
 
 ### `tests/demo_cases/`

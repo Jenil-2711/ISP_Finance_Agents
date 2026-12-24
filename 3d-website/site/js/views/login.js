@@ -25,7 +25,7 @@
             <li><b>Got a bonus?</b><span>Prepay or invest, compared at the return you choose.</span></li>
             <li><b>A better offer?</b><span>Know if switching really pays once every fee is counted.</span></li>
           </ul>
-          <div class="row"><button class="go accent" id="tryit" type="button">Try it free</button><a class="go sec" href="#/how">How it works</a></div>
+          <div class="row"><button class="go accent" id="tryit" type="button">Try it free</button><button class="go sec" id="tourit" type="button">Demo tour</button><button class="go sec" id="seedemo" type="button">Look around the demo</button><a class="go sec" href="#/how">How it works</a></div>
           <div class="showcase" aria-hidden="true"><div class="glow"></div>
             <div class="loop" id="loop">${LOOP.map((f, i) => `<img src="img/cards/${f}.webp" alt="" class="${i === 0 ? 'on' : ''}">`).join('')}</div>
             <div class="float f1"><b>✓ Every number</b><span>from tested code</span></div>
@@ -65,6 +65,8 @@
       $('tab-in').onclick = () => setTab('in');
       $('tab-up').onclick = () => setTab('up');
       $('tryit').onclick = () => setTab('up');
+      $('tourit').onclick = () => root.Tour.start();
+      $('seedemo').onclick = () => root.Shell.enterDemo('#/');
       $('showpw').onclick = () => { const p = $('password'), on = p.type === 'password'; p.type = on ? 'text' : 'password'; $('showpw').textContent = on ? 'Hide' : 'Show'; $('showpw').setAttribute('aria-pressed', String(on)); };
       if ($('preview')) $('preview').onclick = () => { A.preview(); stop(); onDone(); };
       const msg = (text, ok) => { $('msg').textContent = text; $('msg').className = 'msg ' + (ok ? 'ok' : 'bad'); };
