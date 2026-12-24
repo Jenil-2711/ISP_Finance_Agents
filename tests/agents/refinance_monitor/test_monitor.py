@@ -338,3 +338,22 @@ def test_the_same_lender_check_is_only_for_the_loan_in_the_request_and_only_if_i
     other, c2, *_ = monitor(tmp_path, svc, question(*MCLR), [call("check_same_lender_repricing", loan_id="LN00014"), *evidence(MCLR[1]), call("check_same_lender_repricing", loan_id=MCLR[1]), verdict(MCLR[1], "Stay"), say()])
     other.run("r6b")
     assert "for the loan in the request (LN00013)" in error_text(c2, 1)  # B0010's other MCLR loan
+
+
+# ---------------------------------------------------------------- found live on Expo day: B0005's check ran out of steps guessing the months left
+def test_the_ai_is_told_the_exact_months_the_offer_comparison_accepts_before_it_starts(tmp_path, svc):
+    """LN00005 shows 162 months in the records and 171 as rates stand, but the comparison takes the contract's 119: an AI cannot guess that."""
+    session, client, _ = monitor(tmp_path, svc, question("B0005", "LN00005"), [*evidence("LN00005"), call("compare_loan_offers", **teaser_args(svc, "LN00005")), verdict("LN00005", "Stay"), say()])
+    out = session.run("m1")
+    told = json.dumps(client.calls[0]["messages"], default=str)
+    assert "amount 3023269.56, months 119, loan_type home, credit_score 750, balance_transfer true" in told
+    assert out.verdicts[0].verdict == "Stay"
+
+
+@pytest.mark.parametrize("months", [162, 171])
+def test_a_refused_comparison_says_exactly_what_to_send(tmp_path, svc, months):
+    wrong = dict(teaser_args(svc, "LN00005"), months=months)
+    session, client, _ = monitor(tmp_path, svc, question("B0005", "LN00005"), [call("compare_loan_offers", **wrong), *evidence("LN00005"), verdict("LN00005", "Stay"),
+                                                                               call("compare_loan_offers", **teaser_args(svc, "LN00005")), verdict("LN00005", "Stay"), say()])
+    session.run("m1")
+    assert "months 119" in error_text(client, 1) and "months 119" in error_text(client, 4)

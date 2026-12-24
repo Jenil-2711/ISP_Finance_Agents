@@ -37,7 +37,7 @@ NEEDS_LOAN = ("new_offer", "borrower_question")  # events that ask for a verdict
 SYSTEM = """You are the Refinance Monitor of LoanPilot. You find out what changed for a borrower, and for a refinance question you gather the evidence for one loan and record the verdict the engine's checks give. You never calculate, never apply for or move a loan, and never choose the verdict yourself: you ask to record one, and code accepts only the engine's.
 How to work:
 - For a rate change, call detect_benchmark_changes with the date given in the request, and get_next_reset for each of the borrower's loans it affects. For an income change or a bonus, call detect_life_events with the date given.
-- For a refinance question about a loan, call, in any order: scan_better_offers and check_rules for that loan; check_same_lender_repricing if its rate is linked to the lender's MCLR (if it says it needs the fee, stop: the person must give it); and compare_loan_offers with the loan's own balance, months left, type and the borrower's credit score, for a balance transfer, so that a teaser offer is not missed.
+- For a refinance question about a loan, call, in any order: scan_better_offers and check_rules for that loan; check_same_lender_repricing if its rate is linked to the lender's MCLR (if it says it needs the fee, stop: the person must give it); and compare_loan_offers with exactly the values given in the request, so that a teaser offer is not missed.
 - Then call record_verdict with the loan and the verdict. If it refuses, it tells you what is missing or what the engine's checks give.
 - Never invent a date, a figure, a fee or an offer. If a tool refuses, leave it: it is recorded for the person.
 - When you have recorded what the request needs, reply with the single word: done. Write nothing else: everything the person reads is built by code from the engine's results."""
@@ -108,7 +108,10 @@ class MonitorSession:
         self._ran = True
         req = self.request
         with EventTap(self.runtime) as tap:
-            result = self.runtime.run(run_id, SYSTEM, req.text(), agent="refinance-monitor")
+            text = req.text()
+            if req.event_type in NEEDS_LOAN:  # the engine's own values: the tools show other month counts too (as rates stand, or in the records)
+                text += f" For compare_loan_offers use exactly: {_exact(self.svc, req.loan_id)}."
+            result = self.runtime.run(run_id, SYSTEM, text, agent="refinance-monitor")
         needs, failed = tap.sort_errors()
         failed = [f for f in failed if f[0] != "record_verdict"]  # the AI's own refused attempts are not the person's business
         self.pool = _distinct(self._live)
@@ -198,7 +201,7 @@ class MonitorSession:
             raise ToolError(f"{loan_id} is priced on the lender's MCLR: call check_same_lender_repricing first. If it says it needs the fee, stop: record the verdict again afterwards and the person will be asked")
         comparison = self._comparison(loan_id)
         if comparison is None and scan["scan"]["checked"] > 0 and not scan["scan"]["candidates"]:
-            raise ToolError("offers were checked and none passes: call compare_loan_offers (the loan's own balance, months left and type, the borrower's credit score, balance transfer) so that a teaser offer is not missed")
+            raise ToolError("offers were checked and none passes: call compare_loan_offers with exactly " + _exact(self.svc, loan_id) + ", so that a teaser offer is not missed")
         derived = derive(loan_id, Evidence(scan, rules, self.svc.as_of, repricing, fee_missing, comparison))
         if verdict != derived.verdict:
             raise ToolError(f"the engine's checks give {derived.verdict} for {loan_id}, not {verdict}: {' '.join(derived.reasons)}")
@@ -229,6 +232,12 @@ def _facts(svc: LoanPilotService, loan_id: str) -> dict:
     pos = svc.position(loan_id)
     return {"amount": pos.balance, "months": pos.original_tenure_months - pos.emis_paid, "loan_type": pos.loan_type,
             "credit_score": int(svc.borrower_row(svc.borrower_of(loan_id))["credit_score"])}
+
+
+def _exact(svc: LoanPilotService, loan_id: str) -> str:
+    """The only arguments compare_loan_offers accepts for this loan, in words the AI can copy. `months` is what is left of the contract's term."""
+    f = _facts(svc, loan_id)
+    return f"amount {f['amount']}, months {f['months']}, loan_type {f['loan_type']}, credit_score {f['credit_score']}, balance_transfer true"
 
 
 # ---------------------------------------------------------------- the tools this agent may use
@@ -323,7 +332,8 @@ def _own_loan_facts(svc, request, args):
         f = _facts(svc, loan_id)
         if same(args["amount"], f["amount"]) and args["months"] == f["months"] and args["loan_type"] == f["loan_type"] and args["credit_score"] == f["credit_score"]:
             return
-    raise ToolError("use the loan's own balance, months left and type, and the borrower's credit score: the figures come from the data, not from you")
+    mine = [request.loan_id] if request.loan_id else sorted(svc.positions_of(request.borrower_id))
+    raise ToolError("the figures come from the data, not from you. Use exactly: " + "; or ".join(f"for {l}: {_exact(svc, l)}" for l in mine))
 
 
 def _alert_figures(request, session, args):
