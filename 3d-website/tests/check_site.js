@@ -51,6 +51,8 @@ const count = (p, sel) => p.locator(sel).count();
     note('L8', (await p.evaluate(() => location.hash)) === '#/login', 'a protected route without a session goes to the login page');
     note('L7', (await text(p, '.setup')).includes('Login is not set up yet') && await count(p, '#preview') === 1, 'while the keys are placeholders: the setup notice and the preview button');
     note('L0', (await text(p, '.pitch h1')).includes('See the loan behind') && (await text(p, '.pitch .lead')).includes('plans your loan') && (await text(p, '.team-line')).includes('Jenil Charadva'), 'the login page advertises: pitch, team (guideline 2)');
+    const film = await fetch(BASE + 'files/LoanPilot_Intro.mp4', { method: 'HEAD' });
+    note('L11', await p.locator('#film').isVisible() && (await p.getAttribute('#film', 'href')) === 'files/LoanPilot_Intro.mp4' && film.ok && /video\/mp4/.test(film.headers.get('content-type')), 'the film link shows before signing in, and the film is served as a video');
     await p.click('#tab-up'); await p.waitForTimeout(100);
     note('L2', await p.locator('#name').isVisible() && (await text(p, '#submit')) === 'Create account', 'Create account shows the optional name');
     await p.click('#tab-in'); await p.waitForTimeout(100);

@@ -12,6 +12,10 @@
     function show(onDone) {
       clearInterval(timer);
       env.show(`<div class="login-wrap">
+        <a class="filmlink" id="film" href="files/LoanPilot_Intro.mp4" target="_blank" rel="noopener">
+          <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M8 5.2v13.6a.6.6 0 0 0 .92.5l10.6-6.8a.6.6 0 0 0 0-1L8.92 4.7A.6.6 0 0 0 8 5.2z"/></svg></span>
+          <span class="ft"><b>Watch the LoanPilot film</b><span>See what it does in 2 minutes. No sign-in needed.</span></span>
+          <span class="fgo" aria-hidden="true">Play video →</span></a>
         <section class="pitch" aria-label="What LoanPilot is">
           <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>Your AI loan co-pilot · built for Indian borrowers</p>
           <h1>See the loan behind the <em>EMI</em>.</h1>
