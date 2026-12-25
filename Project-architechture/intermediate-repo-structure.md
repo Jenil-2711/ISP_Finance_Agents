@@ -16,7 +16,7 @@ Calculation engine (decimal money, RBI rules R1-R8)   src/loanpilot/engine/   <-
 Data (frozen)  data/v1, data/v1.1
 ```
 
-Totals: 821 tracked files in 182 folders.
+Totals: 826 tracked files in 183 folders.
 
 ## Top level
 
@@ -992,6 +992,16 @@ The project presentation.
 | [`LoanPilot_Presentation.pptx`](../presentation/LoanPilot_Presentation.pptx) | Slides |
 | [`README.md`](../presentation/README.md) | Presentations |
 | [`final_infographic.pdf`](../presentation/final_infographic.pdf) | PDF |
+
+### `presentation/infographic-source/`
+
+| File | What it is |
+|---|---|
+| [`FONT-LICENSE.txt`](../presentation/infographic-source/FONT-LICENSE.txt) | Text |
+| [`build.py`](../presentation/infographic-source/build.py) | Adds the Running Cost section to the A3 infographic: moves the existing content up to make room, then lays the new section over it. |
+| [`roboto-condensed-latin-700-normal.woff2`](../presentation/infographic-source/roboto-condensed-latin-700-normal.woff2) |  |
+| [`roboto-condensed-latin-ext-700-normal.woff2`](../presentation/infographic-source/roboto-condensed-latin-ext-700-normal.woff2) |  |
+| [`running-cost.html`](../presentation/infographic-source/running-cost.html) |  |
 
 ### `presentation/one-pager/`
 
